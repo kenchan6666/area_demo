@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  DEFAULT_LOCALE,
+  coerceSupportedLocale,
+  getSupportedLocales,
+  isLegalCopyLocaleValid,
+  resolveDisplayLocale,
+} from '../../../src/i18n/policy'
+
+describe('i18n policy', () => {
+  it('forces zh-HK for legal copy regardless of requested locale', () => {
+    expect(resolveDisplayLocale({ requestedLocale: 'en', isLegalCopy: true })).toBe('zh-HK')
+    expect(resolveDisplayLocale({ requestedLocale: 'zh-GB', isLegalCopy: true })).toBe('zh-HK')
+  })
+
+  it('allows configured locales for non-legal copy', () => {
+    expect(resolveDisplayLocale({ requestedLocale: 'en', isLegalCopy: false })).toBe('en')
+    expect(resolveDisplayLocale({ requestedLocale: 'zh-GB', isLegalCopy: false })).toBe('zh-GB')
+    expect(resolveDisplayLocale({ requestedLocale: 'zh-HK', isLegalCopy: false })).toBe('zh-HK')
+  })
+
+  it('defaults to zh-HK and coerces unsupported locales', () => {
+    expect(resolveDisplayLocale({ requestedLocale: null, isLegalCopy: false })).toBe(DEFAULT_LOCALE)
+    expect(coerceSupportedLocale(undefined)).toBe(DEFAULT_LOCALE)
+    expect(coerceSupportedLocale('fr-FR')).toBe(DEFAULT_LOCALE)
+  })
+
+  it('validates legal copy locale and supported locales list', () => {
+    expect(isLegalCopyLocaleValid('zh-HK')).toBe(true)
+    expect(isLegalCopyLocaleValid('en')).toBe(false)
+    expect(getSupportedLocales()).toEqual(['zh-HK', 'en', 'zh-GB'])
+  })
+})

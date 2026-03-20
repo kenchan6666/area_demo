@@ -1,0 +1,25 @@
+:root {
+  --portal-max-width: 1200px;
+  --portal-top-nav-height: 64px;
+  --portal-sidebar-width: 240px;
+  --portal-padding-desktop: 16px;
+  --portal-padding-mobile: 12px;
+  --portal-card-radius: 8px;
+  --portal-top-nav-background: #ffffff;
+  --portal-sidebar-background: #f7f8fa;
+  --portal-footer-background: #ffffff;
+  --portal-color-locked-surface: #eef0f3;
+  --portal-color-locked-border: #c8ced6;
+  --portal-color-focus: #0057b8;
+  --portal-grid-gutter: 16px;
+  --portal-shadow-soft: 0 12px 28px rgba(15, 23, 42, 0.08);
+
+  --portal-color-primary: #0057b8;
+  --portal-color-risk-critical: #d93025;
+  --portal-color-risk-warning: #f29900;
+  --portal-color-risk-safe: #1a7f37;
+  --portal-color-text-primary: #1f2937;
+  --portal-color-text-secondary: #6b7280;
+  --portal-color-border: #e5e7eb;
+  --portal-color-background: #f8fafc;
+}
