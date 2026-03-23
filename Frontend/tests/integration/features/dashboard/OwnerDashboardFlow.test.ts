@@ -25,7 +25,7 @@ describe('Owner dashboard fixture data flow', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders injected fixture values across risk, cards, and quick tools', () => {
+  it('renders injected fixture values across risk and cards', () => {
     vi.spyOn(ownerFixtureModule, 'selectOwnerDashboardFixture').mockReturnValue({
       risk: {
         level: 'warning',
@@ -43,12 +43,6 @@ describe('Owner dashboard fixture data flow', () => {
         delayedDays: 5,
         milestoneLabel: 'Fixture milestone blocked',
       },
-      quickTools: [
-        { id: 'ai-acceptance', label: 'Fixture AI Acceptance' },
-        { id: 'chatbot', label: 'Fixture Chatbot' },
-        { id: 'floor-plan', label: 'Fixture Floor Plan' },
-        { id: 'evidence-export', label: 'Fixture Export Evidence' },
-      ],
     })
 
     render(
@@ -66,6 +60,5 @@ describe('Owner dashboard fixture data flow', () => {
     expect(screen.getByText('Fixture Orange State')).toBeInTheDocument()
     expect(screen.getByText(/Current variance: 31.8%/i)).toBeInTheDocument()
     expect(screen.getByText(/Fixture Phase C is delayed by 5 days/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Fixture Chatbot' })).toBeInTheDocument()
   })
 })

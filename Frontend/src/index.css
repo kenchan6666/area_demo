@@ -1,34 +1,79 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&display=swap');
+
 :root {
-  --ink-950: #122033;
-  --ink-800: #24384d;
-  --ink-700: #3f5369;
-  --ink-600: #637286;
-  --brand-600: #0f7a6c;
-  --font-body: 'Public Sans', 'Trebuchet MS', sans-serif;
-  --font-heading: 'Space Grotesk', 'Segoe UI', sans-serif;
+  /* ── Surfaces ────────────────────────── */
+  --s-base:   #F7F6F2;   /* page canvas, warm off-white            */
+  --s-raised: #FEFEFE;   /* cards, panels, nav bar                 */
+  --s-subtle: #F0EFE9;   /* hover states, recessed areas           */
+  --s-dim:    #E5E4DB;   /* strong separators, locked surfaces     */
+
+  /* ── Borders ─────────────────────────── */
+  --b-default: #DCDAD2;  /* hairline structural borders            */
+  --b-strong:  #B1AEA5;  /* interactive element borders            */
+
+  /* ── Text ───────────────────────────── */
+  --t-900: #1A1918;  /* primary text, near-black warm          */
+  --t-700: #4A4843;  /* secondary text                         */
+  --t-500: #7C7A70;  /* tertiary / labels                      */
+  --t-300: #B3B1A7;  /* placeholder / disabled                 */
+
+  /* ── Risk colours (semantic only) ────── */
+  --risk-critical: #B91C1C;
+  --risk-warning:  #92400E;
+  --risk-safe:     #15803D;
+
+  /* ── Legacy aliases used by existing components ── */
+  --ink-950: var(--t-900);
+  --ink-800: var(--t-700);
+  --ink-700: var(--t-700);
+  --ink-600: var(--t-500);
+  --brand-600: var(--t-900);
+  --brand-700: var(--t-900);
+  --navy-900:  var(--t-900);
+  --navy-800:  var(--t-700);
+  --paper-100: var(--s-base);
+
+  /* ── Typography ─────────────────────── */
+  --font-display: 'Fraunces', 'Noto Serif TC', Georgia, serif;
+  --font-body:    'Be Vietnam Pro', 'PingFang TC', 'Noto Sans TC', sans-serif;
+  --font-heading: var(--font-display);
+
+  /* ── Layout ─────────────────────────── */
+  --nav-h:          56px;
+  --sidebar-w:     260px;
+  --right-panel-w: 268px;
 
   font-family: var(--font-body);
-  line-height: 1.45;
-  font-size: 16px;
-  color: var(--ink-950);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--t-900);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
+html, body, #root {
   margin: 0;
   min-height: 100svh;
 }
 
-button,
-select,
-input {
+body {
+  background: var(--s-base);
+}
+
+button, select, input {
   font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+p {
+  margin: 0;
 }

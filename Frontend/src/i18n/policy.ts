@@ -3,7 +3,7 @@ import type { SupportedLocale } from '../types/domain'
 export const DEFAULT_LOCALE: SupportedLocale = 'zh-HK'
 const LEGAL_LOCKED_LOCALE: SupportedLocale = DEFAULT_LOCALE
 
-const NON_LEGAL_ALLOWED_LOCALES: SupportedLocale[] = ['zh-HK', 'en', 'zh-GB']
+const NON_LEGAL_ALLOWED_LOCALES: SupportedLocale[] = ['zh-HK', 'en', 'zh-CN']
 
 export type LocalizationDecisionInput = {
   requestedLocale?: SupportedLocale | null

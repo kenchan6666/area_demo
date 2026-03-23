@@ -4,13 +4,12 @@ import { useLocation } from 'react-router-dom'
 
 import { useUiStore } from '../app/store'
 import { RoleNavigation } from '../components/RoleNavigation'
-import { QuickToolsRail } from '../components/QuickToolsRail'
 import { BudgetTableMobile } from '../features/budget/components/BudgetTable.mobile'
 import { EvidencePage } from '../features/evidence/EvidencePage'
 import { ForbiddenPage } from '../features/access-control/ForbiddenPage'
 import { RouteGuard } from '../features/access-control/routeGuard.tsx'
 import { OwnerDashboardPage } from '../features/dashboard/OwnerDashboardPage'
-import { selectOwnerDashboardFixture, selectProjectFixtureById } from '../features/dashboard/ownerFixtures'
+import { selectOwnerDashboardFixture } from '../features/dashboard/ownerFixtures'
 import { ProgressTimelineMobile } from '../features/progress/components/ProgressTimeline.mobile'
 import { coerceSupportedLocale } from '../i18n/policy'
 import { PortalLayoutMobile } from '../layouts/PortalLayout.mobile'
@@ -78,10 +77,6 @@ function RouteShell({
   content: React.ReactNode
   telemetryKey: 'owner_dashboard' | 'contractor_dashboard'
 }) {
-  const { runtimeState } = useUiStore()
-  const fixture = selectOwnerDashboardFixture(runtimeState.activeProjectId)
-  const activeProject = selectProjectFixtureById(runtimeState.activeProjectId)
-
   useEffect(() => {
     startInitialLoadTrace(telemetryKey)
     const frame = window.requestAnimationFrame(() => {
@@ -97,15 +92,6 @@ function RouteShell({
     <PortalLayoutMobile
       topNav={<PortalTopNav label={label} />}
       sideNav={<RoleNavigation />}
-      quickTools={<QuickToolsRail tools={fixture.quickTools} />}
-      footer={
-        <>
-          <span>{fixture.footer.privacyLabel}</span>
-          <span>{fixture.footer.paymentLabel}</span>
-          <span>{fixture.footer.copyrightLabel}</span>
-          <span>{activeProject.name}</span>
-        </>
-      }
       content={content}
     />
   )

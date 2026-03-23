@@ -21,13 +21,6 @@ export type OwnerProgressFixture = {
   milestoneLabel: string
 }
 
-export type OwnerQuickTool = {
-  id: 'ai-acceptance' | 'floor-plan' | 'budget-lock' | 'contract-generate' | 'evidence-export'
-  label: string
-  route: string
-  requiresUnlockedBudget?: boolean
-}
-
 export type OwnerContractorFixture = {
   name: string
   brStatus: 'valid' | 'expiring' | 'expired' | 'unverified'
@@ -47,7 +40,6 @@ export type OwnerDashboardFixture = {
   risk: OwnerDashboardRiskFixture
   budget: OwnerBudgetFixture
   progress: OwnerProgressFixture
-  quickTools: OwnerQuickTool[]
   contractor: OwnerContractorFixture
   chatbot: ChatbotServiceStatus
   footer: OwnerFooterFixture
@@ -109,13 +101,6 @@ const PROJECT_VARIANTS: Record<string, Omit<OwnerDashboardFixture, 'projects' | 
       delayedDays: 3,
       milestoneLabel: '下一里程碑等待業主確認',
     },
-    quickTools: [
-      { id: 'floor-plan', label: '平面圖', route: '/floor-plan' },
-      { id: 'budget-lock', label: '預算鎖', route: '/budget', requiresUnlockedBudget: false },
-      { id: 'ai-acceptance', label: 'AI驗收', route: '/acceptance' },
-      { id: 'contract-generate', label: '合同生成', route: '/contracts' },
-      { id: 'evidence-export', label: '證據導出', route: '/evidence' },
-    ],
     contractor: {
       name: '恒信工程有限公司',
       brStatus: 'valid',
@@ -149,13 +134,6 @@ const PROJECT_VARIANTS: Record<string, Omit<OwnerDashboardFixture, 'projects' | 
       delayedDays: 1,
       milestoneLabel: '等待報價回覆',
     },
-    quickTools: [
-      { id: 'floor-plan', label: '平面圖', route: '/floor-plan' },
-      { id: 'budget-lock', label: '預算鎖', route: '/budget', requiresUnlockedBudget: true },
-      { id: 'ai-acceptance', label: 'AI驗收', route: '/acceptance' },
-      { id: 'contract-generate', label: '合同生成', route: '/contracts' },
-      { id: 'evidence-export', label: '證據導出', route: '/evidence' },
-    ],
     contractor: {
       name: '尚未分配承包商',
       brStatus: 'unverified',

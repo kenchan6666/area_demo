@@ -16,17 +16,17 @@ export function EvidencePage() {
 
   return (
     <div className="evidence-page" data-testid="evidence-page">
-      <header style={{ padding: '1.5rem 2rem 0' }}>
+      <header className="evidence-header">
         <h2>Evidence &amp; Compliance</h2>
         <p>Tamper-proof records with retention, masking, and admissibility controls.</p>
       </header>
 
-      <section style={{ padding: '1rem 2rem' }}>
+      <section className="evidence-section">
         <h3>Contract Evidence</h3>
         {contractArtifacts.map((artifact) => {
           const vm = selectEvidenceViewModel(artifact)
           return (
-            <div key={artifact.id} className="evidence-card" style={{ marginBottom: '1rem' }}>
+            <div key={artifact.id} className="evidence-card">
               <AdmissibilityBanner
                 isAdmissible={artifact.admissibilityFlag}
                 artifactType="contract"
@@ -38,7 +38,7 @@ export function EvidencePage() {
         })}
       </section>
 
-      <section style={{ padding: '1rem 2rem' }}>
+      <section className="evidence-section">
         <h3>Chat Record Integrity</h3>
         {chatArtifacts.map((artifact) => {
           const vm = selectEvidenceViewModel(artifact)
@@ -52,11 +52,11 @@ export function EvidencePage() {
           )
         })}
         {chatArtifacts.length === 0 && (
-          <p>No chat records found for this project.</p>
+          <p className="evidence-empty">No chat records found for this project.</p>
         )}
       </section>
 
-      <section style={{ padding: '1rem 2rem' }}>
+      <section className="evidence-section">
         <h3>Export &amp; Retention</h3>
         <EvidenceExportActions viewModel={primaryContractVM} />
       </section>

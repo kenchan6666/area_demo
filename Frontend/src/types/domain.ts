@@ -4,7 +4,7 @@ export type ViewportMode = 'mobile' | 'tablet' | 'desktop'
 
 export type ScopeType = 'assigned_project' | 'organization' | 'regional' | 'platform'
 
-export type SupportedLocale = 'zh-HK' | 'en' | 'zh-GB'
+export type SupportedLocale = 'zh-HK' | 'en' | 'zh-CN'
 
 export type RiskState = 'normal' | 'orange' | 'red'
 
@@ -20,7 +20,6 @@ export type PortalLayoutProfile = {
     topNav: boolean
     sideNav: boolean
     content: boolean
-    quickTools: boolean
     footer: boolean
   }
   spacingRules: {
@@ -86,7 +85,7 @@ export type EvidenceArtifact = {
 export type LocalizationProfile = {
   id: string
   defaultLocale: 'zh-HK'
-  enabledLocales: Array<'zh-HK' | 'en' | 'zh-GB'>
+  enabledLocales: Array<'zh-HK' | 'en' | 'zh-CN'>
   legalCopyLocale: 'zh-HK'
   nonLegalLocalePolicy: 'configured_context_only'
   terminologySetVersion: string

@@ -27,7 +27,7 @@ const riskText: Record<Risk, string> = {
 function App() {
   const [role, setRole] = useState<Role>('owner')
   const [risk, setRisk] = useState<Risk>('warning')
-  const [locale, setLocale] = useState<'zh-HK' | 'en' | 'zh-GB'>('zh-HK')
+  const [locale, setLocale] = useState<'zh-HK' | 'en' | 'zh-CN'>('zh-HK')
   const [lockedBudget, setLockedBudget] = useState(true)
 
   const riskClass = useMemo(() => `risk-${risk}`, [risk])
@@ -82,10 +82,10 @@ function App() {
           </div>
           <div className="control-group">
             <span>Locale</span>
-            <select value={locale} onChange={(event) => setLocale(event.target.value as 'zh-HK' | 'en' | 'zh-GB')}>
+            <select value={locale} onChange={(event) => setLocale(event.target.value as 'zh-HK' | 'en' | 'zh-CN')}>
               <option value="zh-HK">zh-HK</option>
               <option value="en">en</option>
-              <option value="zh-GB">zh-GB</option>
+              <option value="zh-CN">zh-CN</option>
             </select>
           </div>
         </div>

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 
-import { QuickToolsRail } from '../../components/QuickToolsRail'
 import { RoleNavigation } from '../../components/RoleNavigation'
 import { useUiStore } from '../../app/store'
 import { PortalLayoutMobile } from '../../layouts/PortalLayout.mobile'
@@ -10,7 +9,10 @@ import { ProgressTimelineMobile } from '../progress/components/ProgressTimeline.
 import { ChatbotMobilePanel } from './components/ChatbotMobilePanel'
 import { OwnerSummaryCards } from './components/OwnerSummaryCards'
 import { RiskBanner } from './components/RiskBanner'
-import { selectOwnerDashboardFixture, selectRiskFixtureByLevel } from './ownerFixtures'
+import {
+  selectOwnerDashboardFixture,
+  selectRiskFixtureByLevel,
+} from './ownerFixtures'
 
 function OwnerTopNav() {
   return (
@@ -31,7 +33,7 @@ function OwnerTopNav() {
 
 export function OwnerDashboardPage() {
   const { runtimeState } = useUiStore()
-  const fixture = selectOwnerDashboardFixture()
+  const fixture = selectOwnerDashboardFixture(runtimeState.activeProjectId)
   const risk = runtimeState.riskState === 'red' ? selectRiskFixtureByLevel('critical') : fixture.risk
 
   useEffect(() => {
@@ -49,7 +51,6 @@ export function OwnerDashboardPage() {
     <PortalLayoutMobile
       topNav={<OwnerTopNav />}
       sideNav={<RoleNavigation />}
-      quickTools={<QuickToolsRail tools={fixture.quickTools} />}
       content={
         <>
           <RiskBanner risk={risk} />

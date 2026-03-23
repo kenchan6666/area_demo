@@ -1,0 +1,27 @@
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp
+*.swp
+
+# Node and frontend artifacts
+Frontend/node_modules/
+Frontend/dist/
+Frontend/build/
+Frontend/coverage/
+Frontend/*.log
+Frontend/.env*
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local runtime artifacts
+*.pid
+*.seed
+*.pid.lock

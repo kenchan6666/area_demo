@@ -1,25 +1,26 @@
 :root {
-  --portal-max-width: 1200px;
-  --portal-top-nav-height: 64px;
-  --portal-sidebar-width: 240px;
-  --portal-padding-desktop: 16px;
-  --portal-padding-mobile: 12px;
-  --portal-card-radius: 8px;
-  --portal-top-nav-background: #ffffff;
-  --portal-sidebar-background: #f7f8fa;
-  --portal-footer-background: #ffffff;
-  --portal-color-locked-surface: #eef0f3;
-  --portal-color-locked-border: #c8ced6;
-  --portal-color-focus: #0057b8;
-  --portal-grid-gutter: 16px;
-  --portal-shadow-soft: 0 12px 28px rgba(15, 23, 42, 0.08);
+  /* Portal-scoped aliases — mapped to the design token system in index.css */
+  --portal-max-width:         1280px;
+  --portal-top-nav-height:    var(--nav-h, 56px);
+  --portal-sidebar-width:     var(--sidebar-w, 260px);
+  --portal-padding-desktop:   28px;
+  --portal-padding-mobile:    14px;
+  --portal-card-radius:       6px;
+  --portal-top-nav-background:  var(--s-raised, #FEFEFE);
+  --portal-sidebar-background:  var(--s-raised, #FEFEFE);
+  --portal-footer-background:   var(--s-raised, #FEFEFE);
+  --portal-color-locked-surface: var(--s-subtle, #F0EFE9);
+  --portal-color-locked-border:  var(--b-default, #DCDAD2);
+  --portal-color-focus:          var(--t-900, #1A1918);
+  --portal-grid-gutter:          0px;
+  --portal-shadow-soft:          none;
 
-  --portal-color-primary: #0057b8;
-  --portal-color-risk-critical: #d93025;
-  --portal-color-risk-warning: #f29900;
-  --portal-color-risk-safe: #1a7f37;
-  --portal-color-text-primary: #1f2937;
-  --portal-color-text-secondary: #6b7280;
-  --portal-color-border: #e5e7eb;
-  --portal-color-background: #f8fafc;
+  --portal-color-primary:       var(--t-900, #1A1918);
+  --portal-color-risk-critical: var(--risk-critical, #B91C1C);
+  --portal-color-risk-warning:  var(--risk-warning, #92400E);
+  --portal-color-risk-safe:     var(--risk-safe, #15803D);
+  --portal-color-text-primary:  var(--t-900, #1A1918);
+  --portal-color-text-secondary: var(--t-500, #7C7A70);
+  --portal-color-border:        var(--b-default, #DCDAD2);
+  --portal-color-background:    var(--s-base, #F7F6F2);
 }

@@ -11,12 +11,12 @@ import {
 describe('i18n policy', () => {
   it('forces zh-HK for legal copy regardless of requested locale', () => {
     expect(resolveDisplayLocale({ requestedLocale: 'en', isLegalCopy: true })).toBe('zh-HK')
-    expect(resolveDisplayLocale({ requestedLocale: 'zh-GB', isLegalCopy: true })).toBe('zh-HK')
+    expect(resolveDisplayLocale({ requestedLocale: 'zh-CN', isLegalCopy: true })).toBe('zh-HK')
   })
 
   it('allows configured locales for non-legal copy', () => {
     expect(resolveDisplayLocale({ requestedLocale: 'en', isLegalCopy: false })).toBe('en')
-    expect(resolveDisplayLocale({ requestedLocale: 'zh-GB', isLegalCopy: false })).toBe('zh-GB')
+    expect(resolveDisplayLocale({ requestedLocale: 'zh-CN', isLegalCopy: false })).toBe('zh-CN')
     expect(resolveDisplayLocale({ requestedLocale: 'zh-HK', isLegalCopy: false })).toBe('zh-HK')
   })
 
@@ -29,6 +29,6 @@ describe('i18n policy', () => {
   it('validates legal copy locale and supported locales list', () => {
     expect(isLegalCopyLocaleValid('zh-HK')).toBe(true)
     expect(isLegalCopyLocaleValid('en')).toBe(false)
-    expect(getSupportedLocales()).toEqual(['zh-HK', 'en', 'zh-GB'])
+    expect(getSupportedLocales()).toEqual(['zh-HK', 'en', 'zh-CN'])
   })
 })
