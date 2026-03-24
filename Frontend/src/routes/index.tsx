@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom'
 import { useUiStore } from '../app/store'
 import { RoleNavigation } from '../components/RoleNavigation'
 import { BudgetTableMobile } from '../features/budget/components/BudgetTable.mobile'
+import { AreaCalculationPage } from '../features/area-calculation/AreaCalculationPage'
 import { EvidencePage } from '../features/evidence/EvidencePage'
 import { ForbiddenPage } from '../features/access-control/ForbiddenPage'
 import { RouteGuard } from '../features/access-control/routeGuard.tsx'
@@ -250,7 +251,7 @@ export function AppRoutes() {
               <RouteShell
                 label="Area Calculation"
                 telemetryKey="owner_dashboard"
-                content={<PlaceholderPage title="Area Calculation" />}
+                content={<AreaCalculationPage />}
               />
             </RouteGuard>
           }
