@@ -9,12 +9,14 @@ type PortalLayoutMobileProps = {
   topNav: ReactNode
   sideNav: ReactNode
   content: ReactNode
+  footer?: ReactNode
 }
 
 export function PortalLayoutMobile({
   topNav,
   sideNav,
   content,
+  footer,
 }: PortalLayoutMobileProps) {
   const { runtimeState } = useUiStore()
   const { warningState, reauthenticate } = useSessionTimeoutFlow()
@@ -78,13 +80,19 @@ export function PortalLayoutMobile({
                 </div>
               </>
             ) : null}
-            <main className="main-content mobile-main-content">{content}</main>
+            <main className="main-content mobile-main-content">
+              {content}
+              {footer ? <footer className="portal-layout-footer">{footer}</footer> : null}
+            </main>
             <MobileTabNav />
           </div>
         ) : (
           <div className="layout-grid">
             {sideNav}
-            <main className="main-content">{content}</main>
+            <main className="main-content">
+              {content}
+              {footer ? <footer className="portal-layout-footer">{footer}</footer> : null}
+            </main>
           </div>
         )}
       </div>

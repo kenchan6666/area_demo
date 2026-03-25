@@ -1,50 +1,14 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { OwnerDashboardPage } from '../../../../src/features/dashboard/OwnerDashboardPage'
-import * as ownerFixtureModule from '../../../../src/features/dashboard/ownerFixtures'
+import { StoreProvider } from '../../../../src/app/store'
 import { SessionPolicyProvider } from '../../../../src/services/sessionPolicy'
 
-vi.mock('../../../../src/app/store', () => ({
-  useUiStore: vi.fn(() => ({
-    runtimeState: {
-      roleType: 'owner',
-      scopeType: 'assigned_project',
-      riskState: 'orange',
-      verificationState: 'verified',
-      viewportMode: 'desktop',
-    },
-    setRuntimeState: vi.fn(),
-  })),
-}))
-
 describe('Owner dashboard fixture data flow', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  it('renders injected fixture values across risk and cards', () => {
-    vi.spyOn(ownerFixtureModule, 'selectOwnerDashboardFixture').mockReturnValue({
-      risk: {
-        level: 'warning',
-        title: 'Fixture Orange State',
-        message: 'Fixture message: monitor this project state.',
-      },
-      budget: {
-        variancePercent: 31.8,
-        isLocked: true,
-        lockLabel: 'Fixture lock enabled',
-        extraWorkCta: 'Approve fixture extra-work',
-      },
-      progress: {
-        phaseLabel: 'Fixture Phase C',
-        delayedDays: 5,
-        milestoneLabel: 'Fixture milestone blocked',
-      },
-    })
-
+  it('rebinds risk and card state when active project changes', () => {
     render(
       React.createElement(
         MemoryRouter,
@@ -52,13 +16,19 @@ describe('Owner dashboard fixture data flow', () => {
         React.createElement(
           SessionPolicyProvider,
           null,
-          React.createElement(OwnerDashboardPage),
+          React.createElement(StoreProvider, null, React.createElement(OwnerDashboardPage)),
         ),
       ),
     )
 
-    expect(screen.getByText('Fixture Orange State')).toBeInTheDocument()
-    expect(screen.getByText(/Current variance: 31.8%/i)).toBeInTheDocument()
-    expect(screen.getByText(/Fixture Phase C is delayed by 5 days/i)).toBeInTheDocument()
+    expect(screen.getByText('預算和工期已超出門檻，需要即時處理。')).toBeTruthy()
+    expect(screen.getByText(/Current variance: 22.4%/i)).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Active Project:'), {
+      target: { value: 'proj-hk-002' },
+    })
+
+    expect(screen.getByText('工期出現輕微偏差，請留意承包商更新。')).toBeTruthy()
+    expect(screen.getByText(/Current variance: 8.6%/i)).toBeTruthy()
   })
 })

@@ -1,6 +1,6 @@
 # Feature Specification: Web Portal Layout — Full Layout Structure
 
-**Feature Branch**: `005-portal-layout-structure`  
+**Feature Branch**: `002-portal-layout-structure`  
 **Created**: 2026-03-19  
 **Status**: Draft  
 **Input**: User description: "Web Portal Layout - Full Layout Structure with fixed top navbar, left sidebar navigation, 12-grid main content area with risk banner, gantt progress, budget status, quick tool shortcuts, contractor info, chatbot float, and footer. Personal data scope with role-based visibility."
@@ -182,7 +182,7 @@ As a property owner using a personal‑scope session, I need the portal to show 
 - **SC-003**: The fixed navbar remains visible and usable throughout a full-page scroll in both desktop and mobile viewports.
 - **SC-004**: "Contractor Credit Management" is absent from all rendered navigation and content surfaces in 100% of personal-scope owner sessions, as verified by automated visibility checks.
 - **SC-005**: "Edit Budget" and "Sign Contract" are in an enabled, interactive state in 100% of unlocked personal-scope owner sessions.
-- **SC-006**: All locked items display the gray background and 🔒 badge — verified across budget, contract, and tool-state scenarios — and produce no state change when interacted with.
+- **SC-006**: All locked items display the gray background and 🔒 badge — verified across budget and tool-state scenarios — and produce no state change when interacted with. (Note: Sign Contract is always in an enabled state for personal-scope owners per FR-013 and is not subject to this locked-state rule.)
 - **SC-007**: The floating chatbot overlay opens and closes without altering scroll position or layout of the underlying dashboard, measurable by before/after scroll-position comparison.
 - **SC-008**: The sidebar collapses to a drawer on viewports below 768 px, and the content grid renders as a single column, with all module cards still accessible by scroll.
 - **SC-009**: Dashboard initial load time (time to interactive for the risk banner, gantt card, and budget card) is under 3 seconds on a standard broadband connection.

@@ -39,6 +39,8 @@ Expected outcome:
 4. Trigger budget and schedule risk fixtures and verify red/orange/green semantics and warning cues.
 5. Open evidence/chat contexts and verify tamper-proof markers and metadata panel behavior.
 6. Trigger inactivity simulation and verify timeout behavior at 30 minutes idle.
+7. Open `/preview` and verify protected modules are excluded from public preview output.
+8. Verify critical risk warning copy is immediately visible and actionable on dashboard surfaces.
 
 ## 4. Non-functional validation targets
 - Dashboard p95 load on 4G mobile simulation: <= 3.0s.
@@ -82,6 +84,11 @@ Story coverage matrix:
 | US3 Evidence integrity | `/evidence` | Integrity metadata capture + export flow evidence |
 | US4 Mobile H5 | mobile dashboard, budget, progress, contractor | Mobile E2E run + accessibility spot-check |
 
+Cross-cutting validation:
+- Public preview guard excludes protected/private modules from preview mode.
+- Risk recognition harness confirms critical copy visibility within a 5-second UX threshold.
+- HK icon verification evidence captures FPS, Octopus, HKID, and BR icon surfaces.
+
 ## 6. Evidence package for review sign-off
 
 Prepare review evidence artifacts:
@@ -90,6 +97,8 @@ Prepare review evidence artifacts:
 3. Idle-timeout behavior capture (30-minute invalidation and re-auth flow).
 4. Evidence metadata and export capture (timestamp/hash/admissibility + retention indicator).
 5. Design handoff package references (desktop/mobile design outputs, icon resources, RBAC annotations).
+6. Public preview exclusion capture for protected routes.
+7. HK icon integration screenshot checklist capture.
 
 ## 7. Suggested implementation order for prototype completion
 1. Layout shell and global design tokens.

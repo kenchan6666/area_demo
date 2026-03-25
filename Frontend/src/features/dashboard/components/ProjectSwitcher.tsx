@@ -4,6 +4,7 @@ import { selectOwnerDashboardFixture, selectProjectFixtureById } from '../ownerF
 export function ProjectSwitcher() {
   const { runtimeState, setActiveProjectId } = useUiStore()
   const dashboardFixture = selectOwnerDashboardFixture(runtimeState.activeProjectId)
+  const projects = dashboardFixture.projects ?? []
 
   const handleProjectChange = (projectId: string) => {
     setActiveProjectId(projectId)
@@ -17,7 +18,7 @@ export function ProjectSwitcher() {
         value={runtimeState.activeProjectId}
         onChange={(e) => handleProjectChange(e.target.value)}
       >
-        {dashboardFixture.projects.map((project) => (
+        {projects.map((project) => (
           <option key={project.projectId} value={project.projectId}>
             {project.name}
           </option>

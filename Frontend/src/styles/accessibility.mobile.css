@@ -52,3 +52,33 @@
   color: var(--risk-critical);
   font-weight: 700;
 }
+
+
+/* ── Owner portal shell baseline (desktop + mobile) ───────── */
+
+.portal-layout-top-nav,
+.top-nav {
+  min-height: var(--portal-top-nav-height, 64px);
+}
+
+.portal-layout-body {
+  grid-template-columns: var(--portal-sidebar-width, 240px) minmax(0, 1fr);
+  column-gap: var(--portal-grid-gutter, 24px);
+}
+
+.portal-layout-footer,
+.portal-footer {
+  background: var(--portal-footer-background, #FFFFFF);
+}
+
+@media (max-width: 767px) {
+  .portal-layout-body {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+  }
+
+  .mobile-sidebar-toggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
