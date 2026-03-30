@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { QuickToolsRail } from '../../components/QuickToolsRail'
 import { RoleNavigation } from '../../components/RoleNavigation'
 import { useUiStore } from '../../app/store'
 import { PortalLayoutMobile } from '../../layouts/PortalLayout.mobile'
@@ -35,6 +36,13 @@ export function OwnerDashboardPage() {
   const { runtimeState } = useUiStore()
   const fixture = selectOwnerDashboardFixture(runtimeState.activeProjectId)
   const risk = runtimeState.riskState === 'red' ? selectRiskFixtureByLevel('critical') : fixture.risk
+  const footer =
+    fixture.footer ??
+    {
+      privacyLabel: '私隱政策 PDPO',
+      paymentLabel: 'FPS / Octopus',
+      copyrightLabel: '© Hong Kong Reno Platform',
+    }
 
   useEffect(() => {
     startInitialLoadTrace('owner_dashboard')
@@ -51,15 +59,27 @@ export function OwnerDashboardPage() {
     <PortalLayoutMobile
       topNav={<OwnerTopNav />}
       sideNav={<RoleNavigation />}
+      footer={
+        <div className="portal-footer" data-testid="owner-dashboard-footer">
+          <span>{footer.privacyLabel}</span>
+          <span>{footer.paymentLabel}</span>
+          <span>{footer.copyrightLabel}</span>
+        </div>
+      }
       content={
         <>
           <RiskBanner risk={risk} />
-          <OwnerSummaryCards budget={fixture.budget} progress={fixture.progress} />
+          <OwnerSummaryCards
+            budget={fixture.budget}
+            progress={fixture.progress}
+            contractor={fixture.contractor}
+          />
+          <QuickToolsRail isBudgetLocked={fixture.budget.isLocked} tools={fixture.quickTools} />
+          <ChatbotMobilePanel chatbot={fixture.chatbot} />
           {runtimeState.viewportMode === 'mobile' ? (
             <>
               <BudgetTableMobile />
               <ProgressTimelineMobile />
-              <ChatbotMobilePanel />
             </>
           ) : null}
         </>

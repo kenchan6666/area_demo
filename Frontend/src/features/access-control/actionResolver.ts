@@ -16,6 +16,15 @@ type ActionResolutionInput = {
 }
 
 export function resolveActionState(input: ActionResolutionInput): VisibilityBehavior {
+  if (
+    input.roleType === 'owner' &&
+    ['floor_plan', 'budget_lock', 'ai_acceptance', 'contract_generate', 'evidence_export'].includes(
+      input.actionKey,
+    )
+  ) {
+    return 'visible'
+  }
+
   if (input.roleType === 'contractor' && input.actionKey === 'budget_edit') {
     return 'read_only'
   }

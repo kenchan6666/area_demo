@@ -1,18 +1,18 @@
 :root {
   /* Portal-scoped aliases — mapped to the design token system in index.css */
   --portal-max-width:         1280px;
-  --portal-top-nav-height:    var(--nav-h, 56px);
-  --portal-sidebar-width:     var(--sidebar-w, 260px);
+  --portal-top-nav-height:    var(--nav-h, 64px);
+  --portal-sidebar-width:     var(--sidebar-w, 240px);
   --portal-padding-desktop:   28px;
   --portal-padding-mobile:    14px;
   --portal-card-radius:       6px;
-  --portal-top-nav-background:  var(--s-raised, #FEFEFE);
-  --portal-sidebar-background:  var(--s-raised, #FEFEFE);
-  --portal-footer-background:   var(--s-raised, #FEFEFE);
+  --portal-top-nav-background:  var(--s-raised, #FFFFFF);
+  --portal-sidebar-background:  var(--s-base, #F7F8FA);
+  --portal-footer-background:   var(--s-raised, #FFFFFF);
   --portal-color-locked-surface: var(--s-subtle, #F0EFE9);
   --portal-color-locked-border:  var(--b-default, #DCDAD2);
   --portal-color-focus:          var(--t-900, #1A1918);
-  --portal-grid-gutter:          0px;
+  --portal-grid-gutter:          24px;
   --portal-shadow-soft:          none;
 
   --portal-color-primary:       var(--t-900, #1A1918);

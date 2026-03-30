@@ -49,6 +49,31 @@ const defaultRuntimeState: UiRuntimeState = {
   chatbotStatus: 'healthy',
 }
 
+const LOCALE_KEY = 'owner.locale'
+const ACTIVE_PROJECT_KEY = 'owner.activeProjectId'
+
+function readPersistedLocale(): SupportedLocale | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+
+  const locale = window.localStorage.getItem(LOCALE_KEY)
+  if (locale === 'zh-HK' || locale === 'en' || locale === 'zh-CN') {
+    return locale
+  }
+
+  return null
+}
+
+function readPersistedProjectId(): string | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+
+  const projectId = window.localStorage.getItem(ACTIVE_PROJECT_KEY)
+  return projectId && projectId.length > 0 ? projectId : null
+}
+
 const UiStoreContext = createContext<UiStoreValue | null>(null)
 
 type StoreProviderProps = {
@@ -56,17 +81,29 @@ type StoreProviderProps = {
 }
 
 export function StoreProvider({ children }: StoreProviderProps) {
-  const [runtimeState, setRuntimeStateInternal] = useState<UiRuntimeState>(defaultRuntimeState)
+  const [runtimeState, setRuntimeStateInternal] = useState<UiRuntimeState>(() => ({
+    ...defaultRuntimeState,
+    locale: readPersistedLocale() ?? defaultRuntimeState.locale,
+    activeProjectId: readPersistedProjectId() ?? defaultRuntimeState.activeProjectId,
+  }))
 
   const setRuntimeState = useCallback((nextState: Partial<UiRuntimeState>) => {
     setRuntimeStateInternal((prevState) => ({ ...prevState, ...nextState }))
   }, [])
 
   const setLocale = useCallback((locale: SupportedLocale) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LOCALE_KEY, locale)
+    }
+
     setRuntimeStateInternal((prevState) => ({ ...prevState, locale }))
   }, [])
 
   const setActiveProjectId = useCallback((activeProjectId: string) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(ACTIVE_PROJECT_KEY, activeProjectId)
+    }
+
     setRuntimeStateInternal((prevState) => ({ ...prevState, activeProjectId }))
   }, [])
 

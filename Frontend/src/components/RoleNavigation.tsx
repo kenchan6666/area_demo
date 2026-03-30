@@ -6,7 +6,9 @@ import { ProjectSwitcher } from '../features/dashboard/components/ProjectSwitche
 
 export function RoleNavigation() {
   const { runtimeState } = useUiStore()
-  const navItems = buildNavigationModel(runtimeState).filter((item) => item.behavior !== 'hidden')
+  const navItems = buildNavigationModel(runtimeState).filter(
+    (item) => item.behavior !== 'hidden' && item.behavior !== 'forbidden',
+  )
 
   return (
     <aside className="left-nav" data-testid="role-navigation">
@@ -15,11 +17,7 @@ export function RoleNavigation() {
       <ul>
         {navItems.map((item) => (
           <li key={item.targetKey}>
-            {item.behavior === 'forbidden' ? (
-              <span>{item.label}</span>
-            ) : (
-              <Link to={item.targetKey}>{item.label}</Link>
-            )}
+            <Link to={item.targetKey}>{item.label}</Link>
           </li>
         ))}
       </ul>

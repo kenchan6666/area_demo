@@ -4,9 +4,18 @@ type PortalLayoutProps = {
   topNav: ReactNode
   sideNav: ReactNode
   content: ReactNode
+  footer?: ReactNode
 }
 
-export function PortalLayout({ topNav, sideNav, content }: PortalLayoutProps) {
+export function PortalLayout({ topNav, sideNav, content, footer }: PortalLayoutProps) {
+  const fallbackFooter = (
+    <div className="portal-footer" data-testid="portal-compliance-footer">
+      <span>私隱政策 PDPO</span>
+      <span>FPS / Octopus</span>
+      <span>© Hong Kong Reno Platform</span>
+    </div>
+  )
+
   return (
     <div className="portal-layout-root no-quick-tools">
       <header className="portal-layout-top-nav">{topNav}</header>
@@ -16,6 +25,7 @@ export function PortalLayout({ topNav, sideNav, content }: PortalLayoutProps) {
           {content}
         </main>
       </div>
+      <footer className="portal-layout-footer">{footer ?? fallbackFooter}</footer>
     </div>
   )
 }

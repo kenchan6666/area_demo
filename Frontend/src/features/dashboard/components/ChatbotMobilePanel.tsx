@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { MobileModal } from '../../../components/MobileModal'
 import { recordUxSignal } from '../../../services/performanceTelemetry'
 import { useSessionTimeoutFlow } from '../../../services/sessionTimeoutFlow'
+import type { ChatbotServiceStatus } from '../../../types/domain'
 
 function useVoiceAffordance() {
   const [isVoiceReady] = useState(
@@ -18,10 +20,16 @@ function useVoiceAffordance() {
   return { isVoiceReady, isListening, toggleListening }
 }
 
-export function ChatbotMobilePanel() {
+type ChatbotMobilePanelProps = {
+  chatbot: ChatbotServiceStatus
+}
+
+export function ChatbotMobilePanel({ chatbot }: ChatbotMobilePanelProps) {
   const [open, setOpen] = useState(false)
   const { isVoiceReady, isListening, toggleListening } = useVoiceAffordance()
   const { warningState } = useSessionTimeoutFlow()
+  const isOutage = chatbot.status === 'degraded' || chatbot.status === 'unavailable'
+  const isDisabled = warningState.isProtectedActionBlocked || isOutage
 
   return (
     <section className="chatbot-mobile-panel" data-testid="chatbot-mobile-panel">
@@ -29,10 +37,19 @@ export function ChatbotMobilePanel() {
         type="button"
         className="mobile-chatbot-trigger"
         onClick={() => setOpen(true)}
-        disabled={warningState.isProtectedActionBlocked}
+        disabled={isDisabled}
+        aria-label={isOutage ? 'Chat assistant unavailable' : 'Open Chat Assistant'}
       >
-        Open Chat Assistant
+        {isOutage ? 'Chat Assistant Unavailable' : 'Open Chat Assistant'}
       </button>
+
+      {isOutage ? (
+        <p data-testid="chatbot-outage-message">
+          {chatbot.outageMessage ?? '聊天機器人暫時無法使用，請前往客服中心。'}
+          {' '}
+          <Link to={chatbot.fallbackSupportRoute}>客服中心</Link>
+        </p>
+      ) : null}
 
       <MobileModal open={open} onClose={() => setOpen(false)} title="Mobile Chat Assistant">
         <div className="chatbot-mobile-shell" data-testid="chatbot-mobile-shell">

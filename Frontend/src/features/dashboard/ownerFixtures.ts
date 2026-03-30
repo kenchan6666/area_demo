@@ -33,6 +33,12 @@ export type OwnerFooterFixture = {
   copyrightLabel: string
 }
 
+export type QuickToolFixture = {
+  key: 'floor_plan' | 'budget_lock' | 'ai_acceptance' | 'contract_generate' | 'evidence_export'
+  label: string
+  routeOrAction: string
+}
+
 export type OwnerDashboardFixture = {
   projects: Project[]
   navbarLinks: OwnerNavigationItem[]
@@ -43,7 +49,16 @@ export type OwnerDashboardFixture = {
   contractor: OwnerContractorFixture
   chatbot: ChatbotServiceStatus
   footer: OwnerFooterFixture
+  quickTools: QuickToolFixture[]
 }
+
+const QUICK_TOOLS: QuickToolFixture[] = [
+  { key: 'floor_plan', label: '平面圖', routeOrAction: '/floor-plan' },
+  { key: 'budget_lock', label: '預算鎖', routeOrAction: 'budget_lock' },
+  { key: 'ai_acceptance', label: 'AI驗收', routeOrAction: '/acceptance' },
+  { key: 'contract_generate', label: '合同生成', routeOrAction: '/contracts' },
+  { key: 'evidence_export', label: '證據導出', routeOrAction: '/evidence' },
+]
 
 const OWNER_PROJECTS: Project[] = [
   {
@@ -83,7 +98,10 @@ const SIDEBAR_LINKS: OwnerNavigationItem[] = [
   { navKey: 'contractor-credit-management', label: '承包商信用管理', route: '/contractor-credit-management', visibility: 'hidden', accessOnDirectRoute: 'forbidden', area: 'sidebar' },
 ]
 
-const PROJECT_VARIANTS: Record<string, Omit<OwnerDashboardFixture, 'projects' | 'navbarLinks' | 'sidebarLinks'>> = {
+const PROJECT_VARIANTS: Record<
+  string,
+  Omit<OwnerDashboardFixture, 'projects' | 'navbarLinks' | 'sidebarLinks' | 'quickTools'>
+> = {
   'proj-hk-001': {
     risk: {
       level: 'critical',
@@ -161,6 +179,7 @@ export function selectOwnerDashboardFixture(activeProjectId = 'proj-hk-001'): Ow
     navbarLinks: NAVBAR_LINKS,
     sidebarLinks: SIDEBAR_LINKS,
     ...selectedProjectVariant,
+    quickTools: QUICK_TOOLS,
   }
 }
 

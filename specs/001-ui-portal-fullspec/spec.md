@@ -1,6 +1,6 @@
 # Feature Specification: UI Design and Web Portal Full Layout (Hong Kong Renovation Platform)
 
-**Feature Branch**: `004-ui-portal-fullspec`  
+**Feature Branch**: `001-ui-portal-fullspec`  
 **Created**: 2026-03-19  
 **Status**: Draft  
 **Input**: User description: "Full production-ready portal UI specification for Hong Kong renovation workflows with RBAC, risk visualization, localization, tamper-proof evidence, and responsive role-based layouts"
@@ -16,19 +16,6 @@
 - Q: What retention period should apply to evidence and audit logs? -> A: 7 years.
 
 ## User Scenarios & Testing *(mandatory)*
-
-<!--
-  IMPORTANT: User stories should be PRIORITIZED as user journeys ordered by importance.
-  Each user story/journey must be INDEPENDENTLY TESTABLE - meaning if you implement just ONE of them,
-  you should still have a viable MVP (Minimum Viable Product) that delivers value.
-  
-  Assign priorities (P1, P2, P3, etc.) to each story, where P1 is the most critical.
-  Think of each story as a standalone slice of functionality that can be:
-  - Developed independently
-  - Tested independently
-  - Deployed independently
-  - Demonstrated to users independently
--->
 
 ### User Story 1 - Owner Portal Dashboard and Core Tools (Priority: P1)
 
@@ -127,11 +114,6 @@ including tab navigation, table behavior, popups, and interaction feedback.
 
 ### Edge Cases
 
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right edge cases.
--->
-
 - Role changes during an active session must refresh visible modules before next
   privileged interaction.
 - Cross-scope direct URL access must always route to unified forbidden state,
@@ -147,15 +129,10 @@ including tab navigation, table behavior, popups, and interaction feedback.
 
 ## Requirements *(mandatory)*
 
-<!--
-  ACTION REQUIRED: The content in this section represents placeholders.
-  Fill them out with the right functional requirements.
--->
-
 ### Functional Requirements
 
 - **FR-001**: Frontend stack MUST use React with TypeScript.
-- **FR-002**: UI framework MUST use Ant Design with Hong Kong adaptation.
+- **FR-002**: UI framework MUST use Ant Design configured with zh-HK locale, HK region date/number formatting, and theme tokens aligned to FR-009 color semantics; compliance is verified by locale snapshot test and color token diff.
 - **FR-003**: Drawing workflows (floor plan and area calculation) MUST use
   Fabric.js-based interaction patterns.
 - **FR-004**: Gantt and budget visualizations MUST use ECharts 5.0-compatible
@@ -166,15 +143,12 @@ including tab navigation, table behavior, popups, and interaction feedback.
   sidebar, main content, right quick toolbar, and footer in desktop portal.
 - **FR-007**: Layout MUST use 12-column responsive grid with maximum content
   width of 1200px and mobile-first adaptation.
-- **FR-008**: Global visual parameters MUST enforce sidebar width 240px,
-  top bar height 64px, desktop padding 16px, mobile padding 12px, and
-  card radius 8px with light shadow style.
+- **FR-008**: Global visual parameters MUST enforce sidebar width 240px, top bar height 64px, desktop padding 16px, mobile padding 12px, and card radius 8px. Elevation MUST use only approved tokenized shadow presets (shadow-0, shadow-1), where shadow-1 blur radius is <= 12px and color opacity is <= 0.12; compliance is verified by style token snapshot tests.
 - **FR-009**: Color semantics MUST use fixed palette values for primary, risk,
   warning, safe, text hierarchy, border, and background.
 - **FR-010**: Typography MUST follow Hong Kong-oriented hierarchy with minimum
   body size 14px and warning emphasis weight support.
-- **FR-011**: Iconography MUST use linear style and include Hong Kong local
-  elements for FPS, Octopus, HKID, and BR references.
+- **FR-011**: Iconography MUST use consistent linear style; a minimum of 4 HK-specific icons MUST ship — FPS payment, Octopus payment, HKID identity, and BR (Business Registration) document — each validated by visual acceptance screenshot in the design handoff package.
 - **FR-012**: Breakpoint behavior MUST support mobile (<768), tablet
   (768-1024), and desktop (>1024) layout modes with defined navigation changes.
 - **FR-013**: Mobile mode MUST preserve 100% usability for area, budget, and
@@ -272,11 +246,6 @@ including tab navigation, table behavior, popups, and interaction feedback.
   authenticated modules.
 
 ## Success Criteria *(mandatory)*
-
-<!--
-  ACTION REQUIRED: Define measurable success criteria.
-  These must be technology-agnostic and measurable.
--->
 
 ### Measurable Outcomes
 
