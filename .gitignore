@@ -25,3 +25,20 @@ pnpm-debug.log*
 *.pid
 *.seed
 *.pid.lock
+
+# Python common
+__pycache__/
+*.pyc
+
+# Backend local/runtime artifacts
+Backend/.env
+Backend/.venv/
+Backend/.paddleocr/
+Backend/data/
+Backend/backend_webapp_bundle*.zip
+
+# Backend model artifacts
+Backend/cubicasa5k/models/*.pt
+Backend/sam2_finetune/sam2_repo/checkpoints/*.pt
+!Backend/cubicasa5k/models/sam2_floorplan_best_8842.pt
+!Backend/sam2_finetune/sam2_repo/checkpoints/sam2.1_hiera_base_plus.pt

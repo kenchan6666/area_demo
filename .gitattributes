@@ -1,0 +1,2 @@
+Backend/cubicasa5k/models/*.pt filter=lfs diff=lfs merge=lfs -text
+Backend/sam2_finetune/sam2_repo/checkpoints/*.pt filter=lfs diff=lfs merge=lfs -text
