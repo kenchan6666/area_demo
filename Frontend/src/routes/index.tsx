@@ -7,15 +7,10 @@ import { RoleNavigation } from '../components/RoleNavigation'
 import { BudgetQuotePage } from '../features/budget/BudgetQuotePage'
 import { AreaCalculationPage } from '../features/area-calculation/AreaCalculationPage'
 import { EvidencePage } from '../features/evidence/EvidencePage'
-import { ContractorProfilePage } from '../features/access-control/ContractorProfilePage'
 import { ForbiddenPage } from '../features/access-control/ForbiddenPage'
-import { getPublicPreviewRoutes, getPublicPreviewVisualStyle } from '../features/access-control/publicPreviewGuard'
-import { FloorPlanCanvas } from '../features/floor-plan/components/FloorPlanCanvas'
 import { RouteGuard } from '../features/access-control/routeGuard.tsx'
 import { OwnerDashboardPage } from '../features/dashboard/OwnerDashboardPage'
 import { selectOwnerDashboardFixture } from '../features/dashboard/ownerFixtures'
-import { AcceptanceWorkflow } from '../features/progress/components/AcceptanceWorkflow'
-import { ProgressCheckInPage } from '../features/progress/components/ProgressCheckInPage'
 import { ProgressTimelineMobile } from '../features/progress/components/ProgressTimeline.mobile'
 import { ProgressTrackingPage } from '../features/progress/ProgressTrackingPage'
 import { coerceSupportedLocale } from '../i18n/policy'
@@ -28,33 +23,6 @@ function PlaceholderPage({ title }: { title: string }) {
     <section style={{ padding: '2rem' }}>
       <h2>{title}</h2>
       <p>Route placeholder scaffolded for role-aware portal implementation.</p>
-    </section>
-  )
-}
-
-function PublicPreviewPage() {
-  const previewable = getPublicPreviewRoutes([
-    '/dashboard',
-    '/area-calculation',
-    '/progress',
-    '/floor-plan',
-    '/budget',
-    '/evidence',
-    '/contractor/profile',
-    '/admin/governance',
-  ])
-  const style = getPublicPreviewVisualStyle()
-
-  return (
-    <section className="portal-card" data-testid="public-preview-page">
-      <h2>Public Preview</h2>
-      <p>Theme: {style.theme}</p>
-      <p>Sensitive modules are excluded from preview mode.</p>
-      <ul>
-        {previewable.map((route) => (
-          <li key={route}>{route}</li>
-        ))}
-      </ul>
     </section>
   )
 }
@@ -160,8 +128,7 @@ function ProgressPage() {
             <h2>Progress Tracking</h2>
             <p>施工項目可多選並持久保存，打勾後即標記完成。</p>
           </section>
-          <ProgressTimelineMobile />
-          <ProgressCheckInPage projectId="proj-hk-001" />
+          <ProgressTrackingPage />
         </>
       }
     />
@@ -294,11 +261,7 @@ export function AppRoutes() {
           path="/floor-plan"
           element={
             <RouteGuard targetKey="/floor-plan">
-              <RouteShell
-                label="Floor Plan"
-                telemetryKey="owner_dashboard"
-                content={<FloorPlanCanvas baselineArea={1000} />}
-              />
+              <PlaceholderPage title="Floor Plan" />
             </RouteGuard>
           }
         />
@@ -337,7 +300,7 @@ export function AppRoutes() {
               <RouteShell
                 label="Acceptance Center"
                 telemetryKey="owner_dashboard"
-                content={<AcceptanceWorkflow projectId="proj-hk-001" />}
+                content={<PlaceholderPage title="Acceptance Center" />}
               />
             </RouteGuard>
           }
@@ -385,16 +348,6 @@ export function AppRoutes() {
           }
         />
         <Route
-          path="/preview"
-          element={
-            <RouteShell
-              label="Public Preview"
-              telemetryKey="owner_dashboard"
-              content={<PublicPreviewPage />}
-            />
-          }
-        />
-        <Route
           path="/contractor-credit-management"
           element={
             <RouteGuard targetKey="/contractor-credit-management">
@@ -414,11 +367,7 @@ export function AppRoutes() {
           path="/contractor/profile"
           element={
             <RouteGuard targetKey="/contractor/profile">
-              <RouteShell
-                label="Contractor Profile"
-                telemetryKey="contractor_dashboard"
-                content={<ContractorProfilePage />}
-              />
+              <ContractorPortalPage />
             </RouteGuard>
           }
         />
