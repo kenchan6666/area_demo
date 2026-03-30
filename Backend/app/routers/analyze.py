@@ -12,6 +12,7 @@ import cv2
 import filetype
 import numpy as np
 from typing import Optional
+from pydantic import ValidationError as PydanticValidationError
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
@@ -20,7 +21,7 @@ from app.core.config import (
     get_pipeline_resize_max_side,
     get_verify_mode_resize_max_side,
 )
-from app.schemas import AnalysisResultSchema
+from app.schemas import AnalysisResultSchema, AnalyzeRequestValidation
 from app.services.analysis import create_log_entry
 from app.services.analysis import save as save_analysis_result
 from app.services.image import bytes_to_image
@@ -127,6 +128,7 @@ async def analyze_floor_plan(
     mode: Optional[str] = Form("production"),
     total_area: Optional[float] = Form(None),
     unit: Optional[str] = Form("sqft"),
+    close_doors: Optional[bool] = Form(True),
 ):
     """
     Analyze uploaded floor plan image (PNG/JPG/PDF).
@@ -169,6 +171,11 @@ async def analyze_floor_plan(
         req_mode = (mode or "production").strip().lower()
         if req_mode not in ("verify", "production"):
             req_mode = "production"
+        if req_mode == "production":
+            try:
+                AnalyzeRequestValidation(total_area=total_area, unit=unit or "")
+            except PydanticValidationError as e:
+                raise HTTPException(status_code=422, detail=f"v1.1 requires valid total_area+unit: {e.errors()}") from e
 
         if req_mode == "verify":
             t_preprocess = time.perf_counter()
@@ -177,6 +184,7 @@ async def analyze_floor_plan(
                     image,
                     max_side=get_verify_mode_resize_max_side(),
                     device=(device or "").strip().lower() or None,
+                    close_doors=bool(close_doors),
                 )
             t_end = time.perf_counter()
             main_mask = out.get("main_mask")
@@ -273,6 +281,11 @@ async def analyze_floor_plan(
                 scale_factor=0.0,
                 mode="verify",
                 room_candidate_masks=room_masks_b64,
+                analysis_version="v1.1",
+                door_closure_meta=out.get("door_closure_meta"),
+                postfix_polygon_meta=out.get("postfix_polygon_meta"),
+                closed_wall_mask_meta=out.get("closed_wall_mask_meta"),
+                closed_wall_mask_base64=_encode_gray_mask_base64(out.get("closed_wall_mask")),
             )
             result_dict = verify_result.model_dump()
             result_dict["timestamp"] = datetime.now(timezone.utc).isoformat()
@@ -289,6 +302,7 @@ async def analyze_floor_plan(
                 device=(device or "").strip().lower() or None,
                 total_area=total_area,
                 unit=unit or "sqft",
+                close_doors=bool(close_doors),
             )
         t_end = time.perf_counter()
         ctx = out.get("context")
@@ -400,6 +414,11 @@ async def analyze_floor_plan(
             area_source=area_source,
             message="請輸入總面積以取得房間面積" if (not total_area_input or total_area_input <= 0) and rooms_list else None,
             ocr_detected_labels=out.get("ocr_detected_labels"),
+            analysis_version="v1.1",
+            door_closure_meta=out.get("door_closure_meta"),
+            postfix_polygon_meta=out.get("postfix_polygon_meta"),
+            closed_wall_mask_meta=out.get("closed_wall_mask_meta"),
+            closed_wall_mask_base64=_encode_gray_mask_base64(out.get("closed_wall_mask")),
         )
         result_dict = result_schema.model_dump()
         result_dict["timestamp"] = datetime.now(timezone.utc).isoformat()
@@ -512,4 +531,19 @@ def _build_segmentation_filled_overlay_from_room_polygons(shape: tuple, rooms: l
         )
         cv2.fillPoly(overlay, [pts], color)
     _, buf = cv2.imencode(".png", overlay)
+    return base64.b64encode(buf.tobytes()).decode("ascii")
+
+
+def _encode_gray_mask_base64(mask: np.ndarray | None) -> str | None:
+    """Encode single-channel mask to base64 PNG."""
+    if mask is None or mask.size == 0:
+        return None
+    out = mask
+    if out.dtype != np.uint8:
+        out = (out > 0).astype(np.uint8) * 255
+    if len(out.shape) == 3:
+        out = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY)
+    ok, buf = cv2.imencode(".png", out)
+    if not ok:
+        return None
     return base64.b64encode(buf.tobytes()).decode("ascii")

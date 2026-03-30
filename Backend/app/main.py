@@ -49,7 +49,7 @@ def _setup_console_logging() -> None:
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import ensure_directories, get_cors_origins
-from app.routers import analyze, analysis, models
+from app.routers import analyze, analysis, budget, models, progress
 from app.services.analysis import cleanup_expired
 from app.services.validators import ValidationError
 
@@ -89,6 +89,8 @@ async def validation_exception_handler(_, exc: ValidationError):
 app.include_router(analyze.router)
 app.include_router(analysis.router)
 app.include_router(models.router)
+app.include_router(budget.router)
+app.include_router(progress.router)
 
 
 @app.get("/health")

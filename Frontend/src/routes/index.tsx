@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom'
 
 import { useUiStore } from '../app/store'
 import { RoleNavigation } from '../components/RoleNavigation'
-import { BudgetTableMobile } from '../features/budget/components/BudgetTable.mobile'
+import { BudgetQuotePage } from '../features/budget/BudgetQuotePage'
 import { AreaCalculationPage } from '../features/area-calculation/AreaCalculationPage'
 import { EvidencePage } from '../features/evidence/EvidencePage'
 import { ContractorProfilePage } from '../features/access-control/ContractorProfilePage'
@@ -17,6 +17,7 @@ import { selectOwnerDashboardFixture } from '../features/dashboard/ownerFixtures
 import { AcceptanceWorkflow } from '../features/progress/components/AcceptanceWorkflow'
 import { ProgressCheckInPage } from '../features/progress/components/ProgressCheckInPage'
 import { ProgressTimelineMobile } from '../features/progress/components/ProgressTimeline.mobile'
+import { ProgressTrackingPage } from '../features/progress/ProgressTrackingPage'
 import { coerceSupportedLocale } from '../i18n/policy'
 import { PortalLayoutMobile } from '../layouts/PortalLayout.mobile'
 import { endInitialLoadTrace, startInitialLoadTrace } from '../services/performanceTelemetry'
@@ -139,9 +140,9 @@ function BudgetPage() {
         <>
           <section className="portal-card">
             <h2>Budget Control Center</h2>
-            <p>Reference baseline, lock status, and extra-work review remain available on mobile H5.</p>
+            <p>根據面積分析結果生成房間級區間報價與總價區間。</p>
           </section>
-          <BudgetTableMobile />
+          <BudgetQuotePage />
         </>
       }
     />
@@ -157,7 +158,7 @@ function ProgressPage() {
         <>
           <section className="portal-card">
             <h2>Progress Tracking</h2>
-            <p>Timeline review and delay warnings stay readable with a mobile-friendly fallback layout.</p>
+            <p>施工項目可多選並持久保存，打勾後即標記完成。</p>
           </section>
           <ProgressTimelineMobile />
           <ProgressCheckInPage projectId="proj-hk-001" />

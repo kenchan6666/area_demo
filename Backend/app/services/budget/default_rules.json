@@ -1,0 +1,78 @@
+{
+  "alias_map": [
+    { "alias": "kit", "room_type": "kitchen" },
+    { "alias": "厨房", "room_type": "kitchen" },
+    { "alias": "kitchen", "room_type": "kitchen" },
+    { "alias": "bath", "room_type": "bathroom" },
+    { "alias": "bathroom", "room_type": "bathroom" },
+    { "alias": "卫生间", "room_type": "bathroom" },
+    { "alias": "toilet", "room_type": "bathroom" },
+    { "alias": "living", "room_type": "living_dining" },
+    { "alias": "客厅", "room_type": "living_dining" },
+    { "alias": "客饭厅", "room_type": "living_dining" },
+    { "alias": "bedroom", "room_type": "bedroom" },
+    { "alias": "睡房", "room_type": "bedroom" },
+    { "alias": "房间", "room_type": "bedroom" },
+    { "alias": "corridor", "room_type": "corridor" },
+    { "alias": "走廊", "room_type": "corridor" }
+  ],
+  "unit_cost_rules": [
+    { "room_type": "living_dining", "level": "low", "unit_price": 300, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "living_dining", "level": "medium", "unit_price": 500, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "living_dining", "level": "high", "unit_price": 800, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "kitchen", "level": "low", "unit_price": 350, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "kitchen", "level": "medium", "unit_price": 500, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "kitchen", "level": "high", "unit_price": 700, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "bedroom", "level": "low", "unit_price": 260, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "bedroom", "level": "medium", "unit_price": 420, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "bedroom", "level": "high", "unit_price": 600, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "bathroom", "level": "low", "unit_price": 450, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "bathroom", "level": "medium", "unit_price": 650, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "bathroom", "level": "high", "unit_price": 900, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "corridor", "level": "low", "unit_price": 180, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "corridor", "level": "medium", "unit_price": 260, "currency": "HKD", "area_unit": "sqft", "enabled": true },
+    { "room_type": "corridor", "level": "high", "unit_price": 360, "currency": "HKD", "area_unit": "sqft", "enabled": true }
+  ],
+  "work_breakdown_rules": [
+    {
+      "room_type": "kitchen",
+      "weights": {
+        "demolition": 0.15,
+        "mep": 0.25,
+        "masonry": 0.25,
+        "painting": 0.1,
+        "carpentry": 0.25
+      }
+    },
+    {
+      "room_type": "bathroom",
+      "weights": {
+        "demolition": 0.15,
+        "mep": 0.25,
+        "masonry": 0.3,
+        "painting": 0.1,
+        "carpentry": 0.2
+      }
+    },
+    {
+      "room_type": "living_dining",
+      "weights": {
+        "demolition": 0.1,
+        "mep": 0.2,
+        "masonry": 0.25,
+        "painting": 0.25,
+        "carpentry": 0.2
+      }
+    },
+    {
+      "room_type": "bedroom",
+      "weights": {
+        "demolition": 0.1,
+        "mep": 0.2,
+        "masonry": 0.2,
+        "painting": 0.25,
+        "carpentry": 0.25
+      }
+    }
+  ]
+}

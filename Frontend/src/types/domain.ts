@@ -136,3 +136,173 @@ export type OwnerNavigationItem = {
   accessOnDirectRoute: 'allowed' | 'forbidden'
   area: 'navbar' | 'sidebar'
 }
+
+export type AnalyzeMode = 'production' | 'verify'
+
+export type DoorClosureMeta = {
+  enabled: boolean
+  strategy: string
+  candidate_count?: number
+  bridged_count?: number
+  door_symbol_count?: number
+  effective_closed_openings?: number
+  rejected_corridor_count?: number
+  rejected_uncertain_count?: number
+  legacy_strategy?: string
+}
+
+export type PostfixPolygonMeta = {
+  applied: boolean
+  strategy?: string
+  source?: 'postfix_polygon' | 'legacy_closed_wall_mask'
+  total_polygons?: number
+  changed_polygons?: number
+  ocr_remap_applied?: boolean
+}
+
+export type AnalyzeRoom = {
+  name: string
+  room_index?: number | null
+  area_sqft: number
+  area_ping: number
+  area_ratio?: number | null
+}
+
+export type AnalyzeResponse = {
+  analysis_id: string
+  rooms: AnalyzeRoom[]
+  total_area_sqft: number
+  total_area_ping: number
+  total_area_input?: number | null
+  original_image_base64?: string
+  mask_base64?: string
+  segmentation_mask_base64?: string
+  closed_wall_mask_base64?: string
+  ocr_detected_labels?: string[]
+  message?: string | null
+  mode: AnalyzeMode
+  analysis_version?: string | null
+  door_closure_meta?: DoorClosureMeta | null
+  postfix_polygon_meta?: PostfixPolygonMeta | null
+  closed_wall_mask_meta?: Record<string, unknown> | null
+}
+
+export type ProgressWorkType = 'hacking' | 'mep' | 'masonry' | 'painting' | 'carpentry'
+
+export type ProgressWorkItem = {
+  room_id: string
+  room_name: string
+  work_type: ProgressWorkType
+  done: boolean
+}
+
+export type ProgressState = {
+  analysis_id: string
+  items: ProgressWorkItem[]
+  analysis_snapshot?: AnalyzeResponse | null
+  updated_at?: string | null
+}
+
+export type BudgetLevel = 'low' | 'medium' | 'high'
+export type BudgetAreaUnit = 'sqft' | 'ping' | 'm2'
+export type BudgetWorkType = 'demolition' | 'mep' | 'masonry' | 'painting' | 'carpentry'
+export type BudgetRoomStatus = 'matched' | 'unmatched' | 'invalid_area' | 'rule_conflict'
+export type BudgetDeviationBand = 'normal' | 'warning' | 'alert'
+
+export type BudgetAliasMapItem = {
+  alias: string
+  room_type: string
+}
+
+export type BudgetUnitCostRuleItem = {
+  room_type: string
+  level: BudgetLevel
+  unit_price: number
+  currency: string
+  area_unit: BudgetAreaUnit
+  enabled: boolean
+}
+
+export type BudgetWorkBreakdownRuleItem = {
+  room_type: string
+  weights: Record<BudgetWorkType, number>
+}
+
+export type BudgetRoomInput = {
+  room_id: string
+  name: string
+  area: {
+    value: number
+    unit: BudgetAreaUnit
+  }
+}
+
+export type BudgetActualQuoteItem = {
+  target_scope: 'total' | 'room' | 'work'
+  target_id: string
+  amount: number
+}
+
+export type BudgetEstimateRequest = {
+  analysis_id: string
+  level: BudgetLevel
+  currency: string
+  reference_mode: string
+  rooms: BudgetRoomInput[]
+  alias_map: BudgetAliasMapItem[]
+  unit_cost_rules: BudgetUnitCostRuleItem[]
+  work_breakdown_rules: BudgetWorkBreakdownRuleItem[]
+  actual_quotes: BudgetActualQuoteItem[]
+}
+
+export type BudgetWorkItem = {
+  room_id: string
+  work_type: BudgetWorkType
+  ratio: number
+  amount: number
+}
+
+export type BudgetRoomResultItem = {
+  room_id: string
+  raw_name: string
+  room_type?: string | null
+  area: {
+    value: number
+    unit: BudgetAreaUnit
+  }
+  unit_price?: number | null
+  room_amount?: number | null
+  status: BudgetRoomStatus
+  status_reason?: string | null
+  work_items: BudgetWorkItem[]
+}
+
+export type BudgetSummary = {
+  total_amount: number
+  matched_count: number
+  unmatched_count: number
+  invalid_count: number
+}
+
+export type BudgetDeviationItem = {
+  target_scope: 'total' | 'room' | 'work'
+  target_id: string
+  reference_amount: number
+  actual_amount: number
+  deviation_rate: number
+  band: BudgetDeviationBand
+  message: string
+}
+
+export type BudgetEstimateResponse = {
+  analysis_id: string
+  level: BudgetLevel
+  currency: string
+  summary: BudgetSummary
+  rooms: BudgetRoomResultItem[]
+  deviations: BudgetDeviationItem[]
+  visualization: {
+    top_rooms: Array<{ room_id: string; amount: number }>
+    work_distribution: Array<{ work_type: string; amount: number; share: number }>
+  }
+}

@@ -9,7 +9,7 @@
 
 .area-calc-form {
   display: grid;
-  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(170px, 220px) minmax(0, 1fr) minmax(150px, 220px) auto auto;
   gap: 10px;
   align-items: end;
 }
@@ -28,6 +28,15 @@
 }
 
 .area-calc-field input {
+  min-height: 36px;
+  border: 1px solid var(--b-default);
+  border-radius: 4px;
+  padding: 0 10px;
+  color: var(--t-900);
+  background: var(--s-raised);
+}
+
+.area-calc-field select {
   min-height: 36px;
   border: 1px solid var(--b-default);
   border-radius: 4px;
@@ -69,9 +78,42 @@
 
 .area-card-title-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 8px;
+}
+
+.area-card-title-row .segmented {
+  margin-left: auto;
+}
+
+.area-inline-loading {
+  position: relative;
+  width: 140px;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--s-subtle);
+  border: 1px solid var(--b-default);
+}
+
+.area-inline-loading-bar {
+  position: absolute;
+  top: 0;
+  left: -45%;
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  animation: area-loading-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes area-loading-slide {
+  0% {
+    left: -45%;
+  }
+  100% {
+    left: 100%;
+  }
 }
 
 .area-image-stage {
@@ -219,6 +261,53 @@
   color: var(--t-500);
   font-size: 0.8rem;
   line-height: 1.5;
+}
+
+.area-budget-actions {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.area-budget-btn {
+  min-width: 140px;
+}
+
+.area-budget-panel {
+  margin-top: 12px;
+  border-top: 1px solid var(--b-default);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.area-budget-panel h4 {
+  font-size: 0.9rem;
+}
+
+.area-budget-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--t-500);
+  font-size: 0.8rem;
+}
+
+.area-risk-normal {
+  border-color: #65a30d;
+  color: #3f6212;
+}
+
+.area-risk-warning {
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.area-risk-alert {
+  border-color: #ef4444;
+  color: #b91c1c;
 }
 
 @media (max-width: 1280px) {

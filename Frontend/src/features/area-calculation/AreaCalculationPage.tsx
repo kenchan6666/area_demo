@@ -1,31 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './areaCalculation.css'
+import type { AnalyzeResponse, PostfixPolygonMeta } from '../../types/domain'
 
-type AnalyzeMode = 'production' | 'verify'
-type AnalyzeResponse = {
-  analysis_id: string
-  rooms: Array<{
-    name: string
-    room_index?: number | null
-    area_sqft: number
-    area_ping: number
-    area_ratio?: number | null
-  }>
-  total_area_sqft: number
-  total_area_ping: number
-  total_area_input?: number | null
-  mask_base64?: string
-  segmentation_mask_base64?: string
-  ocr_detected_labels?: string[]
-  message?: string | null
-  mode: AnalyzeMode
-}
-
-type OverlayMode = 'segmentation' | 'boundary'
+type OverlayMode = 'segmentation' | 'boundary' | 'closed_wall'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 const ROOM_COLORS = ['#ff6464', '#64c8ff', '#64ff96', '#ffc864', '#c864ff', '#ffff64', '#64ffff', '#ff96c8']
+const LATEST_ANALYSIS_KEY = 'latest-analysis-result'
+const ACTIVE_ANALYSIS_KEY = 'active-budget-analysis'
 
 function toDataUrl(base64?: string): string | null {
   if (!base64) {
@@ -41,10 +25,29 @@ function formatArea(value: number): string {
   return value.toFixed(2)
 }
 
+function resolvePostfixMeta(result: AnalyzeResponse | null): PostfixPolygonMeta | null {
+  if (!result) {
+    return null
+  }
+  if (result.postfix_polygon_meta) {
+    return result.postfix_polygon_meta
+  }
+  if (result.closed_wall_mask_meta) {
+    return {
+      applied: true,
+      source: 'legacy_closed_wall_mask',
+    }
+  }
+  return null
+}
+
 export function AreaCalculationPage() {
+  const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [totalArea, setTotalArea] = useState<string>('1500')
+  const [originalImageBase64, setOriginalImageBase64] = useState<string | null>(null)
+  const [totalArea, setTotalArea] = useState<string>('')
+  const [closeDoors, setCloseDoors] = useState<boolean>(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<AnalyzeResponse | null>(null)
@@ -57,10 +60,28 @@ export function AreaCalculationPage() {
     if (overlayMode === 'segmentation') {
       return toDataUrl(result.segmentation_mask_base64)
     }
+    if (overlayMode === 'closed_wall') {
+      return toDataUrl(result.closed_wall_mask_base64)
+    }
     return toDataUrl(result.mask_base64)
   }, [overlayMode, result])
 
   const hasResult = result?.rooms?.length
+  const postfixMeta = useMemo(() => resolvePostfixMeta(result), [result])
+
+  useEffect(() => {
+    const cached = localStorage.getItem(LATEST_ANALYSIS_KEY)
+    if (!cached) {
+      return
+    }
+    try {
+      const parsed = JSON.parse(cached) as AnalyzeResponse
+      setResult(parsed)
+      setTotalArea(String(parsed.total_area_input ?? ''))
+    } catch {
+      // ignore invalid cache
+    }
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -74,6 +95,7 @@ export function AreaCalculationPage() {
     setFile(nextFile)
     setResult(null)
     setError(null)
+    setOriginalImageBase64(null)
 
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl)
@@ -85,12 +107,25 @@ export function AreaCalculationPage() {
     }
 
     setPreviewUrl(URL.createObjectURL(nextFile))
+    const reader = new FileReader()
+    reader.onload = () => {
+      const value = typeof reader.result === 'string' ? reader.result : ''
+      const base64 = value.includes(',') ? value.split(',')[1] : value
+      setOriginalImageBase64(base64 || null)
+    }
+    reader.readAsDataURL(nextFile)
   }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (!file) {
       setError('请先上传平面图')
+      return
+    }
+
+    const parsedArea = Number(totalArea)
+    if (!Number.isFinite(parsedArea) || parsedArea <= 0) {
+      setError('请填写合法的总面积（大于 0）')
       return
     }
 
@@ -102,11 +137,8 @@ export function AreaCalculationPage() {
       formData.append('file', file)
       formData.append('mode', 'production')
       formData.append('unit', 'sqft')
-
-      const parsedArea = Number(totalArea)
-      if (Number.isFinite(parsedArea) && parsedArea > 0) {
-        formData.append('total_area', String(parsedArea))
-      }
+      formData.append('total_area', String(parsedArea))
+      formData.append('close_doors', String(closeDoors))
 
       const response = await fetch(`${API_BASE}/api/analyze`, {
         method: 'POST',
@@ -117,8 +149,13 @@ export function AreaCalculationPage() {
         throw new Error(payload.detail ?? `分析失败：HTTP ${response.status}`)
       }
 
+      const payloadWithOriginal: AnalyzeResponse = {
+        ...payload,
+        original_image_base64: originalImageBase64 ?? payload.original_image_base64,
+      }
       setOverlayMode('segmentation')
-      setResult(payload)
+      setResult(payloadWithOriginal)
+      localStorage.setItem(LATEST_ANALYSIS_KEY, JSON.stringify(payloadWithOriginal))
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : '分析失败，请稍后再试'
       setError(message)
@@ -128,24 +165,35 @@ export function AreaCalculationPage() {
     }
   }
 
+  const handleGoBudget = () => {
+    if (!result) {
+      return
+    }
+    localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(result))
+    navigate('/budget', { state: { analysis: result } })
+  }
+
   const computedTotalSqft = result?.total_area_sqft ?? 0
   const computedTotalPing = result?.total_area_ping ?? 0
   const displayedTotalInput = result?.total_area_input ?? (Number(totalArea) || 0)
+  const originalImageUrl = useMemo(() => toDataUrl(result?.original_image_base64), [result])
+  const baseImageUrl = previewUrl ?? originalImageUrl
 
   return (
     <section className="area-calculation-page">
       <article className="portal-card area-calc-controls">
         <h2>平面图面积计算</h2>
-        <p>上传图纸后，系统会显示原图、分割结果及房间面积列表。上方可输入总面积（尺）。</p>
+        <p>上传图纸并填写总面积后，系统会显示原图、分割结果及房间面积列表。</p>
         <form className="area-calc-form" onSubmit={handleSubmit}>
           <label className="area-calc-field">
             <span>总面积（尺）</span>
             <input
               type="number"
-              min={0}
+              min={0.01}
               step="0.01"
               value={totalArea}
               onChange={(event) => setTotalArea(event.target.value)}
+              required
               placeholder="例如 1500"
             />
           </label>
@@ -157,8 +205,23 @@ export function AreaCalculationPage() {
               onChange={(event) => handleFileChange(event.target.files?.[0] ?? null)}
             />
           </label>
+          <label className="area-calc-field">
+            <span>关门策略</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <input type="checkbox" checked={closeDoors} onChange={(event) => setCloseDoors(event.target.checked)} />
+              <span>{closeDoors ? '已启用（推荐）' : '已关闭'}</span>
+            </div>
+          </label>
           <button className="budget-cta area-calc-submit" type="submit" disabled={isSubmitting}>
             {isSubmitting ? '分析中...' : '开始分析'}
+          </button>
+          <button
+            type="button"
+            className="budget-cta area-calc-submit"
+            onClick={handleGoBudget}
+            disabled={!result || isSubmitting}
+          >
+            生成報價
           </button>
         </form>
         {error ? <p className="area-calc-error">{error}</p> : null}
@@ -169,13 +232,24 @@ export function AreaCalculationPage() {
           <article className="portal-card area-image-card">
             <h3>原图</h3>
             <div className="area-image-stage">
-              {previewUrl ? <img src={previewUrl} alt="原始平面图" className="area-image-base" /> : <p>请先上传文件</p>}
+              {previewUrl ? (
+                <img src={previewUrl} alt="原始平面图" className="area-image-base" />
+              ) : originalImageUrl ? (
+                <img src={originalImageUrl} alt="已保存原图" className="area-image-base" />
+              ) : (
+                <p>{result ? '未保留原图文件，请重新上传可查看原图。' : '请先上传文件'}</p>
+              )}
             </div>
           </article>
 
           <article className="portal-card area-image-card">
             <div className="area-card-title-row">
               <h3>处理后图片</h3>
+              {isSubmitting ? (
+                <div className="area-inline-loading" aria-label="分析处理中">
+                  <div className="area-inline-loading-bar" />
+                </div>
+              ) : null}
               <div className="segmented">
                 <button
                   type="button"
@@ -191,12 +265,19 @@ export function AreaCalculationPage() {
                 >
                   房间边界
                 </button>
+                <button
+                  type="button"
+                  className={overlayMode === 'closed_wall' ? 'active' : ''}
+                  onClick={() => setOverlayMode('closed_wall')}
+                >
+                  关门墙图
+                </button>
               </div>
             </div>
             <div className="area-image-stage">
-              {previewUrl ? (
+              {baseImageUrl ? (
                 <>
-                  <img src={previewUrl} alt="平面图底图" className="area-image-base" />
+                  <img src={baseImageUrl} alt="平面图底图" className="area-image-base" />
                   {currentOverlayUrl ? <img src={currentOverlayUrl} alt="分割覆盖图" className="area-image-overlay" /> : null}
                 </>
               ) : (
@@ -255,11 +336,27 @@ export function AreaCalculationPage() {
               ) : null}
 
               {result.message ? <p className="area-result-note">{result.message}</p> : null}
+              {postfixMeta ? (
+                <p className="area-result-note">
+                  关门策略：{postfixMeta.strategy ?? postfixMeta.source ?? 'unknown'}
+                  {postfixMeta.changed_polygons != null ? `（修复房间数 ${postfixMeta.changed_polygons}）` : ''}
+                </p>
+              ) : null}
+              {result.door_closure_meta ? (
+                <p className="area-result-note">
+                  关门开关：{result.door_closure_meta.enabled ? '启用' : '关闭'}
+                  {result.door_closure_meta.bridged_count != null ? `，桥接动作数 ${result.door_closure_meta.bridged_count}` : ''}
+                  {result.door_closure_meta.door_symbol_count != null ? `，门符号数 ${result.door_closure_meta.door_symbol_count}` : ''}
+                  {result.door_closure_meta.effective_closed_openings != null
+                    ? `，有效关门数 ${result.door_closure_meta.effective_closed_openings}`
+                    : ''}
+                </p>
+              ) : null}
             </>
           ) : (
             <p className="area-empty">暂无结果。上传图纸并点击“开始分析”后会显示房间列表。</p>
           )}
-          {hasResult ? null : <p className="area-result-note">建议输入总面积（尺）以获得更可靠的房间面积分配。</p>}
+          {hasResult ? null : <p className="area-result-note">请先上传图纸并填写总面积（尺）后开始分析。</p>}
         </aside>
       </div>
     </section>

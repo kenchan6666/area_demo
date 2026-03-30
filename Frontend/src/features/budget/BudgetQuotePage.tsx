@@ -1,0 +1,236 @@
+import { useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import type { AnalyzeResponse, AnalyzeRoom } from '../../types/domain'
+import './budgetQuote.css'
+
+type BudgetLevel = 'low' | 'medium' | 'high'
+type RoomType = 'living_dining' | 'kitchen' | 'bedroom' | 'bathroom'
+
+type UnitRange = { min: number; max: number }
+type RoomQuoteRow = {
+  roomName: string
+  roomType: RoomType | 'unknown'
+  areaSqft: number
+  unitRange?: UnitRange
+  amountRange?: UnitRange
+}
+
+const ROOM_TYPE_LABEL: Record<RoomType, string> = {
+  living_dining: '客飯廳',
+  kitchen: '廚房',
+  bedroom: '床房',
+  bathroom: '廁所',
+}
+
+const UNIT_PRICE_DICT: Record<RoomType, Record<BudgetLevel, UnitRange>> = {
+  living_dining: {
+    low: { min: 300, max: 500 },
+    medium: { min: 500, max: 800 },
+    high: { min: 800, max: 1200 },
+  },
+  kitchen: {
+    low: { min: 800, max: 1200 },
+    medium: { min: 1200, max: 1800 },
+    high: { min: 1800, max: 2500 },
+  },
+  bedroom: {
+    low: { min: 400, max: 600 },
+    medium: { min: 600, max: 900 },
+    high: { min: 1800, max: 2500 },
+  },
+  bathroom: {
+    low: { min: 900, max: 1300 },
+    medium: { min: 900, max: 1400 },
+    high: { min: 1300, max: 1800 },
+  },
+}
+const ACTIVE_ANALYSIS_KEY = 'active-budget-analysis'
+
+function normalizeName(value: string): string {
+  return (value || '').toLowerCase().replace(/[\s_-]/g, '')
+}
+
+function detectRoomType(roomName: string): RoomType | 'unknown' {
+  const name = normalizeName(roomName)
+  if (
+    name.includes('客飯廳') ||
+    name.includes('客厅') ||
+    name.includes('livinganddining') ||
+    name.includes('living') ||
+    name.includes('dining')
+  ) {
+    return 'living_dining'
+  }
+  if (name.includes('廚房') || name.includes('厨房') || name.includes('kitchen') || name.includes('kit')) {
+    return 'kitchen'
+  }
+  if (
+    name.includes('masterbed') ||
+    name.includes('bedroom') ||
+    name.includes('sleep') ||
+    name.includes('睡房') ||
+    name.includes('床房') ||
+    name.includes('臥室') ||
+    name.includes('卧室') ||
+    name.includes('bed')
+  ) {
+    return 'bedroom'
+  }
+  if (name.includes('bathroom') || name.includes('bath') || name.includes('廁所') || name.includes('卫生间')) {
+    return 'bathroom'
+  }
+  return 'unknown'
+}
+
+function formatMoney(value: number): string {
+  return value.toLocaleString('zh-HK', { maximumFractionDigits: 0 })
+}
+
+function formatArea(value: number): string {
+  if (!Number.isFinite(value)) {
+    return '0.00'
+  }
+  return value.toFixed(2)
+}
+
+export function BudgetQuotePage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [level, setLevel] = useState<BudgetLevel>('medium')
+  const analysisFromRoute = (location.state as { analysis?: AnalyzeResponse } | null)?.analysis
+  const analysis = useMemo(() => {
+    if (analysisFromRoute) {
+      localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(analysisFromRoute))
+      return analysisFromRoute
+    }
+    const cached = localStorage.getItem(ACTIVE_ANALYSIS_KEY)
+    if (!cached) {
+      return null
+    }
+    try {
+      return JSON.parse(cached) as AnalyzeResponse
+    } catch {
+      return null
+    }
+  }, [analysisFromRoute])
+
+  const rows = useMemo<RoomQuoteRow[]>(() => {
+    const rooms: AnalyzeRoom[] = analysis?.rooms ?? []
+    return rooms.map((room) => {
+      const roomType = detectRoomType(room.name)
+      const areaSqft = room.area_sqft ?? 0
+      if (roomType === 'unknown') {
+        return { roomName: room.name, roomType, areaSqft }
+      }
+      const unitRange = UNIT_PRICE_DICT[roomType][level]
+      return {
+        roomName: room.name,
+        roomType,
+        areaSqft,
+        unitRange,
+        amountRange: {
+          min: Math.round(areaSqft * unitRange.min),
+          max: Math.round(areaSqft * unitRange.max),
+        },
+      }
+    })
+  }, [analysis, level])
+
+  const total = useMemo(() => {
+    return rows.reduce(
+      (acc, row) => {
+        if (!row.amountRange) {
+          return acc
+        }
+        return {
+          min: acc.min + row.amountRange.min,
+          max: acc.max + row.amountRange.max,
+        }
+      },
+      { min: 0, max: 0 },
+    )
+  }, [rows])
+  const totalAreaSqft = analysis?.total_area_input ?? analysis?.total_area_sqft ?? 0
+
+  if (!analysis) {
+    return (
+      <section className="portal-card budget-quote-page">
+        <h2>預算報價</h2>
+        <p>未找到分析結果，請先到面積計算頁完成分析。</p>
+        <button type="button" className="budget-cta" onClick={() => navigate('/area-calculation')}>
+          返回面積計算
+        </button>
+      </section>
+    )
+  }
+
+  return (
+    <section className="budget-quote-page">
+      <article className="portal-card">
+        <div className="budget-quote-header">
+          <div>
+            <h2>預算報價（區間）</h2>
+            <p>根據房間面積與字典單價，輸出每房與總價區間（HKD）。</p>
+          </div>
+          <div className="budget-level-switch">
+            <button type="button" className={level === 'low' ? 'active' : ''} onClick={() => setLevel('low')}>
+              低等級
+            </button>
+            <button type="button" className={level === 'medium' ? 'active' : ''} onClick={() => setLevel('medium')}>
+              中等級
+            </button>
+            <button type="button" className={level === 'high' ? 'active' : ''} onClick={() => setLevel('high')}>
+              高等級
+            </button>
+          </div>
+        </div>
+
+        <div className="budget-quote-total">
+          <div className="budget-quote-total-row">
+            <span>總面積</span>
+            <strong>{formatArea(totalAreaSqft)} 尺</strong>
+          </div>
+          <div className="budget-quote-total-row">
+            <span>總價（{level}）</span>
+            <strong>
+              {formatMoney(total.min)} - {formatMoney(total.max)} HKD
+            </strong>
+          </div>
+        </div>
+
+        <div className="mobile-scroll-region">
+          <table className="budget-quote-table">
+            <thead>
+              <tr>
+                <th>房間</th>
+                <th>類型</th>
+                <th>面積 (sq ft)</th>
+                <th>單價區間</th>
+                <th>房間總價區間</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={`${row.roomName}-${row.areaSqft}`}>
+                  <td>{row.roomName}</td>
+                  <td>{row.roomType === 'unknown' ? '未匹配' : ROOM_TYPE_LABEL[row.roomType]}</td>
+                  <td>{row.areaSqft.toFixed(2)}</td>
+                  <td>
+                    {row.unitRange
+                      ? `${formatMoney(row.unitRange.min)} - ${formatMoney(row.unitRange.max)}`
+                      : '-'}
+                  </td>
+                  <td>
+                    {row.amountRange
+                      ? `${formatMoney(row.amountRange.min)} - ${formatMoney(row.amountRange.max)}`
+                      : '-'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  )
+}
