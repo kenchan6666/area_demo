@@ -341,6 +341,19 @@ def get_use_production_segmentation_refactor() -> bool:
     return val not in ("0", "false", "no")
 
 
+def get_door_closure_strategy() -> str:
+    """
+    關門策略開關：
+    - v1: 既有 selective_gap_bridging_v1（預設）
+    - v2: 評分+局部補洞實驗策略
+    - shadow: 主流程用 v1，同時計算 v2 只記錄比較指標
+    """
+    val = os.environ.get("DOOR_CLOSURE_STRATEGY", "v1").strip().lower()
+    if val in {"v1", "v2", "shadow"}:
+        return val
+    return "v1"
+
+
 # -----------------------------------------------------------------------------
 # 002: Analysis records
 # -----------------------------------------------------------------------------

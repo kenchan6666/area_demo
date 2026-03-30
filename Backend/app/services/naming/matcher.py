@@ -1,10 +1,13 @@
 """Three-tier room name matching: in_polygon → within_distance → Room N (US4)."""
 from __future__ import annotations
 
+import logging
 import re
 from typing import List, Tuple
 
 from shapely.geometry import Point, Polygon
+
+logger = logging.getLogger(__name__)
 
 # Non-room patterns (BRH, BPH, dimensions, etc.) - from ocr_scale
 _NON_ROOM_PATTERNS = (
@@ -89,19 +92,27 @@ def match_room_names(
     names: List[str] = []
     used_ocr_indices: set[int] = set()
     valid_ocr = [(box, text) for box, text in ocr_boxes if text and text.strip()]
+    logger.info(
+        "room_name_match: start polygons=%d ocr_boxes=%d valid_ocr=%d ratio=%.4f max_dist=%.2f",
+        len(polygons),
+        len(ocr_boxes),
+        len(valid_ocr),
+        ratio,
+        max_dist,
+    )
+    fallback_count = 0
+    sanitized_reject_count = 0
 
     for i, poly in enumerate(polygons):
         if poly.is_empty or not poly.is_valid:
             names.append(f"Room {i + 1}")
+            fallback_count += 1
             continue
-
-        cx, cy = poly.centroid.x, poly.centroid.y
-        centroid = Point(cx, cy)
 
         best_text = None
         best_dist = float("inf")  # ranking distance
         best_idx = -1
-        best_gate_dist = float("inf")  # keep legacy max_dist gate semantics (centroid distance)
+        best_gate_dist = float("inf")
         best_inside = False
 
         for idx, (box, text) in enumerate(valid_ocr):
@@ -113,9 +124,11 @@ def match_room_names(
                 gate_dist = 0.0
                 inside = True
             else:
-                # Tier 2: use polygon-to-text distance (more robust than centroid for irregular rooms)
+                # Tier 2: use polygon-to-text distance for both ranking and gate.
+                # This avoids false Room N fallback on irregular/elongated polygons
+                # where centroid can be far from the closest label.
                 d = poly.distance(text_pt)
-                gate_dist = centroid.distance(text_pt)
+                gate_dist = d
                 inside = False
             # Prefer unused OCR label to avoid one label being consumed by many polygons.
             if idx in used_ocr_indices:
@@ -141,7 +154,17 @@ def match_room_names(
                     used_ocr_indices.add(best_idx)
             else:
                 names.append(f"Room {i + 1}")
+                fallback_count += 1
+                sanitized_reject_count += 1
         else:
             names.append(f"Room {i + 1}")
+            fallback_count += 1
 
+    logger.info(
+        "room_name_match: done matched=%d fallback=%d sanitized_reject=%d used_ocr=%d",
+        len(names) - fallback_count,
+        fallback_count,
+        sanitized_reject_count,
+        len(used_ocr_indices),
+    )
     return names

@@ -1,4 +1,6 @@
 """Pydantic schemas for request/response - Constitution v2.1."""
+from typing import Any, Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -76,3 +78,171 @@ class AnalysisResultSchema(BaseModel):
         default=None,
         description="Google OCR 偵測到的所有房間標籤（供比對，不含 polygon 匹配）",
     )
+    analysis_version: str | None = Field(default=None, description="分析版本標識（如 v1.1）")
+    door_closure_meta: dict | None = Field(default=None, description="關門策略與命中統計")
+    postfix_polygon_meta: dict | None = Field(default=None, description="polygon 後處理關門資訊（主路徑）")
+    closed_wall_mask_meta: dict | None = Field(default=None, description="是否套用 closed_wall_mask")
+    closed_wall_mask_base64: str | None = Field(default=None, description="關門後牆體遮罩（灰階 PNG base64）")
+
+
+class AnalyzeRequestValidation(BaseModel):
+    """Validate v1.1 required input for production mode."""
+
+    total_area: float = Field(..., gt=0, description="使用者提交總建築面積（必填）")
+    unit: Literal["sqft", "ping", "m2"] = Field(..., description="面積單位（必填）")
+
+
+class BudgetAreaInputSchema(BaseModel):
+    value: float = Field(..., description="Room area value")
+    unit: Literal["sqft", "ping", "m2"] = Field(..., description="Room area unit")
+
+
+class BudgetRoomInputSchema(BaseModel):
+    room_id: str = Field(..., description="Room identifier")
+    name: str = Field(..., description="OCR/room display name")
+    area: BudgetAreaInputSchema
+
+
+class BudgetAliasMapItemSchema(BaseModel):
+    alias: str = Field(..., description="Alias text from OCR or naming dictionary")
+    room_type: str = Field(..., description="Mapped room type")
+
+
+class BudgetUnitCostRuleItemSchema(BaseModel):
+    room_type: str
+    level: Literal["low", "medium", "high"]
+    unit_price: float = Field(..., gt=0)
+    currency: str = Field(default="HKD")
+    area_unit: Literal["sqft", "ping", "m2"] = Field(default="sqft")
+    enabled: bool = Field(default=True)
+
+
+class BudgetWorkBreakdownRuleItemSchema(BaseModel):
+    room_type: str
+    weights: dict[Literal["demolition", "mep", "masonry", "painting", "carpentry"], float]
+
+
+class BudgetActualQuoteItemSchema(BaseModel):
+    target_scope: Literal["total", "room", "work"]
+    target_id: str
+    amount: float = Field(..., ge=0)
+
+
+class BudgetEstimateRequestSchema(BaseModel):
+    analysis_id: str
+    level: Literal["low", "medium", "high"] = Field(default="medium")
+    currency: str = Field(default="HKD")
+    reference_mode: str = Field(default="unit_cost_table")
+    rooms: list[BudgetRoomInputSchema]
+    alias_map: list[BudgetAliasMapItemSchema] = Field(default_factory=list)
+    unit_cost_rules: list[BudgetUnitCostRuleItemSchema] = Field(default_factory=list)
+    work_breakdown_rules: list[BudgetWorkBreakdownRuleItemSchema] = Field(default_factory=list)
+    actual_quotes: list[BudgetActualQuoteItemSchema] = Field(default_factory=list)
+
+
+class BudgetWorkItemSchema(BaseModel):
+    room_id: str
+    work_type: Literal["demolition", "mep", "masonry", "painting", "carpentry"]
+    ratio: float = Field(..., ge=0, le=1)
+    amount: float = Field(..., ge=0)
+
+
+class BudgetRoomResultItemSchema(BaseModel):
+    room_id: str
+    raw_name: str
+    room_type: str | None = None
+    area: BudgetAreaInputSchema
+    unit_price: float | None = None
+    room_amount: float | None = None
+    status: Literal["matched", "unmatched", "invalid_area", "rule_conflict"]
+    status_reason: str | None = None
+    work_items: list[BudgetWorkItemSchema] = Field(default_factory=list)
+
+
+class BudgetSummarySchema(BaseModel):
+    total_amount: float = Field(..., ge=0)
+    matched_count: int = Field(..., ge=0)
+    unmatched_count: int = Field(..., ge=0)
+    invalid_count: int = Field(..., ge=0)
+
+
+class BudgetDeviationItemSchema(BaseModel):
+    target_scope: Literal["total", "room", "work"]
+    target_id: str
+    reference_amount: float = Field(..., ge=0)
+    actual_amount: float = Field(..., ge=0)
+    deviation_rate: float = Field(..., ge=0)
+    band: Literal["normal", "warning", "alert"]
+    message: str
+
+
+class BudgetTopRoomItemSchema(BaseModel):
+    room_id: str
+    amount: float = Field(..., ge=0)
+
+
+class BudgetWorkDistributionItemSchema(BaseModel):
+    work_type: str
+    amount: float = Field(..., ge=0)
+    share: float = Field(..., ge=0, le=1)
+
+
+class BudgetVisualizationSchema(BaseModel):
+    top_rooms: list[BudgetTopRoomItemSchema] = Field(default_factory=list)
+    work_distribution: list[BudgetWorkDistributionItemSchema] = Field(default_factory=list)
+
+
+class BudgetEstimateResponseSchema(BaseModel):
+    analysis_id: str
+    level: Literal["low", "medium", "high"]
+    currency: str
+    summary: BudgetSummarySchema
+    rooms: list[BudgetRoomResultItemSchema]
+    deviations: list[BudgetDeviationItemSchema] = Field(default_factory=list)
+    visualization: BudgetVisualizationSchema
+
+
+class BudgetDefaultsSchema(BaseModel):
+    alias_map: list[BudgetAliasMapItemSchema]
+    unit_cost_rules: list[BudgetUnitCostRuleItemSchema]
+    work_breakdown_rules: list[BudgetWorkBreakdownRuleItemSchema]
+
+
+class BudgetDefaultsFileSchema(BaseModel):
+    alias_map: list[dict[str, Any]]
+    unit_cost_rules: list[dict[str, Any]]
+    work_breakdown_rules: list[dict[str, Any]]
+
+
+class ProgressWorkItemSchema(BaseModel):
+    room_id: str = Field(..., description="Room identifier")
+    room_name: str = Field(..., description="Display name of room")
+    work_type: Literal["hacking", "mep", "masonry", "painting", "carpentry"] = Field(
+        ..., description="Progress work type"
+    )
+    done: bool = Field(default=False, description="Whether work item is completed")
+
+
+class ProgressAnalysisSnapshotSchema(BaseModel):
+    analysis_id: str = Field(..., description="Analysis identifier")
+    rooms: list[RoomSchema] = Field(default_factory=list, description="Room list snapshot")
+    total_area_sqft: float = Field(default=0, ge=0)
+    total_area_ping: float = Field(default=0, ge=0)
+    total_area_input: float | None = Field(default=None, ge=0)
+    mask_base64: str | None = Field(default=None, description="Boundary overlay base64")
+    segmentation_mask_base64: str | None = Field(default=None, description="Segmentation overlay base64")
+    closed_wall_mask_base64: str | None = Field(default=None, description="Closed wall overlay base64")
+    original_image_base64: str | None = Field(default=None, description="Original uploaded image base64")
+    ocr_detected_labels: list[str] | None = Field(default=None)
+    mode: str = Field(default="production")
+    analysis_version: str | None = Field(default=None)
+    message: str | None = Field(default=None)
+
+
+class ProgressStateSchema(BaseModel):
+    analysis_id: str = Field(..., description="Linked analysis id")
+    items: list[ProgressWorkItemSchema] = Field(default_factory=list, description="Room work progress rows")
+    analysis_snapshot: ProgressAnalysisSnapshotSchema | None = Field(
+        default=None, description="Persisted analysis snapshot for rendering"
+    )
+    updated_at: str | None = Field(default=None, description="ISO timestamp for latest update")

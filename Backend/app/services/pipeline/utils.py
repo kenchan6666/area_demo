@@ -16,6 +16,167 @@ _MERGE_OVERLAP_MIN_ABS_PX2 = 25.0
 _MERGE_OVERLAP_MIN_RATIO = 0.02
 
 
+def _morphology_repair_polygon(
+    poly: Polygon,
+    image_shape: tuple[int, int],
+    close_kernel: int,
+) -> Polygon | None:
+    """Repair local notches/spikes on a polygon using conservative mask morphology."""
+    if poly is None or poly.is_empty or not poly.is_valid:
+        return None
+    if hasattr(poly, "geoms"):
+        # MultiPolygon: repair the largest part to avoid crashing on missing exterior.
+        parts = [g for g in poly.geoms if g is not None and not g.is_empty and getattr(g, "is_valid", False)]
+        if not parts:
+            return None
+        poly = max(parts, key=lambda g: float(getattr(g, "area", 0.0)))
+    if not hasattr(poly, "exterior") or poly.exterior is None:
+        return None
+    if close_kernel < 3:
+        return None
+
+    import cv2
+
+    h, w = int(image_shape[0]), int(image_shape[1])
+    minx, miny, maxx, maxy = poly.bounds
+    x0 = max(0, int(np.floor(minx)) - close_kernel - 4)
+    y0 = max(0, int(np.floor(miny)) - close_kernel - 4)
+    x1 = min(w - 1, int(np.ceil(maxx)) + close_kernel + 4)
+    y1 = min(h - 1, int(np.ceil(maxy)) + close_kernel + 4)
+    if x1 <= x0 or y1 <= y0:
+        return None
+
+    roi_w = x1 - x0 + 1
+    roi_h = y1 - y0 + 1
+    local = np.zeros((roi_h, roi_w), dtype=np.uint8)
+    pts = np.array(
+        [[int(round(x - x0)), int(round(y - y0))] for x, y in list(poly.exterior.coords)],
+        dtype=np.int32,
+    )
+    if pts.shape[0] < 3:
+        return None
+    cv2.fillPoly(local, [pts], 255)
+
+    k_close = cv2.getStructuringElement(cv2.MORPH_RECT, (close_kernel, close_kernel))
+    repaired = cv2.morphologyEx(local, cv2.MORPH_CLOSE, k_close, iterations=1)
+    repaired = cv2.morphologyEx(repaired, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8), iterations=1)
+
+    cnts, _ = cv2.findContours(repaired, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not cnts:
+        return None
+    cnt = max(cnts, key=cv2.contourArea)
+    if float(cv2.contourArea(cnt)) <= 8.0:
+        return None
+    approx = cv2.approxPolyDP(cnt, 1.5, closed=True)
+    if len(approx) < 3:
+        return None
+    coords = [(float(p[0][0] + x0), float(p[0][1] + y0)) for p in approx]
+    if coords[0] != coords[-1]:
+        coords.append(coords[0])
+    try:
+        out = Polygon(coords).buffer(0)
+    except Exception:
+        return None
+    if out.is_empty or not out.is_valid:
+        return None
+    if hasattr(out, "geoms"):
+        parts = [g for g in out.geoms if not g.is_empty and g.is_valid]
+        if not parts:
+            return None
+        out = max(parts, key=lambda g: float(getattr(g, "area", 0.0)))
+    if out.is_empty or not out.is_valid:
+        return None
+    return out
+
+
+def apply_polygon_postfix_for_doors(
+    polygons: list[Polygon],
+    image_shape: tuple[int, int],
+    *,
+    close_doors: bool,
+    floorplan_type: str | None = None,
+) -> tuple[list[Polygon], dict]:
+    """
+    Door-closing post-fix on polygons (v1):
+    - remove local spikes and small notches,
+    - fill small doorway-like recesses to straighter edges.
+    """
+    meta = {
+        "applied": False,
+        "strategy": "polygon_postfix_v1",
+        "total_polygons": int(len(polygons or [])),
+        "changed_polygons": 0,
+        "ocr_remap_applied": False,
+    }
+    if not close_doors or not polygons:
+        return polygons, meta
+
+    fp = (floorplan_type or "").strip().lower()
+    is_weak_closed = fp == "open_large_space_weak_closed"
+    if is_weak_closed:
+        close_kernel = 11
+        ratio_min, ratio_max = 0.82, 1.35
+        iou_min = 0.60
+        delta_min = 4.0
+    elif fp == "text_noise_fine_lines":
+        close_kernel = 7
+        ratio_min, ratio_max = 0.88, 1.18
+        iou_min = 0.78
+        delta_min = 8.0
+    else:
+        close_kernel = 5
+        ratio_min, ratio_max = 0.90, 1.12
+        iou_min = 0.82
+        delta_min = 12.0
+
+    total_poly_area = float(sum(float(p.area) for p in polygons if p is not None and not p.is_empty)) or 1.0
+    repaired_list: list[Polygon] = []
+    changed = 0
+    for poly in polygons:
+        if poly is None or poly.is_empty or not poly.is_valid:
+            repaired_list.append(poly)
+            continue
+        local_kernel = close_kernel
+        if is_weak_closed:
+            area_ratio = float(poly.area) / total_poly_area
+            if area_ratio >= 0.22:
+                # Large living-like regions need stronger notch filling.
+                local_kernel = max(local_kernel, 13)
+        repaired = _morphology_repair_polygon(poly, image_shape, close_kernel=local_kernel)
+        if repaired is None:
+            repaired_list.append(poly)
+            continue
+        old_area = float(poly.area)
+        new_area = float(repaired.area)
+        if old_area <= 1.0 or new_area <= 1.0:
+            repaired_list.append(poly)
+            continue
+        ratio = new_area / old_area
+        if ratio < ratio_min or ratio > ratio_max:
+            repaired_list.append(poly)
+            continue
+        try:
+            inter = float(poly.intersection(repaired).area)
+            union = float(poly.union(repaired).area)
+        except Exception:
+            repaired_list.append(poly)
+            continue
+        iou = (inter / union) if union > 1e-6 else 0.0
+        if iou < iou_min:
+            repaired_list.append(poly)
+            continue
+        delta = abs(new_area - old_area)
+        if delta < delta_min:
+            repaired_list.append(poly)
+            continue
+        repaired_list.append(repaired)
+        changed += 1
+
+    meta["applied"] = bool(changed > 0)
+    meta["changed_polygons"] = int(changed)
+    return repaired_list, meta
+
+
 def format_numbered_room_name(base: str, index: int) -> str:
     """
     同類型多間房命名：中文緊貼數字（睡房1）；英文加空格（Bedroom 1）。

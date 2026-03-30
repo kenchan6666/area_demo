@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 from shapely.geometry import Polygon
 
-from app.core.config import get_use_production_segmentation_refactor
+from app.core.config import get_door_closure_strategy, get_use_production_segmentation_refactor
 from app.services.floorplan_classifier import classify_floorplan_type
 from app.services.image.resize import resize_to_max_side_with_scale
 from app.services.splitter_params import get_splitter_params
@@ -23,6 +23,8 @@ from app.services.preprocess import (
     preprocess_for_structure,
     preprocess_for_structure_for_splitter_by_type,
     get_door_closing_strength_for_type,
+    selective_close_door_gaps,
+    selective_close_door_gaps_v2,
 )
 from app.services.room.fill import (
     fill_room_candidates_from_tiered,
@@ -47,6 +49,7 @@ from app.services.wall_map import (
 )
 from app.services.ocr_scale import run_ocr
 from app.services.polygon import masks_to_polygons
+from app.services.pipeline.utils import apply_polygon_postfix_for_doors
 from app.services.pipeline.domain import (
     build_main_body_domain,
     clip_polygon_to_main_body_raster,
@@ -334,6 +337,46 @@ def _get_structure_bbox_hint(structure_image: np.ndarray) -> tuple[list[float], 
     return (bbox, False, "best_building_like", ignored_small)
 
 
+def _build_structure_fallback_main_mask(structure_image: np.ndarray) -> np.ndarray | None:
+    """
+    Build a coarse building-body mask from structure_preprocessed when SAM2 main body
+    predictor is unavailable. This keeps pipeline alive instead of hard-failing.
+    """
+    if structure_image is None or structure_image.size == 0:
+        return None
+    import cv2
+
+    gray = (
+        cv2.cvtColor(structure_image, cv2.COLOR_BGR2GRAY)
+        if len(structure_image.shape) == 3
+        else structure_image
+    )
+    if gray.dtype != np.uint8:
+        gray = (gray > 0).astype(np.uint8) * 255
+    binary = (gray > 0).astype(np.uint8) * 255
+    if int(np.sum(binary > 0)) <= 0:
+        return None
+
+    # Light close to reconnect thin wall strokes and produce a coarse body envelope.
+    closed = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8), iterations=1)
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+
+    h, w = closed.shape[:2]
+    min_area = max(2000.0, float(h * w) * 0.005)
+    out = np.zeros((h, w), dtype=np.uint8)
+    kept = 0
+    for cnt in contours:
+        if float(cv2.contourArea(cnt)) < min_area:
+            continue
+        cv2.drawContours(out, [cnt], -1, 255, thickness=-1)
+        kept += 1
+    if kept == 0 or int(np.sum(out > 0)) <= 0:
+        return None
+    return out
+
+
 # 主流程 resize 尺度：與 save_20_val 一致，verify/production 共用
 PIPELINE_RESIZE_MAX_SIDE = 1024
 
@@ -342,6 +385,7 @@ def run_unified_pipeline_verify(
     image_bgr: np.ndarray,
     max_side: int = PIPELINE_RESIZE_MAX_SIDE,
     device: str | None = None,
+    close_doors: bool = True,
 ) -> dict[str, Any]:
     """
     verify_mode：走統一主幹，在 valid_rooms 後停止。
@@ -349,7 +393,11 @@ def run_unified_pipeline_verify(
     不做 OCR / area / LLM refine。
     """
     ctx = PipelineContext()
-    logger.info("pipeline: [1/9] run_unified_pipeline_verify START max_side=%d mode=single-body A+B+C", max_side)
+    logger.info(
+        "pipeline: [1/9] run_unified_pipeline_verify START max_side=%d mode=single-body A+B+C close_doors=%s",
+        max_side,
+        close_doors,
+    )
     image, resize_scale = resize_to_max_side_with_scale(image_bgr, max_side=max_side)
     ctx.resize_scale = resize_scale
     logger.info("pipeline: [2/9] resize done shape=%s resize_scale=%.4f", image.shape, resize_scale)
@@ -375,15 +423,36 @@ def run_unified_pipeline_verify(
     ctx.main_masks_count = main_meta.get("main_masks_count", 0)
 
     if main_mask is None or main_mask.size == 0:
-        logger.warning("pipeline: segment_main_body returned empty, aborting verify")
-        return {
-            "main_mask": None,
-            "room_candidates": [],
-            "valid_rooms": [],
-            "polygons": [],
-            "context": ctx,
-            "image": image,
-        }
+        fallback_main_mask = _build_structure_fallback_main_mask(structure_preprocessed)
+        if fallback_main_mask is None:
+            logger.warning("pipeline: segment_main_body returned empty and structure fallback failed, aborting verify")
+            return {
+                "main_mask": None,
+                "room_candidates": [],
+                "valid_rooms": [],
+                "polygons": [],
+                "door_closure_meta": {
+                    "enabled": bool(close_doors),
+                    "strategy": "selective_gap_bridging_v1",
+                    "candidate_count": 0,
+                    "bridged_count": 0,
+                    "rejected_corridor_count": 0,
+                    "rejected_uncertain_count": 0,
+                },
+                "closed_wall_mask_meta": {
+                    "applied": bool(close_doors),
+                    "source": "closed_wall_mask" if close_doors else "legacy_wall_mask",
+                },
+                "context": ctx,
+                "image": image,
+            }
+        main_mask = fallback_main_mask
+        ctx.main_masks_count = 1
+        logger.warning(
+            "pipeline: segment_main_body returned empty, using structure fallback main mask "
+            "pixels=%d",
+            int(np.sum(main_mask > 0)),
+        )
 
     logger.info("pipeline: [4/9] segment_main_body done, refining main_mask + building segmentation domain")
     main_mask_refined = _refine_main_mask(main_mask)
@@ -427,6 +496,47 @@ def run_unified_pipeline_verify(
     ctx.use_production_refactor = get_use_production_segmentation_refactor()
     bridged_wall_map = None
     room_masks_raw: list = []
+    closed_wall_mask_latest: np.ndarray | None = None
+    door_candidate_count = 0
+    door_bridged_count = 0
+    door_symbol_count = 0
+    door_effective_closed_count = 0
+    door_rejected_corridor_count = 0
+    door_rejected_uncertain_count = 0
+    door_strategy_configured = get_door_closure_strategy()
+    door_strategy_runtime = "legacy_backup"
+    door_shadow_v2_meta: dict[str, int] | None = None
+
+    def _apply_door_closure_with_strategy(
+        wall_map_in: np.ndarray,
+        *,
+        bridge_k: int,
+        bridge_i: int,
+    ) -> tuple[np.ndarray, int]:
+        nonlocal door_candidate_count, door_bridged_count, door_symbol_count, door_effective_closed_count
+        nonlocal door_rejected_corridor_count, door_rejected_uncertain_count
+        nonlocal closed_wall_mask_latest, door_strategy_runtime, door_shadow_v2_meta
+        if wall_map_in is None or wall_map_in.size == 0:
+            return wall_map_in, 0
+        if (not close_doors) or bridge_i <= 0:
+            closed_wall_mask_latest = wall_map_in
+            return wall_map_in, 0
+
+        closed, bridged_count = bridge_door_gaps(
+            wall_map_in,
+            main_mask_refined,
+            kernel_size=bridge_k,
+            max_iter=bridge_i,
+            floorplan_type=fp_class.floorplan_type,
+        )
+        closed_wall_mask_latest = closed
+        door_candidate_count = int(bridged_count)
+        door_bridged_count = int(bridged_count)
+        door_symbol_count = 0
+        door_effective_closed_count = 0
+        door_rejected_corridor_count = 0
+        door_rejected_uncertain_count = 0
+        return closed, int(bridged_count)
 
     if ctx.use_production_refactor:
         ctx.splitter_strategy_used = "production_refactor"
@@ -452,25 +562,23 @@ def run_unified_pipeline_verify(
             so = build_structure_output(gray_img, floorplan_type=fp_class.floorplan_type, light=light)
             wi = _cv2.bitwise_and(so.wall_map, so.wall_map, mask=main_bin)
             wi = _erase_room_label_text_from_wall(wi)
-            bw, _ = bridge_door_gaps(
-                wi,
-                main_mask_refined,
-                kernel_size=bridge_k,
-                max_iter=bridge_i,
-                floorplan_type=fp_class.floorplan_type,
-            )
+            bw, _ = _apply_door_closure_with_strategy(wi, bridge_k=bridge_k, bridge_i=bridge_i)
             bw = _apply_wall_body_constraint(bw)
             return so, bw, _wall_ratio(bw)
 
-        # clean_labeled：OCR label seed 須在 wall 重試之前取得
+        # clean_labeled/text_noise：OCR label seed 須在 wall 重試之前取得
         label_seed_pairs: list = []
-        if fp_class.floorplan_type == "clean_labeled_floorplan":
+        if fp_class.floorplan_type in {"clean_labeled_floorplan", "text_noise_fine_lines"}:
             try:
                 ocr_boxes = run_ocr(image)
                 label_seed_pairs = generate_label_centered_seeds(main_mask_refined, ocr_boxes)
-                logger.info("pipeline: clean_labeled OCR label_seed_pairs=%d", len(label_seed_pairs))
+                logger.info(
+                    "pipeline: %s OCR label_seed_pairs=%d",
+                    fp_class.floorplan_type,
+                    len(label_seed_pairs),
+                )
             except Exception as e:
-                logger.warning("pipeline: clean_labeled OCR/label_seed failed %s", e)
+                logger.warning("pipeline: %s OCR/label_seed failed %s", fp_class.floorplan_type, e)
                 label_seed_pairs = []
                 ocr_boxes = []
 
@@ -479,7 +587,7 @@ def run_unified_pipeline_verify(
             if (
                 wall_map_in is None
                 or wall_map_in.size == 0
-                or fp_class.floorplan_type != "clean_labeled_floorplan"
+                or fp_class.floorplan_type not in {"clean_labeled_floorplan", "text_noise_fine_lines"}
                 or not ocr_boxes
             ):
                 return wall_map_in
@@ -524,13 +632,7 @@ def run_unified_pipeline_verify(
                 wi = _cv2.bitwise_and(so.wall_map, so.wall_map, mask=main_bin)
                 wi = _erase_room_label_text_from_wall(wi)
                 wr_unbr = _wall_ratio(wi)
-                bw, bcount = bridge_door_gaps(
-                    wi,
-                    main_mask_refined,
-                    kernel_size=bk,
-                    max_iter=bi,
-                    floorplan_type=fp_class.floorplan_type,
-                )
+                bw, bcount = _apply_door_closure_with_strategy(wi, bridge_k=bk, bridge_i=bi)
                 bw = _apply_wall_body_constraint(bw)
                 wr = _wall_ratio(bw)
                 gst = growable_region_stats(main_mask_refined, bw)
@@ -614,13 +716,7 @@ def run_unified_pipeline_verify(
                 for bk, bi in CLEAN_LABELED_BRIDGE_ESCALATION:
                     if len(seeds) >= 2:
                         break
-                    bw_esc, _ = bridge_door_gaps(
-                        wi_base,
-                        main_mask_refined,
-                        kernel_size=bk,
-                        max_iter=bi,
-                        floorplan_type=fp_class.floorplan_type,
-                    )
+                    bw_esc, _ = _apply_door_closure_with_strategy(wi_base, bridge_k=bk, bridge_i=bi)
                     bw_esc = _apply_wall_body_constraint(bw_esc)
                     wr_esc = _wall_ratio(bw_esc)
                     if wr_esc > 0.98:
@@ -723,9 +819,9 @@ def run_unified_pipeline_verify(
                     symbol_noise_mask=struct_out.symbol_noise_mask,
                 )
 
-        # 若合併後仍 <2：純 label seed + 最輕邊緣牆圖（無門橋）再試 grow
+        # 若合併後仍 <2：純 label seed + 最輕牆圖（無門橋）再試 grow
         if (
-            fp_class.floorplan_type == "clean_labeled_floorplan"
+            fp_class.floorplan_type in {"clean_labeled_floorplan", "text_noise_fine_lines"}
             and label_seed_pairs
             and len(label_seed_pairs) >= 2
             and len(seeds) < 2
@@ -733,27 +829,32 @@ def run_unified_pipeline_verify(
             was_fb = use_preprocess_fallback
             seeds = [s for s, _, _ in label_seed_pairs]
             ctx.label_seeds_merged = True
-            struct_out = build_structure_output(
-                gray_img,
-                floorplan_type=fp_class.floorplan_type,
-                light=False,
-                wall_profile="edge_light",
-            )
+            if fp_class.floorplan_type == "clean_labeled_floorplan":
+                struct_out = build_structure_output(
+                    gray_img,
+                    floorplan_type=fp_class.floorplan_type,
+                    light=False,
+                    wall_profile="edge_light",
+                )
+            else:
+                # text_noise: use clean_labeled edge-light profile as rescue wall map.
+                # This matches the stable legacy rescue behavior and avoids dense-wall lock.
+                struct_out = build_structure_output(
+                    gray_img,
+                    floorplan_type="clean_labeled_floorplan",
+                    light=False,
+                    wall_profile="edge_light",
+                )
             bridged_wall_map = _cv2.bitwise_and(struct_out.wall_map, struct_out.wall_map, mask=main_bin)
             bridged_wall_map = _erase_room_label_text_from_wall(bridged_wall_map)
-            bridged_wall_map, _ = bridge_door_gaps(
-                bridged_wall_map,
-                main_mask_refined,
-                kernel_size=3,
-                max_iter=0,
-                floorplan_type=fp_class.floorplan_type,
-            )
+            bridged_wall_map, _ = _apply_door_closure_with_strategy(bridged_wall_map, bridge_k=3, bridge_i=0)
             bridged_wall_map = _apply_wall_body_constraint(bridged_wall_map)
             wall_ratio = _wall_ratio(bridged_wall_map)
             use_preprocess_fallback = False
             gst_r = growable_region_stats(main_mask_refined, bridged_wall_map)
             logger.info(
-                "pipeline: clean_labeled label-only recovery seeds=%d wall_ratio=%.3f growable_px=%d (had_preprocess_fallback=%s)",
+                "pipeline: %s label-only recovery seeds=%d wall_ratio=%.3f growable_px=%d (had_preprocess_fallback=%s)",
+                fp_class.floorplan_type,
                 len(seeds),
                 wall_ratio,
                 gst_r["growable_px"],
@@ -766,11 +867,11 @@ def run_unified_pipeline_verify(
             ctx.seeds_dropped_outside_body_count = _smeta_final.get("seeds_dropped_outside_body", 0)
 
         ctx.production_refactor_seed_count = len(seeds)
+        large_seed_iter_cap = None
         if len(seeds) >= 2 and not use_preprocess_fallback:
             if bridged_wall_map is not None and bridged_wall_map.size > 0:
                 bridged_wall_map = _apply_wall_body_constraint(bridged_wall_map)
                 bridged_wall_map = _build_topology_wall_map(bridged_wall_map)
-            large_seed_iter_cap = None
             if fp_class.floorplan_type == "open_large_space_weak_closed":
                 # Structural guard: avoid first-pass mega-grow on weak-closed plans.
                 large_seed_iter_cap = 22
@@ -786,21 +887,43 @@ def run_unified_pipeline_verify(
             logger.info("pipeline: [5a/9] production_refactor seeds=%d -> filled candidates=%d", len(seeds), len(room_masks_raw))
         else:
             # seeds < 2 時用原 preprocess 做 watershed（較穩於 dense wall_map）
+            fallback_wall_map = closed_wall_mask_latest if close_doors else bridged_wall_map
+            if fallback_wall_map is not None and fallback_wall_map.size > 0:
+                fallback_wall_map = _apply_wall_body_constraint(fallback_wall_map)
+                fallback_wall_map = _build_topology_wall_map(fallback_wall_map)
             room_masks_raw = split_rooms_from_main_mask(
                 main_mask_refined,
                 image,
                 structure_image=structure_preprocessed,
                 floorplan_type=fp_class.floorplan_type,
+                wall_map=fallback_wall_map,
             )
-            bridged_wall_map = None  # 與 splitter 一致，fill 改用 preprocess
+            # Keep fallback wall map for downstream fill to stay consistent with splitter path.
+            bridged_wall_map = fallback_wall_map
             logger.info("pipeline: [5a/9] production_refactor seeds=%d < 2, fallback watershed (preprocess) candidates=%d", len(seeds), len(room_masks_raw))
     else:
         ctx.splitter_strategy_used = get_splitter_params(fp_class.floorplan_type).strategy_name
+        splitter_wall_map = None
+        if close_doors:
+            import cv2 as _cv2
+
+            gray_img = _cv2.cvtColor(image, _cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image
+            wall_base = preprocess_for_structure_for_splitter_by_type(gray_img, floorplan_type=fp_class.floorplan_type)
+            wall_base = _apply_wall_body_constraint(wall_base)
+            if wall_base is not None and wall_base.size > 0:
+                closed, _ = _apply_door_closure_with_strategy(
+                    wall_base,
+                    bridge_k=DOOR_BRIDGE_KERNEL,
+                    bridge_i=MAX_DOOR_BRIDGE_ITER,
+                )
+                closed_wall_mask_latest = closed
+                splitter_wall_map = _build_topology_wall_map(closed)
         room_masks_raw = split_rooms_from_main_mask(
             main_mask_refined,
             image,
             structure_image=structure_preprocessed,
             floorplan_type=fp_class.floorplan_type,
+            wall_map=splitter_wall_map,
         )
     room_masks_raw, split_domain_stats = clip_room_masks_list(room_masks_raw, main_mask_refined)
     ctx.candidate_masks_leakage_count = split_domain_stats.masks_with_leakage
@@ -845,13 +968,7 @@ def run_unified_pipeline_verify(
                 wall_profile="edge_light",
             )
             rescue_wall = _cv2.bitwise_and(rescue_so.wall_map, rescue_so.wall_map, mask=main_bin)
-            rescue_wall, _ = bridge_door_gaps(
-                rescue_wall,
-                main_mask_refined,
-                kernel_size=3,
-                max_iter=0,
-                floorplan_type=fp_class.floorplan_type,
-            )
+            rescue_wall, _ = _apply_door_closure_with_strategy(rescue_wall, bridge_k=3, bridge_i=0)
             rescue_wall = _apply_wall_body_constraint(rescue_wall)
             rescue_wall = _build_topology_wall_map(rescue_wall)
             rescue_wr = _wall_ratio(rescue_wall)
@@ -1124,6 +1241,51 @@ def run_unified_pipeline_verify(
         ctx.unresolved_area_count,
         ctx.segmentation_unreliable_due_to_body_leakage,
     )
+    high_confidence_polygons, postfix_high_meta = apply_polygon_postfix_for_doors(
+        high_confidence_polygons,
+        image.shape[:2],
+        close_doors=bool(close_doors),
+        floorplan_type=fp_class.floorplan_type,
+    )
+    low_confidence_polygons, postfix_low_meta = apply_polygon_postfix_for_doors(
+        low_confidence_polygons,
+        image.shape[:2],
+        close_doors=bool(close_doors),
+        floorplan_type=fp_class.floorplan_type,
+    )
+    valid_polygons = high_confidence_polygons + low_confidence_polygons
+    postfix_polygon_meta = {
+        "applied": bool(postfix_high_meta.get("applied") or postfix_low_meta.get("applied")),
+        "strategy": "polygon_postfix_v1",
+        "total_polygons": int(len(valid_polygons)),
+        "changed_polygons": int(
+            int(postfix_high_meta.get("changed_polygons", 0))
+            + int(postfix_low_meta.get("changed_polygons", 0))
+        ),
+        "ocr_remap_applied": False,
+    }
+
+    door_meta = {
+        "enabled": bool(close_doors),
+        "strategy": "polygon_postfix_v1" if close_doors else "disabled",
+        "closure_strategy_configured": door_strategy_configured,
+        "closure_strategy_runtime": door_strategy_runtime if close_doors else "disabled",
+        "candidate_count": int(door_candidate_count if close_doors else 0),
+        "bridged_count": int(door_bridged_count if close_doors else 0),
+        "door_symbol_count": int(door_symbol_count if close_doors else 0),
+        "effective_closed_openings": int(door_effective_closed_count if close_doors else 0),
+        "rejected_corridor_count": int(door_rejected_corridor_count if close_doors else 0),
+        "rejected_uncertain_count": int(door_rejected_uncertain_count if close_doors else 0),
+        "legacy_strategy": "selective_gap_bridging_v1",
+    }
+    if close_doors and door_shadow_v2_meta is not None:
+        door_meta["shadow_v2"] = door_shadow_v2_meta
+    closed_wall_mask_meta = {
+        "applied": bool(close_doors),
+        "source": "closed_wall_mask_legacy" if close_doors else "legacy_wall_mask",
+        "legacy": True,
+    }
+    closed_wall_mask_out = closed_wall_mask_latest if close_doors else None
     return {
         "main_mask": main_mask_refined,
         "room_candidates": room_masks,
@@ -1142,6 +1304,10 @@ def run_unified_pipeline_verify(
         "image": image,
         "resize_scale": resize_scale,
         "dropped_reasons": dropped_list,
+        "door_closure_meta": door_meta,
+        "postfix_polygon_meta": postfix_polygon_meta,
+        "closed_wall_mask_meta": closed_wall_mask_meta,
+        "closed_wall_mask": closed_wall_mask_out,
     }
 
 
@@ -1160,13 +1326,19 @@ def run_unified_pipeline_production(
     device: str | None = None,
     total_area: float | None = None,
     unit: str = "sqft",
+    close_doors: bool = True,
 ) -> dict[str, Any]:
     """
     production_mode：復用 verify 主幹，在 valid_rooms 之後執行 OCR 房間名、比例分配面積。
     面積由 total_area 比例分配，不依賴 OCR 比例尺。
     """
     logger.info("pipeline: run_unified_pipeline_production START max_side=%d total_area=%s unit=%s (verify + OCR names + proportional area)", max_side, total_area, unit)
-    verify_out = run_unified_pipeline_verify(image_bgr, max_side=max_side, device=device)
+    verify_out = run_unified_pipeline_verify(
+        image_bgr,
+        max_side=max_side,
+        device=device,
+        close_doors=close_doors,
+    )
     ctx: PipelineContext = verify_out["context"]
     ctx.chinese_label_support_enabled = True
     polygons = verify_out["valid_rooms"]
@@ -1176,6 +1348,7 @@ def run_unified_pipeline_production(
     semantic_results = verify_out.get("semantic_results", [])
     tiered_valid_rooms = verify_out.get("tiered_valid_rooms", [])
     image = verify_out["image"]
+    postfix_polygon_meta = dict(verify_out.get("postfix_polygon_meta") or {})
 
     if not polygons:
         logger.info("pipeline: run_unified_pipeline_production no valid_rooms, skip OCR/area")
@@ -1200,6 +1373,8 @@ def run_unified_pipeline_production(
 
     logger.info("pipeline: [OCR] extract_room_names (names only, no scale) polygons=%d", len(polygons))
     room_names, ocr_detected_labels = extract_room_names(image, polygons)
+    if postfix_polygon_meta:
+        postfix_polygon_meta["ocr_remap_applied"] = bool(close_doors and len(polygons) > 0)
     ctx.ocr_names_matched_count = sum(1 for n in room_names if n and not n.startswith("Room "))
     logger.info("pipeline: OCR_names_matched=%d names=%s", ctx.ocr_names_matched_count, room_names[:5] if len(room_names) > 5 else room_names)
 
@@ -1306,13 +1481,22 @@ def run_unified_pipeline_production(
         has_master = any(("MASTER" in t and "BED" in t) or ("主人" in t) for t in ups)
         if not has_master:
             return None
+        def _is_bed_evidence(t: str) -> bool:
+            return ("BED RM" in t) or ("BEDROOM" in t) or ("睡房" in t)
+
         bed_token_count = sum(1 for t in ups if t == "BED")
-        bed_phrase_count = sum(
-            1
+        bed_phrase_count = sum(1 for t in ups if _is_bed_evidence(t))
+        # Chinese OCR can output master as standalone "主人", which is master evidence
+        # but not counted by generic bedroom phrase rules. In that case we need to
+        # add one bedroom-equivalent slot, otherwise quota is underestimated.
+        master_count = sum(1 for t in ups if ("MASTER" in t and "BED" in t) or ("主人" in t))
+        master_already_in_bed_evidence = any(
+            _is_bed_evidence(t) and (("MASTER" in t) or ("主人" in t))
             for t in ups
-            if ("BED RM" in t) or ("BEDROOM" in t) or ("睡房" in t)
         )
         evidence_count = max(bed_token_count, bed_phrase_count)
+        if master_count > 0 and not master_already_in_bed_evidence:
+            evidence_count += 1
         # Keep at least 1 non-master bedroom if master exists.
         # Subtract one slot for master bedroom itself from generic BED evidence.
         quota = max(1, min(3, evidence_count - 1 if evidence_count > 0 else 1))
@@ -1326,6 +1510,23 @@ def run_unified_pipeline_production(
             if any("\u3400" <= ch <= "\u9fff" for ch in s):
                 return True
         return False
+
+    def _is_room_n_name(name: str | None) -> bool:
+        s = (name or "").strip()
+        if not s.startswith("Room "):
+            return False
+        suffix = s[5:].strip()
+        return bool(suffix.isdigit())
+
+    def _is_zh_or_en_name(name: str | None) -> bool:
+        s = (name or "").strip()
+        if not s:
+            return False
+        if _is_room_n_name(s):
+            return True
+        has_zh = any(("\u3400" <= ch <= "\u9fff") for ch in s)
+        has_en = any((("a" <= ch <= "z") or ("A" <= ch <= "Z")) for ch in s)
+        return has_zh or has_en
 
     # Kitchen area prior: kitchen label should not dominate open living/dining area.
     # If kitchen-like room is oversized and OCR has living/dining evidence, demote to living-dining.
@@ -1456,6 +1657,19 @@ def run_unified_pipeline_production(
         semantic_roles=semantic_roles_after,
         main_mask=verify_out.get("main_mask"),
     )
+    # Final naming guard: unsupported-script labels (neither zh nor en) are
+    # converted to Room N fallback for stable downstream UX.
+    unsupported_script_demoted: list[tuple[int, str]] = []
+    for i, nm in enumerate(display_names):
+        if _is_zh_or_en_name(nm):
+            continue
+        unsupported_script_demoted.append((i, nm or ""))
+        display_names[i] = f"Room {i + 1}"
+    if unsupported_script_demoted:
+        logger.info(
+            "pipeline: unsupported-script labels demoted to Room N: %s",
+            unsupported_script_demoted,
+        )
     ctx.ocr_executed_room_count = len(polygons)
     area_results = compute_proportional_area(polygons, total_area_val, unit or "sqft") if total_area_val > 0 else []
     ctx.area_executed_room_count = len(polygons)
@@ -1620,4 +1834,5 @@ def run_unified_pipeline_production(
         "matched_en_labels_count": ctx.matched_en_labels_count,
         "lexicon_hit_count": ctx.lexicon_hit_count,
         "predicted_room_type_hint_counts": ctx.predicted_room_type_hint_counts,
+        "postfix_polygon_meta": postfix_polygon_meta or None,
     }

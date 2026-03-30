@@ -1,0 +1,174 @@
+.budget-quote-page {
+  display: grid;
+  gap: 12px;
+}
+
+.budget-quote-header {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.budget-level-switch {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.budget-level-switch button {
+  border: 1px solid var(--b-default);
+  border-radius: 4px;
+  background: var(--s-raised);
+  color: var(--t-700);
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.budget-level-switch button.active {
+  border-color: var(--brand-600);
+  background: var(--brand-600);
+  color: #fff;
+}
+
+.budget-quote-total {
+  margin-top: 10px;
+  border: 1px solid var(--b-default);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.budget-quote-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.budget-quote-total-row span {
+  color: var(--t-500);
+}
+
+.budget-quote-total-row strong {
+  font-size: 0.92rem;
+}
+
+.budget-quote-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+.budget-quote-table th,
+.budget-quote-table td {
+  border-bottom: 1px solid var(--b-default);
+  padding: 10px 8px;
+  text-align: left;
+  font-size: 0.86rem;
+}
+
+.budget-quote-table th {
+  color: var(--t-500);
+  font-weight: 700;
+}
+
+.budget-work-selector {
+  margin-top: 14px;
+  border-top: 1px solid var(--b-default);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.budget-work-selector p {
+  color: var(--t-500);
+  font-size: 0.82rem;
+}
+
+.budget-work-selector-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.budget-work-room-card {
+  border: 1px solid var(--b-default);
+  border-radius: 6px;
+  padding: 10px;
+  background: var(--s-subtle);
+  display: grid;
+  gap: 8px;
+}
+
+.budget-work-room-card h4 {
+  font-size: 0.9rem;
+}
+
+.budget-work-options {
+  display: grid;
+  gap: 6px;
+}
+
+.budget-work-option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.budget-work-option input {
+  margin-top: 2px;
+}
+
+.budget-work-option span {
+  display: grid;
+  gap: 2px;
+}
+
+.budget-work-option strong {
+  font-size: 0.84rem;
+}
+
+.budget-work-option em {
+  font-size: 0.74rem;
+  color: var(--t-500);
+  font-style: normal;
+}
+
+.budget-progress-table-wrap {
+  margin-top: 14px;
+  border-top: 1px solid var(--b-default);
+  padding-top: 12px;
+}
+
+.budget-progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.budget-progress-header span {
+  font-size: 0.8rem;
+  color: var(--t-500);
+}
+
+.budget-progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.budget-progress-table th,
+.budget-progress-table td {
+  border-bottom: 1px solid var(--b-default);
+  padding: 10px 8px;
+  text-align: left;
+  font-size: 0.84rem;
+}
+
+.budget-progress-table th {
+  color: var(--t-500);
+  font-weight: 700;
+}

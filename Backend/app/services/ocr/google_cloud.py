@@ -4,7 +4,10 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import socket
+import time
 from typing import List, Tuple
+from urllib.parse import urlparse
 
 import cv2
 import httpx
@@ -44,9 +47,32 @@ def run_google_cloud_ocr(image: np.ndarray) -> List[Tuple[List, str]]:
 
     b64 = _image_to_base64(image)
     if not b64:
+        logger.warning("google_cloud_ocr: image_to_base64 failed h=%d w=%d", h, w)
         return []
 
     url = f"{VISION_API_URL}?key={api_key}"
+    key_suffix = api_key[-6:] if len(api_key) >= 6 else "***"
+    payload_chars = len(b64)
+    logger.info(
+        "google_cloud_ocr: start request image=%dx%d b64_chars=%d key_suffix=%s",
+        h,
+        w,
+        payload_chars,
+        key_suffix,
+    )
+    host = urlparse(VISION_API_URL).hostname or "vision.googleapis.com"
+    try:
+        dns_addrs = socket.getaddrinfo(host, 443)
+        resolved = sorted({addr[-1][0] for addr in dns_addrs if addr and addr[-1]})
+        logger.info(
+            "google_cloud_ocr: dns resolved host=%s ip_count=%d sample=%s",
+            host,
+            len(resolved),
+            resolved[:3],
+        )
+    except Exception as e:
+        logger.warning("google_cloud_ocr: dns resolve failed host=%s err=%r", host, e)
+
     body = {
         "requests": [
             {
@@ -56,20 +82,66 @@ def run_google_cloud_ocr(image: np.ndarray) -> List[Tuple[List, str]]:
         ]
     }
 
+    t0 = time.perf_counter()
     try:
         with httpx.Client(timeout=30.0) as client:
             r = client.post(url, json=body)
         r.raise_for_status()
         data = r.json()
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.info(
+            "google_cloud_ocr: http ok status=%d elapsed_ms=%.1f",
+            r.status_code,
+            elapsed_ms,
+        )
     except httpx.HTTPStatusError as e:
-        logger.warning("google_cloud_ocr: API error %s %s", e.response.status_code, e.response.text[:200])
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.warning(
+            "google_cloud_ocr: API error status=%s elapsed_ms=%.1f body=%s",
+            e.response.status_code,
+            elapsed_ms,
+            e.response.text[:300],
+        )
+        return []
+    except httpx.TimeoutException as e:
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.warning(
+            "google_cloud_ocr: timeout elapsed_ms=%.1f type=%s err=%r",
+            elapsed_ms,
+            type(e).__name__,
+            e,
+        )
+        return []
+    except httpx.ConnectError as e:
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.warning(
+            "google_cloud_ocr: connect_error elapsed_ms=%.1f err=%r",
+            elapsed_ms,
+            e,
+        )
+        return []
+    except httpx.RequestError as e:
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.warning(
+            "google_cloud_ocr: request_error elapsed_ms=%.1f type=%s err=%r",
+            elapsed_ms,
+            type(e).__name__,
+            e,
+        )
         return []
     except Exception as e:
-        logger.warning("google_cloud_ocr: request failed %s", e)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        logger.warning(
+            "google_cloud_ocr: request failed elapsed_ms=%.1f type=%s err=%r",
+            elapsed_ms,
+            type(e).__name__,
+            e,
+        )
         return []
 
     responses = data.get("responses") or []
     if not responses:
+        logger.warning("google_cloud_ocr: empty responses payload_keys=%s", list(data.keys())[:10])
         return []
 
     resp = responses[0]
@@ -78,6 +150,7 @@ def run_google_cloud_ocr(image: np.ndarray) -> List[Tuple[List, str]]:
         return []
 
     annotations = resp.get("textAnnotations") or []
+    logger.info("google_cloud_ocr: annotations_count=%d", len(annotations))
     out: List[Tuple[List, str]] = []
     for ann in annotations:
         text = (ann.get("description") or "").strip()

@@ -75,10 +75,14 @@ def extract_room_names(
     h, w = image.shape[:2]
     logger.info("ocr_scale: extract_room_names start image=%dx%d polygons=%d", h, w, len(polygons))
     provider = get_ocr_provider_instance()
+    logger.info("ocr_scale: provider=%s", type(provider).__name__)
     name_candidates = provider.read_room_names(image)
+    logger.info("ocr_scale: raw_name_candidates=%d", len(name_candidates))
     ocr_boxes = _ocr_candidates_to_boxes(name_candidates)
+    logger.info("ocr_scale: ocr_boxes_after_convert=%d", len(ocr_boxes))
     ocr_boxes = _augment_living_dining_phrase(ocr_boxes, h, w)
     ocr_boxes = _augment_compound_room_phrases(ocr_boxes, h, w)
+    logger.info("ocr_scale: ocr_boxes_after_augment=%d", len(ocr_boxes))
     ocr_detected_labels = [txt for _, txt in ocr_boxes]
     names = match_room_names(
         polygons, ocr_boxes, (h, w), ratio=get_room_name_max_dist_ratio()
