@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import './areaCalculation.css'
 import type { AnalyzeResponse, PostfixPolygonMeta } from '../../types/domain'
 
-type OverlayMode = 'segmentation' | 'boundary' | 'closed_wall' | 'door_closure'
+type OverlayMode = 'segmentation' | 'boundary'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 const ROOM_COLORS = ['#ff6464', '#64c8ff', '#64ff96', '#ffc864', '#c864ff', '#ffff64', '#64ffff', '#ff96c8']
@@ -60,15 +60,8 @@ export function AreaCalculationPage() {
     if (overlayMode === 'segmentation') {
       return toDataUrl(result.segmentation_mask_base64)
     }
-    if (overlayMode === 'closed_wall') {
-      return toDataUrl(result.closed_wall_mask_base64)
-    }
-    if (overlayMode === 'door_closure') {
-      return toDataUrl(result.door_closure_overlay_base64)
-    }
     return toDataUrl(result.mask_base64)
   }, [overlayMode, result])
-  const doorClosureOverlayUrl = useMemo(() => toDataUrl(result?.door_closure_overlay_base64), [result])
 
   const hasResult = result?.rooms?.length
   const postfixMeta = useMemo(() => resolvePostfixMeta(result), [result])
@@ -269,20 +262,6 @@ export function AreaCalculationPage() {
                 >
                   房间边界
                 </button>
-                <button
-                  type="button"
-                  className={overlayMode === 'closed_wall' ? 'active' : ''}
-                  onClick={() => setOverlayMode('closed_wall')}
-                >
-                  关门墙图
-                </button>
-                <button
-                  type="button"
-                  className={overlayMode === 'door_closure' ? 'active' : ''}
-                  onClick={() => setOverlayMode('door_closure')}
-                >
-                  关门线段
-                </button>
               </div>
             </div>
             <div className="area-image-stage">
@@ -290,9 +269,6 @@ export function AreaCalculationPage() {
                 <>
                   <img src={baseImageUrl} alt="平面图底图" className="area-image-base" />
                   {currentOverlayUrl ? <img src={currentOverlayUrl} alt="分割覆盖图" className="area-image-overlay" /> : null}
-                  {overlayMode === 'segmentation' && doorClosureOverlayUrl ? (
-                    <img src={doorClosureOverlayUrl} alt="关门高亮覆盖" className="area-image-overlay area-image-overlay-door" />
-                  ) : null}
                 </>
               ) : (
                 <p>上传并分析后可查看处理结果</p>

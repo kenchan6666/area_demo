@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import logging
 import re
+from collections import deque
 from collections import defaultdict
 
-from shapely.geometry import Polygon, box
+from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 import numpy as np
 
@@ -96,6 +97,8 @@ def apply_polygon_postfix_for_doors(
     close_doors: bool,
     floorplan_type: str | None = None,
     door_boxes_xyxy: list[tuple[int, int, int, int]] | None = None,
+    main_mask: np.ndarray | None = None,
+    image_gray: np.ndarray | None = None,
 ) -> tuple[list[Polygon], dict]:
     """
     Door-closing post-fix on polygons (v1):
@@ -113,6 +116,17 @@ def apply_polygon_postfix_for_doors(
         "door_bridge_line_count": 0,
         "door_bridge_segments": [],
         "door_symbol_cut_polygons": 0,
+        "door_area_assigned_count": 0,
+        "door_area_unresolved_count": 0,
+        "rejected_by_one_side_touch": 0,
+        "rejected_by_outside_normal": 0,
+        "door_facing_fallback_count": 0,
+        "door_facing_symbol_used_count": 0,
+        "door_side_pair_rule_count": 0,
+        "door_connectivity_rule_count": 0,
+        "door_seed_claim_rule_count": 0,
+        "door_ab_rule_count": 0,
+        "door_cluster_small_room_rule_count": 0,
         "door_closure_overlay_mask": None,
     }
     if not close_doors or not polygons:
@@ -143,16 +157,519 @@ def apply_polygon_postfix_for_doors(
     door_symbol_cut_polygons = 0
     door_bridge_segments: list[tuple[int, int, int, int]] = []
     debug_overlay_mask = np.zeros((int(image_shape[0]), int(image_shape[1])), dtype=np.uint8)
+    # Clustered doors are prone to over-extension in corridor-like regions.
+    door_cluster_flags: list[bool] = [False] * len(door_boxes_xyxy or [])
+    if door_boxes_xyxy:
+        centers = [((x1 + x2) * 0.5, (y1 + y2) * 0.5) for x1, y1, x2, y2 in door_boxes_xyxy]
+        cluster_thresh = float(max(70.0, 0.06 * max(image_shape[0], image_shape[1])))
+        for i in range(len(centers)):
+            for j in range(i + 1, len(centers)):
+                dx = float(centers[i][0] - centers[j][0])
+                dy = float(centers[i][1] - centers[j][1])
+                if (dx * dx + dy * dy) ** 0.5 <= cluster_thresh:
+                    door_cluster_flags[i] = True
+                    door_cluster_flags[j] = True
 
-    def _remove_door_symbol_area(poly_in: Polygon) -> Polygon:
+    def _normalize_polygon(poly_in: Polygon, fallback: Polygon) -> Polygon:
+        try:
+            out = poly_in.buffer(0)
+        except Exception:
+            return fallback
+        if out.is_empty or not out.is_valid:
+            return fallback
+        if hasattr(out, "geoms"):
+            parts = [g for g in out.geoms if g is not None and not g.is_empty and getattr(g, "is_valid", False)]
+            if not parts:
+                return fallback
+            out = max(parts, key=lambda g: float(getattr(g, "area", 0.0)))
+        if out.is_empty or not out.is_valid or float(out.area) <= 1.0:
+            return fallback
+        return out
+
+    def _single_polygon_part(geom: Polygon | None) -> Polygon | None:
+        """Return a drawable/contourable polygon part from Polygon/MultiPolygon."""
+        if geom is None or geom.is_empty or not geom.is_valid:
+            return None
+        if hasattr(geom, "geoms"):
+            parts = [
+                g
+                for g in geom.geoms
+                if g is not None
+                and not g.is_empty
+                and getattr(g, "is_valid", False)
+                and hasattr(g, "exterior")
+                and getattr(g, "exterior", None) is not None
+            ]
+            if not parts:
+                return None
+            return max(parts, key=lambda g: float(getattr(g, "area", 0.0)))
+        if not hasattr(geom, "exterior") or getattr(geom, "exterior", None) is None:
+            return None
+        return geom
+
+    def _passes_two_side_touch(poly_in: Polygon, x1: int, y1: int, x2: int, y2: int, vertical_opening: bool) -> bool:
+        w_box = max(1, x2 - x1)
+        h_box = max(1, y2 - y1)
+        band = max(2, int(round(0.18 * min(w_box, h_box))))
+        if vertical_opening:
+            left = box(float(x1 - band), float(y1), float(x1 + band), float(y2))
+            right = box(float(x2 - band), float(y1), float(x2 + band), float(y2))
+            return poly_in.intersection(left).area > 1.0 and poly_in.intersection(right).area > 1.0
+        top = box(float(x1), float(y1 - band), float(x2), float(y1 + band))
+        bottom = box(float(x1), float(y2 - band), float(x2), float(y2 + band))
+        return poly_in.intersection(top).area > 1.0 and poly_in.intersection(bottom).area > 1.0
+
+    def _mask_at(xx: int, yy: int) -> int:
+        if main_mask is None or main_mask.size == 0:
+            return -1
+        h_m, w_m = main_mask.shape[:2]
+        xi = max(0, min(w_m - 1, int(xx)))
+        yi = max(0, min(h_m - 1, int(yy)))
+        return 1 if int(main_mask[yi, xi]) > 0 else 0
+
+    def _passes_interior_gate(poly_in: Polygon, x1: int, y1: int, x2: int, y2: int, vertical_opening: bool) -> bool:
+        cx = int(round((x1 + x2) * 0.5))
+        cy = int(round((y1 + y2) * 0.5))
+        step = max(3, int(round(0.2 * min(max(1, x2 - x1), max(1, y2 - y1)))))
+        if vertical_opening:
+            side_a = (cx, cy - step)
+            side_b = (cx, cy + step)
+        else:
+            side_a = (cx - step, cy)
+            side_b = (cx + step, cy)
+        ma = _mask_at(side_a[0], side_a[1])
+        mb = _mask_at(side_b[0], side_b[1])
+        if ma < 0 or mb < 0 or ma == mb:
+            return True
+        interior = side_a if ma > mb else side_b
+        if not poly_in.buffer(1.0).contains(Point(float(interior[0]), float(interior[1]))):
+            return False
+        outside = side_b if interior == side_a else side_a
+        if poly_in.buffer(0.5).contains(Point(float(outside[0]), float(outside[1]))):
+            return False
+        return True
+
+    def _pick_facing_room_idx(polys: list[Polygon], x1: int, y1: int, x2: int, y2: int, vertical_opening: bool) -> int | None:
         """
-        Remove detected door symbol core from room polygon so wall/door marks
-        are not included in room area allocation.
+        Small fallback rule requested by user:
+        choose the room on door-facing interior side and fill door core into it.
         """
-        if poly_in is None or poly_in.is_empty or not poly_in.is_valid or not door_boxes_xyxy:
-            return poly_in
-        cut_boxes = []
-        for x1, y1, x2, y2 in door_boxes_xyxy:
+        cx = int(round((x1 + x2) * 0.5))
+        cy = int(round((y1 + y2) * 0.5))
+        step = max(3, int(round(0.2 * min(max(1, x2 - x1), max(1, y2 - y1)))))
+        if vertical_opening:
+            side_a = (cx, cy - step)
+            side_b = (cx, cy + step)
+        else:
+            side_a = (cx - step, cy)
+            side_b = (cx + step, cy)
+        ma = _mask_at(side_a[0], side_a[1])
+        mb = _mask_at(side_b[0], side_b[1])
+        interior = side_a
+        if ma >= 0 and mb >= 0 and ma != mb:
+            interior = side_a if ma > mb else side_b
+        interior_pt = Point(float(interior[0]), float(interior[1]))
+        best_idx = None
+        best_score = -1.0
+        for idx, p in enumerate(polys):
+            if p is None or p.is_empty or not p.is_valid:
+                continue
+            # Prefer polygons that contain the interior sample.
+            contains_bonus = 1.0 if p.buffer(1.0).contains(interior_pt) else 0.0
+            near_score = 1.0 / (1.0 + float(p.distance(interior_pt)))
+            score = 0.7 * contains_bonus + 0.3 * near_score
+            if score > best_score:
+                best_score = score
+                best_idx = idx
+        return best_idx if best_score >= 0.2 else None
+
+    def _estimate_symbol_facing_side(x1: int, y1: int, x2: int, y2: int, vertical_opening: bool) -> int:
+        """
+        Estimate door facing side from symbol stroke density inside door bbox.
+        Return -1 / +1, or 0 when uncertain.
+        For vertical_opening: -1=up, +1=down.
+        For horizontal_opening: -1=left, +1=right.
+        """
+        if image_gray is None or image_gray.size == 0:
+            return 0
+        import cv2
+
+        h, w = image_gray.shape[:2]
+        ex = max(1, int(round(0.15 * min(max(1, x2 - x1), max(1, y2 - y1)))))
+        xx1 = max(0, x1 - ex)
+        yy1 = max(0, y1 - ex)
+        xx2 = min(w - 1, x2 + ex)
+        yy2 = min(h - 1, y2 + ex)
+        if xx2 <= xx1 or yy2 <= yy1:
+            return 0
+        roi = image_gray[yy1 : yy2 + 1, xx1 : xx2 + 1]
+        if roi.size == 0:
+            return 0
+        # Dark strokes are likely wall/door symbols.
+        dark = (roi < 190).astype(np.uint8)
+        dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8), iterations=1)
+        if vertical_opening:
+            mid = dark.shape[0] // 2
+            a = int(np.sum(dark[:mid, :]))
+            b = int(np.sum(dark[mid:, :]))
+        else:
+            mid = dark.shape[1] // 2
+            a = int(np.sum(dark[:, :mid]))
+            b = int(np.sum(dark[:, mid:]))
+        total = max(1, a + b)
+        diff_ratio = abs(a - b) / total
+        if diff_ratio < 0.12:
+            return 0
+        return -1 if a > b else 1
+
+    def _find_room_idx_by_probe(polys: list[Polygon], px: int, py: int, max_dist: float) -> int | None:
+        pt = Point(float(px), float(py))
+        best_idx = None
+        best_dist = 1e9
+        for idx, p in enumerate(polys):
+            if p is None or p.is_empty or not p.is_valid:
+                continue
+            if p.buffer(1.0).contains(pt):
+                return idx
+            d = float(p.distance(pt))
+            if d < best_dist:
+                best_dist = d
+                best_idx = idx
+        if best_idx is None:
+            return None
+        return best_idx if best_dist <= max_dist else None
+
+    def _compactness(poly_in: Polygon) -> float:
+        area = float(getattr(poly_in, "area", 0.0) or 0.0)
+        per = float(getattr(poly_in, "length", 0.0) or 0.0)
+        if area <= 1e-6 or per <= 1e-6:
+            return 0.0
+        return float((4.0 * np.pi * area) / max(1e-6, per * per))
+
+    def _score_ab_assignment(win_poly: Polygon, door_core: Polygon) -> float:
+        """
+        Higher score is better:
+        - reward relative gain (discourage large room swallowing)
+        - penalize far protrusions from original boundary
+        - penalize compactness drop
+        """
+        try:
+            win_new = _normalize_polygon(win_poly.union(door_core), win_poly)
+        except Exception:
+            return -1e9
+        old_area = max(1e-6, float(win_poly.area))
+        new_area = max(1e-6, float(win_new.area))
+        gain = max(0.0, new_area - old_area)
+        rel_gain = gain / old_area
+        door_area = max(1e-6, float(door_core.area))
+        try:
+            added = win_new.difference(win_poly)
+            far_added = added.difference(win_poly.buffer(2.0))
+            far_ratio = float(getattr(far_added, "area", 0.0) or 0.0) / door_area
+        except Exception:
+            far_ratio = 1.0
+        c_old = _compactness(win_poly)
+        c_new = _compactness(win_new)
+        c_drop = max(0.0, c_old - c_new)
+        return float(2.4 * rel_gain - 2.0 * far_ratio - 1.2 * c_drop)
+
+    def _pick_room_by_connectivity(
+        polys: list[Polygon],
+        x1: int,
+        y1: int,
+        x2: int,
+        y2: int,
+        vertical_opening: bool,
+    ) -> int | None:
+        """
+        Connectivity-first rule for door-area assignment:
+        - keep bridge logic unchanged
+        - decide which side of door core is more reachable within local ROI
+        """
+        if image_gray is None or image_gray.size == 0:
+            return None
+        h, w = image_gray.shape[:2]
+        bw = max(1, x2 - x1)
+        bh = max(1, y2 - y1)
+        pad = max(8, int(round(1.4 * max(bw, bh))))
+        rx1 = max(0, x1 - pad)
+        ry1 = max(0, y1 - pad)
+        rx2 = min(w - 1, x2 + pad)
+        ry2 = min(h - 1, y2 + pad)
+        if rx2 <= rx1 or ry2 <= ry1:
+            return None
+        roi = image_gray[ry1 : ry2 + 1, rx1 : rx2 + 1]
+        if roi.size == 0:
+            return None
+        # Walls/text are usually dark in floorplans; treat as obstacle.
+        obstacle = roi < 150
+        walkable = ~obstacle
+        if walkable.size == 0:
+            return None
+
+        cx = int(round((x1 + x2) * 0.5)) - rx1
+        cy = int(round((y1 + y2) * 0.5)) - ry1
+        step = max(3, int(round(0.28 * min(bw, bh))))
+        if vertical_opening:
+            sa = (cx, cy - step)
+            sb = (cx, cy + step)
+        else:
+            sa = (cx - step, cy)
+            sb = (cx + step, cy)
+
+        def _clamp_pt(pt: tuple[int, int]) -> tuple[int, int]:
+            return (
+                max(0, min(walkable.shape[1] - 1, int(pt[0]))),
+                max(0, min(walkable.shape[0] - 1, int(pt[1]))),
+            )
+
+        sa = _clamp_pt(sa)
+        sb = _clamp_pt(sb)
+
+        # Ensure seeds and door core are walkable in connectivity test.
+        walkable[sa[1], sa[0]] = True
+        walkable[sb[1], sb[0]] = True
+        dx1 = max(0, min(walkable.shape[1] - 1, x1 - rx1))
+        dy1 = max(0, min(walkable.shape[0] - 1, y1 - ry1))
+        dx2 = max(0, min(walkable.shape[1] - 1, x2 - rx1))
+        dy2 = max(0, min(walkable.shape[0] - 1, y2 - ry1))
+        if dx2 <= dx1 or dy2 <= dy1:
+            return None
+        door_core_mask = np.zeros_like(walkable, dtype=bool)
+        door_core_mask[dy1 : dy2 + 1, dx1 : dx2 + 1] = True
+        walkable[door_core_mask] = True
+
+        def _bfs_dist(seed_xy: tuple[int, int]) -> np.ndarray:
+            dist = np.full(walkable.shape, -1, dtype=np.int32)
+            q: deque[tuple[int, int]] = deque()
+            sx, sy = seed_xy
+            if not walkable[sy, sx]:
+                return dist
+            dist[sy, sx] = 0
+            q.append((sx, sy))
+            while q:
+                x, y = q.popleft()
+                nd = dist[y, x] + 1
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if nx < 0 or ny < 0 or ny >= walkable.shape[0] or nx >= walkable.shape[1]:
+                        continue
+                    if not walkable[ny, nx] or dist[ny, nx] >= 0:
+                        continue
+                    dist[ny, nx] = nd
+                    q.append((nx, ny))
+            return dist
+
+        da = _bfs_dist(sa)
+        db = _bfs_dist(sb)
+        core_a = da[door_core_mask]
+        core_b = db[door_core_mask]
+        ra = core_a[core_a >= 0]
+        rb = core_b[core_b >= 0]
+        if ra.size == 0 and rb.size == 0:
+            return None
+        # choose side with better reachability + shorter average path
+        score_a = float(ra.size) * 1.0 - (float(np.mean(ra)) if ra.size > 0 else 1e6) * 0.2
+        score_b = float(rb.size) * 1.0 - (float(np.mean(rb)) if rb.size > 0 else 1e6) * 0.2
+        if abs(score_a - score_b) < 1.0:
+            return None
+        choose_a = score_a > score_b
+        pick = (sa[0] + rx1, sa[1] + ry1) if choose_a else (sb[0] + rx1, sb[1] + ry1)
+        return _find_room_idx_by_probe(polys, pick[0], pick[1], max_dist=float(max(5, step * 2)))
+
+    def _pick_room_by_seed_claim(
+        polys: list[Polygon],
+        x1: int,
+        y1: int,
+        x2: int,
+        y2: int,
+    ) -> int | None:
+        """
+        Strategy B: seed-territory claim without semantic labels.
+        Use room core seeds + constrained shortest-path competition in local ROI.
+        """
+        if image_gray is None or image_gray.size == 0:
+            return None
+        import cv2
+
+        h, w = image_gray.shape[:2]
+        bw = max(1, x2 - x1)
+        bh = max(1, y2 - y1)
+        pad = max(10, int(round(1.8 * max(bw, bh))))
+        rx1 = max(0, x1 - pad)
+        ry1 = max(0, y1 - pad)
+        rx2 = min(w - 1, x2 + pad)
+        ry2 = min(h - 1, y2 + pad)
+        if rx2 <= rx1 or ry2 <= ry1:
+            return None
+        roi_w = rx2 - rx1 + 1
+        roi_h = ry2 - ry1 + 1
+
+        door_core = box(float(x1), float(y1), float(x2), float(y2))
+        near_candidates: list[int] = []
+        for idx, p in enumerate(polys):
+            if p is None or p.is_empty or not p.is_valid:
+                continue
+            if p.intersects(door_core.buffer(3.0)):
+                near_candidates.append(idx)
+        if not near_candidates:
+            return None
+        if len(near_candidates) == 1:
+            return near_candidates[0]
+
+        roi_gray = image_gray[ry1 : ry2 + 1, rx1 : rx2 + 1]
+        wall_obstacle = roi_gray < 150
+        # Start from image walkable and later constrain to candidate room territories.
+        walkable = ~wall_obstacle
+
+        # Build candidate room masks + seeds.
+        seeds: list[tuple[int, int, int]] = []  # (room_idx, sx, sy)
+        territory = np.zeros((roi_h, roi_w), dtype=np.uint8)
+        for ridx in near_candidates:
+            p = polys[ridx]
+            if p is None or p.is_empty or not p.is_valid:
+                continue
+            p_draw = _single_polygon_part(p)
+            if p_draw is None:
+                continue
+            poly_mask = np.zeros((roi_h, roi_w), dtype=np.uint8)
+            pts = np.array(
+                [[int(round(px - rx1)), int(round(py - ry1))] for px, py in list(p_draw.exterior.coords)],
+                dtype=np.int32,
+            )
+            if pts.shape[0] < 3:
+                continue
+            cv2.fillPoly(poly_mask, [pts], 255)
+            if int(np.sum(poly_mask > 0)) <= 0:
+                continue
+            territory = cv2.bitwise_or(territory, poly_mask)
+
+            # Room core seed: distance-transform maximum inside room mask.
+            dt = cv2.distanceTransform((poly_mask > 0).astype(np.uint8), cv2.DIST_L2, 3)
+            max_val = float(np.max(dt))
+            if max_val <= 0:
+                continue
+            ys, xs = np.where(dt >= (0.98 * max_val))
+            if ys.size == 0:
+                continue
+            # pick point nearest representative point for stability
+            rp = p.representative_point()
+            tx = int(round(float(rp.x) - rx1))
+            ty = int(round(float(rp.y) - ry1))
+            best_i = 0
+            best_d = 1e12
+            for i in range(len(xs)):
+                d = float((int(xs[i]) - tx) ** 2 + (int(ys[i]) - ty) ** 2)
+                if d < best_d:
+                    best_d = d
+                    best_i = i
+            sx = int(xs[best_i])
+            sy = int(ys[best_i])
+            seeds.append((ridx, sx, sy))
+
+        if len(seeds) < 1:
+            return None
+
+        # Only allow propagation inside candidate room territories + door core.
+        door_mask = np.zeros((roi_h, roi_w), dtype=np.uint8)
+        dx1 = max(0, min(roi_w - 1, x1 - rx1))
+        dy1 = max(0, min(roi_h - 1, y1 - ry1))
+        dx2 = max(0, min(roi_w - 1, x2 - rx1))
+        dy2 = max(0, min(roi_h - 1, y2 - ry1))
+        if dx2 <= dx1 or dy2 <= dy1:
+            return None
+        door_mask[dy1 : dy2 + 1, dx1 : dx2 + 1] = 255
+        allowed = ((territory > 0) | (door_mask > 0)) & walkable
+
+        def _bfs(seed_xy: tuple[int, int]) -> np.ndarray:
+            dist = np.full((roi_h, roi_w), -1, dtype=np.int32)
+            q: deque[tuple[int, int]] = deque()
+            sx, sy = seed_xy
+            if sx < 0 or sy < 0 or sx >= roi_w or sy >= roi_h:
+                return dist
+            if not allowed[sy, sx]:
+                return dist
+            dist[sy, sx] = 0
+            q.append((sx, sy))
+            while q:
+                x, y = q.popleft()
+                nd = dist[y, x] + 1
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if nx < 0 or ny < 0 or nx >= roi_w or ny >= roi_h:
+                        continue
+                    if not allowed[ny, nx] or dist[ny, nx] >= 0:
+                        continue
+                    dist[ny, nx] = nd
+                    q.append((nx, ny))
+            return dist
+
+        door_pixels = door_mask > 0
+        best_idx = None
+        best_cost = 1e12
+        second_cost = 1e12
+        for ridx, sx, sy in seeds:
+            dmap = _bfs((sx, sy))
+            vals = dmap[door_pixels]
+            vals = vals[vals >= 0]
+            if vals.size == 0:
+                continue
+            # Lower cost = better claim.
+            cost = float(np.mean(vals))
+            if cost < best_cost:
+                second_cost = best_cost
+                best_cost = cost
+                best_idx = ridx
+            elif cost < second_cost:
+                second_cost = cost
+
+        if best_idx is None:
+            return None
+        # Ambiguous claims should not force assignment.
+        if second_cost < 1e11 and abs(second_cost - best_cost) < 1.5:
+            return None
+        return best_idx
+
+    def _assign_door_area_to_room(polys_in: list[Polygon]) -> tuple[list[Polygon], dict]:
+        if not door_boxes_xyxy or not polys_in:
+            return polys_in, {
+                "assigned": 0,
+                "unresolved": 0,
+                "cut_polygons": 0,
+                "reject_one_side": 0,
+                "reject_outside": 0,
+                "facing_fallback": 0,
+                "facing_symbol_used": 0,
+                "side_pair_rule": 0,
+                "connectivity_rule": 0,
+                "seed_claim_rule": 0,
+                "ab_rule": 0,
+                "cluster_small_room_rule": 0,
+            }
+        polys = list(polys_in)
+        assigned = unresolved = 0
+        cut_polygons = 0
+        reject_one_side = 0
+        reject_outside = 0
+        facing_fallback = 0
+        facing_symbol_used = 0
+        side_pair_rule = 0
+        connectivity_rule = 0
+        seed_claim_rule = 0
+        ab_rule = 0
+        cluster_small_room_rule = 0
+
+        # Door-cluster detection: if doors are spatially close, treat them as one complex cluster.
+        centers = [((x1 + x2) * 0.5, (y1 + y2) * 0.5) for x1, y1, x2, y2 in door_boxes_xyxy]
+        cluster_thresh = float(max(70.0, 0.06 * max(image_shape[0], image_shape[1])))
+        is_clustered = [False] * len(door_boxes_xyxy)
+        for i in range(len(centers)):
+            for j in range(i + 1, len(centers)):
+                dx = float(centers[i][0] - centers[j][0])
+                dy = float(centers[i][1] - centers[j][1])
+                if (dx * dx + dy * dy) ** 0.5 <= cluster_thresh:
+                    is_clustered[i] = True
+                    is_clustered[j] = True
+
+        for door_i, (x1, y1, x2, y2) in enumerate(door_boxes_xyxy):
             bw = max(1, x2 - x1)
             bh = max(1, y2 - y1)
             inset = max(1, min(4, int(round(0.18 * min(bw, bh)))))
@@ -162,26 +679,153 @@ def apply_polygon_postfix_for_doors(
             cy2 = max(y1 + 1, y2 - inset)
             if cx2 <= cx1 or cy2 <= cy1:
                 continue
-            cut_boxes.append(box(float(cx1), float(cy1), float(cx2), float(cy2)))
-        if not cut_boxes:
-            return poly_in
-        try:
-            cut_geom = unary_union(cut_boxes)
-            if cut_geom.is_empty or not poly_in.intersects(cut_geom):
-                return poly_in
-            out = poly_in.difference(cut_geom).buffer(0)
-        except Exception:
-            return poly_in
-        if out.is_empty or not out.is_valid:
-            return poly_in
-        if hasattr(out, "geoms"):
-            parts = [g for g in out.geoms if g is not None and not g.is_empty and getattr(g, "is_valid", False)]
-            if not parts:
-                return poly_in
-            out = max(parts, key=lambda g: float(getattr(g, "area", 0.0)))
-        if out.is_empty or not out.is_valid or float(out.area) <= 1.0:
-            return poly_in
-        return out
+            door_core = box(float(cx1), float(cy1), float(cx2), float(cy2))
+            if door_core.is_empty or door_core.area <= 1.0:
+                continue
+            vertical_opening = bh >= bw
+            cx = float((cx1 + cx2) * 0.5)
+            cy = float((cy1 + cy2) * 0.5)
+
+            # High-priority deterministic rule:
+            # probe two sides of door normal, if both sides map to different rooms,
+            # assign door core to the smaller-area side (typically interior bedroom side).
+            cxm = int(round(cx))
+            cym = int(round(cy))
+            side_step = max(3, int(round(0.28 * min(max(1, cx2 - cx1), max(1, cy2 - cy1)))))
+            if vertical_opening:
+                pa = (cxm, cym - side_step)
+                pb = (cxm, cym + side_step)
+            else:
+                pa = (cxm - side_step, cym)
+                pb = (cxm + side_step, cym)
+            idx_a = _find_room_idx_by_probe(polys, pa[0], pa[1], max_dist=float(max(4, side_step * 2)))
+            idx_b = _find_room_idx_by_probe(polys, pb[0], pb[1], max_dist=float(max(4, side_step * 2)))
+            ab_win_idx: int | None = None
+            if idx_a is not None and idx_b is not None and idx_a != idx_b:
+                pa_poly = polys[idx_a]
+                pb_poly = polys[idx_b]
+                if pa_poly is not None and pb_poly is not None and not pa_poly.is_empty and not pb_poly.is_empty:
+                    score_a = _score_ab_assignment(pa_poly, door_core)
+                    score_b = _score_ab_assignment(pb_poly, door_core)
+                    if abs(score_a - score_b) >= 0.03:
+                        ab_win_idx = idx_a if score_a > score_b else idx_b
+            side_pair_win_idx: int | None = None
+            if idx_a is not None and idx_b is not None and idx_a != idx_b:
+                area_a = float(polys[idx_a].area) if polys[idx_a] is not None and not polys[idx_a].is_empty else 1e12
+                area_b = float(polys[idx_b].area) if polys[idx_b] is not None and not polys[idx_b].is_empty else 1e12
+                side_pair_win_idx = idx_a if area_a <= area_b else idx_b
+
+            seed_claim_idx = _pick_room_by_seed_claim(polys, cx1, cy1, cx2, cy2)
+            candidates: list[tuple[int, float]] = []
+            touched_indices = [idx for idx, p in enumerate(polys) if p is not None and not p.is_empty and p.intersects(door_core.buffer(1.0))]
+
+            # User rule: if door is in a cluster, directly assign to the smaller room.
+            cluster_small_idx: int | None = None
+            if is_clustered[door_i] and touched_indices:
+                best_area = 1e18
+                for idx in touched_indices:
+                    p = polys[idx]
+                    if p is None or p.is_empty:
+                        continue
+                    a = float(p.area)
+                    if a < best_area:
+                        best_area = a
+                        cluster_small_idx = idx
+            for idx, p in enumerate(polys):
+                if p is None or p.is_empty or not p.is_valid:
+                    continue
+                if not p.intersects(door_core.buffer(2.0)):
+                    continue
+                if not _passes_two_side_touch(p, cx1, cy1, cx2, cy2, vertical_opening):
+                    reject_one_side += 1
+                    continue
+                if not _passes_interior_gate(p, cx1, cy1, cx2, cy2, vertical_opening):
+                    reject_outside += 1
+                    continue
+                overlap = float(p.intersection(door_core).area) / max(1e-6, float(door_core.area))
+                near = 1.0 / (1.0 + float(p.exterior.distance(Point(cx, cy))))
+                score = 0.65 * overlap + 0.35 * near
+                candidates.append((idx, score))
+            connectivity_idx = _pick_room_by_connectivity(polys, cx1, cy1, cx2, cy2, vertical_opening)
+
+            if cluster_small_idx is not None:
+                win_idx = cluster_small_idx
+                cluster_small_room_rule += 1
+            elif seed_claim_idx is not None:
+                win_idx = seed_claim_idx
+                seed_claim_rule += 1
+            elif ab_win_idx is not None:
+                win_idx = ab_win_idx
+                ab_rule += 1
+            elif connectivity_idx is not None:
+                win_idx = connectivity_idx
+                connectivity_rule += 1
+            elif side_pair_win_idx is not None:
+                win_idx = side_pair_win_idx
+                side_pair_rule += 1
+            elif candidates:
+                candidates.sort(key=lambda it: it[1], reverse=True)
+                win_idx, win_score = candidates[0]
+                if win_score < 0.12:
+                    unresolved += 1
+                    continue
+            elif not candidates:
+                facing_side = _estimate_symbol_facing_side(cx1, cy1, cx2, cy2, vertical_opening)
+                if facing_side != 0:
+                    facing_symbol_used += 1
+                win_idx = None
+                if facing_side != 0:
+                    cxm = int(round((cx1 + cx2) * 0.5))
+                    cym = int(round((cy1 + cy2) * 0.5))
+                    step = max(3, int(round(0.25 * min(max(1, cx2 - cx1), max(1, cy2 - cy1)))))
+                    if vertical_opening:
+                        target = (cxm, cym - step) if facing_side < 0 else (cxm, cym + step)
+                    else:
+                        target = (cxm - step, cym) if facing_side < 0 else (cxm + step, cym)
+                    tpt = Point(float(target[0]), float(target[1]))
+                    best_idx = None
+                    best = -1.0
+                    for idx, p in enumerate(polys):
+                        if p is None or p.is_empty or not p.is_valid:
+                            continue
+                        contain = 1.0 if p.buffer(1.0).contains(tpt) else 0.0
+                        near = 1.0 / (1.0 + float(p.distance(tpt)))
+                        s = 0.8 * contain + 0.2 * near
+                        if s > best:
+                            best = s
+                            best_idx = idx
+                    if best_idx is not None and best >= 0.3:
+                        win_idx = best_idx
+                if win_idx is None:
+                    win_idx = _pick_facing_room_idx(polys, cx1, cy1, cx2, cy2, vertical_opening)
+                if win_idx is None:
+                    unresolved += 1
+                    continue
+                facing_fallback += 1
+            for idx in touched_indices:
+                if idx == win_idx:
+                    continue
+                before = float(polys[idx].area)
+                after_poly = _normalize_polygon(polys[idx].difference(door_core), polys[idx])
+                if float(after_poly.area) < before - 1e-6:
+                    cut_polygons += 1
+                polys[idx] = after_poly
+            polys[win_idx] = _normalize_polygon(polys[win_idx].union(door_core), polys[win_idx])
+            assigned += 1
+        return polys, {
+            "assigned": int(assigned),
+            "unresolved": int(unresolved),
+            "cut_polygons": int(cut_polygons),
+            "reject_one_side": int(reject_one_side),
+            "reject_outside": int(reject_outside),
+            "facing_fallback": int(facing_fallback),
+            "facing_symbol_used": int(facing_symbol_used),
+            "side_pair_rule": int(side_pair_rule),
+            "connectivity_rule": int(connectivity_rule),
+            "seed_claim_rule": int(seed_claim_rule),
+            "ab_rule": int(ab_rule),
+            "cluster_small_room_rule": int(cluster_small_room_rule),
+        }
 
     def _patch_with_door_boxes(poly_in: Polygon) -> Polygon | None:
         if not door_boxes_xyxy:
@@ -202,9 +846,10 @@ def apply_polygon_postfix_for_doors(
         ring = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((5, 5), np.uint8))
         patched = mask.copy()
         patched_count = 0
-        for x1, y1, x2, y2 in door_boxes_xyxy:
+        for door_i, (x1, y1, x2, y2) in enumerate(door_boxes_xyxy):
             bw = max(1, x2 - x1)
             bh = max(1, y2 - y1)
+            is_clustered = bool(door_cluster_flags[door_i]) if door_i < len(door_cluster_flags) else False
             # Exclude very large boxes that are likely false positives.
             if bw * bh > int(0.06 * w * h):
                 continue
@@ -292,8 +937,22 @@ def apply_polygon_postfix_for_doors(
             added = cv2.bitwise_and(bridge_mask, cv2.bitwise_not(roi))
             if int(np.sum(added > 0)) <= 0:
                 # Priority 2 (fallback): directional close in local ROI.
+                # Disable for clustered doors to avoid long corridor-like protrusions.
+                if is_clustered:
+                    continue
                 closed = cv2.morphologyEx(roi, cv2.MORPH_CLOSE, k, iterations=1)
                 added = cv2.bitwise_and(closed, cv2.bitwise_not(roi))
+                if int(np.sum(added > 0)) <= 0:
+                    continue
+
+            # If bridge line exists, only allow growth near the bridge band.
+            if int(np.sum(bridge_mask > 0)) > 0:
+                if bh >= bw:
+                    band_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (11, 3))
+                else:
+                    band_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 11))
+                bridge_band = cv2.dilate(bridge_mask, band_kernel, iterations=1)
+                added = cv2.bitwise_and(added, bridge_band)
                 if int(np.sum(added > 0)) <= 0:
                     continue
 
@@ -306,7 +965,8 @@ def apply_polygon_postfix_for_doors(
                 255,
                 thickness=-1,
             )
-            local_door = cv2.dilate(local_door, np.ones((7, 7), np.uint8), iterations=1)
+            # Shrink dilation window so added areas stay close to door opening.
+            local_door = cv2.dilate(local_door, np.ones((3, 3), np.uint8), iterations=1)
             added = cv2.bitwise_and(added, local_door)
             if int(np.sum(added > 0)) <= 0:
                 continue
@@ -374,12 +1034,12 @@ def apply_polygon_postfix_for_doors(
                     if iou >= iou_min and delta >= delta_min:
                         final_poly = repaired
 
-        final_with_door_removed = _remove_door_symbol_area(final_poly)
-        if float(final_with_door_removed.area) < float(final_poly.area) - 1e-6:
-            door_symbol_cut_polygons += 1
-        if final_with_door_removed is not poly:
+        if final_poly is not poly:
             changed += 1
-        repaired_list.append(final_with_door_removed)
+        repaired_list.append(final_poly)
+
+    repaired_list, assign_meta = _assign_door_area_to_room(repaired_list)
+    door_symbol_cut_polygons += int(assign_meta["cut_polygons"])
 
     meta["applied"] = bool(changed > 0)
     meta["changed_polygons"] = int(changed)
@@ -387,6 +1047,17 @@ def apply_polygon_postfix_for_doors(
     meta["door_bridge_line_count"] = int(len(door_bridge_segments))
     meta["door_bridge_segments"] = [list(seg) for seg in door_bridge_segments]
     meta["door_symbol_cut_polygons"] = int(door_symbol_cut_polygons)
+    meta["door_area_assigned_count"] = int(assign_meta["assigned"])
+    meta["door_area_unresolved_count"] = int(assign_meta["unresolved"])
+    meta["rejected_by_one_side_touch"] = int(assign_meta["reject_one_side"])
+    meta["rejected_by_outside_normal"] = int(assign_meta["reject_outside"])
+    meta["door_facing_fallback_count"] = int(assign_meta["facing_fallback"])
+    meta["door_facing_symbol_used_count"] = int(assign_meta["facing_symbol_used"])
+    meta["door_side_pair_rule_count"] = int(assign_meta["side_pair_rule"])
+    meta["door_connectivity_rule_count"] = int(assign_meta["connectivity_rule"])
+    meta["door_seed_claim_rule_count"] = int(assign_meta["seed_claim_rule"])
+    meta["door_ab_rule_count"] = int(assign_meta["ab_rule"])
+    meta["door_cluster_small_room_rule_count"] = int(assign_meta["cluster_small_room_rule"])
     if int(np.sum(debug_overlay_mask > 0)) > 0:
         meta["door_closure_overlay_mask"] = debug_overlay_mask
     return repaired_list, meta
