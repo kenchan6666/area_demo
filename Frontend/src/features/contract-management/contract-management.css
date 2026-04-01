@@ -1,0 +1,382 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap');
+
+.contract-page {
+  position: relative;
+  overflow: clip;
+  margin-block: 1rem 1.4rem;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 22px;
+  padding: 1.35rem;
+  background:
+    radial-gradient(120% 90% at 8% -6%, rgba(0, 0, 0, 0.045) 0%, transparent 58%),
+    radial-gradient(90% 110% at 94% 2%, rgba(0, 0, 0, 0.03) 0%, transparent 56%),
+    linear-gradient(155deg, #f8f7f4, #efeeea);
+}
+
+.contract-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 0);
+  background-size: 5px 5px;
+  mix-blend-mode: multiply;
+}
+
+.contract-preloader {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: linear-gradient(130deg, rgba(12, 22, 25, 0.88), rgba(12, 18, 38, 0.82));
+  color: #f7f9ff;
+  letter-spacing: 0.03em;
+  transition: opacity 320ms ease, transform 380ms ease;
+}
+
+.contract-preloader.hidden {
+  opacity: 0;
+  transform: translateY(-8px) scale(1.01);
+  pointer-events: none;
+}
+
+.contract-shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1.7rem;
+}
+
+.contract-head {
+  position: sticky;
+  top: 0.35rem;
+  z-index: 2;
+  margin-block: 0.2rem 0.5rem;
+  padding: 1.05rem 1.2rem;
+  border: 1px solid color-mix(in oklab, var(--b-default) 94%, #000 6%);
+  border-radius: 16px;
+  background: color-mix(in oklab, #fdfdfb 96%, transparent);
+  backdrop-filter: blur(10px);
+  transition: transform 250ms ease, opacity 250ms ease;
+}
+
+.contract-head.is-hidden {
+  transform: translateY(-110%);
+  opacity: 0;
+}
+
+.contract-kicker {
+  margin: 0;
+  font: 700 0.65rem/1.3 Manrope, var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: color-mix(in oklab, var(--t-500) 96%, #000 4%);
+}
+
+.contract-title {
+  margin: 0.2rem 0 0;
+  font-family: Sora, var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 1.2rem + 2vw, 2.35rem);
+  line-height: 1.08;
+  color: color-mix(in oklab, var(--t-900) 96%, #000 4%);
+}
+
+.contract-title span {
+  display: inline-block;
+  margin-right: 0.28ch;
+}
+
+.contract-subtitle {
+  margin-top: 0.75rem;
+  font: 500 0.95rem/1.55 Manrope, var(--font-body);
+  color: color-mix(in oklab, var(--t-700) 96%, #000 4%);
+}
+
+.contract-grid {
+  display: grid;
+  grid-template-columns: 1.42fr 1fr;
+  gap: 1.5rem;
+}
+
+.contract-column {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.cm-card {
+  margin-block: 0.45rem;
+  padding: 1.28rem 1.32rem;
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 94%, #000 6%);
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
+  backdrop-filter: blur(6px);
+}
+
+.cm-card + .cm-card {
+  margin-top: 0.3rem;
+}
+
+.cm-card h3,
+.cm-card h4 {
+  margin: 0 0 0.95rem;
+  font-family: Sora, var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.cm-card section + section,
+.cm-card section + .cm-input-grid,
+.cm-card .cm-input-grid + .cm-field,
+.cm-card .cm-field + .cm-card,
+.cm-card .cm-list + .cm-actions,
+.cm-card .cm-status + section {
+  margin-top: 1.1rem;
+}
+
+.cm-card p + p,
+.cm-card p + ul,
+.cm-card ul + p,
+.cm-card h4 + p {
+  margin-top: 0.7rem;
+}
+
+.contract-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 0.2rem 0 0.6rem;
+}
+
+.contract-meta div {
+  padding: 0.82rem;
+  border: 1px solid color-mix(in oklab, var(--b-default) 94%, #000 6%);
+  border-radius: 12px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
+}
+
+.contract-meta dt {
+  font: 700 0.62rem/1.1 Manrope, var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--t-500);
+}
+
+.contract-meta dd {
+  margin: 0.38rem 0 0;
+  font: 600 0.88rem/1.4 Manrope, var(--font-body);
+  color: var(--t-900);
+}
+
+.cm-status {
+  margin: 0;
+  padding: 0.78rem 0.92rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  background: color-mix(in oklab, #fdfdfb 97%, #000 3%);
+  font-weight: 600;
+}
+
+.cm-error {
+  margin: 0;
+  padding: 0.78rem 0.92rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 88%, #000 12%);
+  background: color-mix(in oklab, #f8f8f6 96%, #000 4%);
+  color: color-mix(in oklab, var(--t-900) 94%, #000 6%);
+}
+
+.cm-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.78rem;
+}
+
+.cm-list li {
+  line-height: 1.45;
+}
+
+.cm-actions,
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.cm-input-grid,
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.cm-field,
+.card-grid label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cm-field span,
+.card-grid label span,
+label span {
+  font: 700 0.62rem/1.2 Manrope, var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--t-500);
+}
+
+.cm-field input,
+.cm-field textarea,
+.cm-field select,
+.card-grid input,
+.card-grid textarea,
+.card-grid select,
+label input,
+label textarea,
+label select {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  background: #ffffff;
+  color: var(--t-900);
+  padding: 0.7rem 0.8rem;
+  font: 500 0.9rem/1.4 Manrope, var(--font-body);
+  transition: border-color 140ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.cm-field textarea,
+label textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.cm-field input:focus-visible,
+.cm-field textarea:focus-visible,
+.cm-field select:focus-visible,
+.card-grid input:focus-visible,
+.card-grid textarea:focus-visible,
+.card-grid select:focus-visible,
+label input:focus-visible,
+label textarea:focus-visible,
+label select:focus-visible,
+button:focus-visible {
+  outline: none;
+  border-color: color-mix(in oklab, #2d7f74 65%, #7ca8a1 35%);
+  box-shadow: 0 0 0 3px rgba(44, 127, 116, 0.16);
+}
+
+button {
+  border: 1px solid color-mix(in oklab, var(--b-strong) 90%, #000 10%);
+  border-radius: 10px;
+  background: linear-gradient(160deg, #f8f7f4, #ecebe7);
+  color: color-mix(in oklab, var(--t-900) 96%, #000 4%);
+  padding: 0.68rem 0.95rem;
+  font: 700 0.84rem/1.25 Manrope, var(--font-body);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 170ms ease, filter 170ms ease, background 170ms ease;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.contract-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 20, 28, 0.42);
+  backdrop-filter: blur(8px);
+}
+
+.contract-modal-inner {
+  width: min(620px, 92vw);
+}
+
+.contract-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: cm-in 520ms cubic-bezier(.17,.84,.44,1) forwards;
+}
+
+.contract-reveal-2 { animation-delay: 60ms; }
+.contract-reveal-3 { animation-delay: 120ms; }
+.contract-reveal-4 { animation-delay: 170ms; }
+
+@keyframes cm-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cm-card,
+  button {
+    will-change: transform;
+  }
+
+  .cm-card:hover {
+    transform: translateY(-2px);
+  }
+
+  button:hover:not(:disabled) {
+    transform: translateY(-1px) scale(1.01);
+    filter: saturate(1.08);
+  }
+}
+
+@media (max-width: 1200px) {
+  .contract-grid {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+
+  .contract-column {
+    gap: 1.2rem;
+  }
+}
+
+@media (max-width: 800px) {
+  .contract-page {
+    border-radius: 16px;
+    padding: 1.15rem;
+    margin-block: 0.8rem 1rem;
+  }
+
+  .contract-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cm-input-grid,
+  .card-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .contract-shell {
+    gap: 1.2rem;
+  }
+
+  .cm-card {
+    padding: 1rem 1.02rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contract-reveal,
+  .contract-head,
+  button,
+  .cm-card,
+  .contract-preloader {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

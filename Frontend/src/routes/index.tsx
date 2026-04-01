@@ -11,6 +11,7 @@ import { ForbiddenPage } from '../features/access-control/ForbiddenPage'
 import { RouteGuard } from '../features/access-control/routeGuard.tsx'
 import { OwnerDashboardPage } from '../features/dashboard/OwnerDashboardPage'
 import { selectOwnerDashboardFixture } from '../features/dashboard/ownerFixtures'
+import { ContractManagementPage } from '../features/contract-management/ContractManagementPage'
 import { ProgressTimelineMobile } from '../features/progress/components/ProgressTimeline.mobile'
 import { ProgressTrackingPage } from '../features/progress/ProgressTrackingPage'
 import { coerceSupportedLocale } from '../i18n/policy'
@@ -47,7 +48,7 @@ function PortalTopNav({ label }: { label: string }) {
     <>
       <div className="brand-block">
         <p className="eyebrow">Prototype Review Build</p>
-        <h1>ActionPro-P Hong Kong Portal</h1>
+        <h1>工程寶</h1>
       </div>
       <nav className="top-nav-links" aria-label="Primary navigation">
         {fixture.navbarLinks.map((item) => (
@@ -288,7 +289,7 @@ export function AppRoutes() {
               <RouteShell
                 label="Contract Management"
                 telemetryKey="owner_dashboard"
-                content={<PlaceholderPage title="Contract Management" />}
+                content={<ContractManagementPage />}
               />
             </RouteGuard>
           }

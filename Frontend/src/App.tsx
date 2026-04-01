@@ -62,7 +62,7 @@ function App() {
       <header className="top-nav">
         <div className="brand-block">
           <p className="eyebrow">Prototype Review Build</p>
-          <h1>ActionPro-P Hong Kong Portal</h1>
+          <h1>工程寶</h1>
         </div>
         <div className="top-controls">
           <div className="control-group">

@@ -1,73 +1,47 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + TypeScript + Vite frontend for the Hong Kong renovation protection portal.
 
-Currently, two official plugins are available:
+## Contract Management Feature
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The `/contracts` route now includes a mock-first Contract Management workspace for:
 
-## React Compiler
+- contract draft editing with required clause validation
+- dual-signature activation flow
+- payment-risk acknowledgment for cumulative prepayment above 60%
+- clause and quote risk scanning with deterministic green/yellow/red mapping
+- variation order tracking for 後加／後減 work
+- delay, quality, payment, and structure reminders
+- evidence upload, delete, and bundle summary generation
+- read-only reviewer mode for legal and consulting roles
+- telemetry events for key user outcomes
+- performance assertions for workspace load and risk scan response
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Scripts
 
-## Expanding the ESLint configuration
+- `npm run dev`: start Vite dev server
+- `npm run build`: type-check and build
+- `npm run lint`: run ESLint
+- `npm run test`: start Vitest
+- `npm run test:unit`: run unit tests
+- `npm run test:integration`: run integration tests
+- `npm run test:performance`: run performance assertions
+- `npm run validate`: run lint, unit, integration, performance, and build checks
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Contract Management Test Coverage
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Contract-management tests live under:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- `tests/unit/contract-management`
+- `tests/integration/contract-management`
+- `tests/performance/contract-management`
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Current validated scenarios include:
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- required clause validation and activation guards
+- signing flow gating and active-contract transition
+- risk mapping and risk-scan contract schemas
+- reminder and evidence permission flows
+- reviewer read-only rendering
+- telemetry event schema and queue behavior
+- performance thresholds for workspace load and risk scan response

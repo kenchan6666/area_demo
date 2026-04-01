@@ -22,7 +22,7 @@ test.describe('Owner dashboard critical journey', () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto('/dashboard')
 
-    await expect(page.getByText('ActionPro-P Hong Kong Portal')).toBeVisible()
+    await expect(page.getByText('工程寶')).toBeVisible()
     await expect(page.getByText('核心工具快捷入口')).toBeVisible()
     await expect(page.getByRole('button', { name: '證據導出' })).toBeVisible()
   })
