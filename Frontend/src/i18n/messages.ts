@@ -16,6 +16,11 @@ const messages = {
       en: 'Access denied under current role and scope policy.',
       'zh-CN': '访问已被拒绝，请根据当前角色及数据范围策略操作。',
     },
+    contractManagementDisclaimer: {
+      'zh-HK': '本平台只提供一般法律資訊與提醒，不構成個別法律意見。',
+      en: 'This platform provides general legal information only and not legal advice.',
+      'zh-CN': '本平台只提供一般法律信息与提醒，不构成个别法律意见。',
+    },
   },
   ui: {
     mobileJourneyLabel: {
@@ -72,6 +77,26 @@ const messages = {
       'zh-HK': '合同管理',
       en: 'Contract Management',
       'zh-CN': '合同管理',
+    },
+    contractManagementTitle: {
+      'zh-HK': '合同管理',
+      en: 'Contract Management',
+      'zh-CN': '合同管理',
+    },
+    contractManagementIntro: {
+      'zh-HK': '管理裝修合約草稿、風險檢查、簽署與爭議證據。',
+      en: 'Manage contract drafts, risk checks, signatures, and dispute evidence.',
+      'zh-CN': '管理合同草稿、风险检查、签署与争议证据。',
+    },
+    contractManagementDraftStatus: {
+      'zh-HK': '草稿',
+      en: 'Draft',
+      'zh-CN': '草稿',
+    },
+    contractManagementRiskPending: {
+      'zh-HK': '待完成風險檢查',
+      en: 'Risk scan pending',
+      'zh-CN': '待完成风险检查',
     },
     sideNavAcceptance: {
       'zh-HK': '驗收中心',

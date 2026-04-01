@@ -20,7 +20,7 @@ function OwnerTopNav() {
     <>
       <div className="brand-block">
         <p className="eyebrow">Prototype Review Build</p>
-        <h1>ActionPro-P Hong Kong Portal</h1>
+        <h1>工程寶</h1>
       </div>
       <div className="top-controls">
         <div className="control-group">
@@ -61,8 +61,8 @@ export function OwnerDashboardPage() {
       sideNav={<RoleNavigation />}
       footer={
         <div className="portal-footer" data-testid="owner-dashboard-footer">
-          <span>{footer.privacyLabel}</span>
-          <span>{footer.paymentLabel}</span>
+          
+         
           <span>{footer.copyrightLabel}</span>
         </div>
       }
