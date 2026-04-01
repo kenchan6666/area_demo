@@ -145,6 +145,7 @@ export type DoorClosureMeta = {
   candidate_count?: number
   bridged_count?: number
   door_symbol_count?: number
+  yolo_detected_doors?: number
   effective_closed_openings?: number
   rejected_corridor_count?: number
   rejected_uncertain_count?: number
@@ -178,6 +179,7 @@ export type AnalyzeResponse = {
   mask_base64?: string
   segmentation_mask_base64?: string
   closed_wall_mask_base64?: string
+  door_closure_overlay_base64?: string
   ocr_detected_labels?: string[]
   message?: string | null
   mode: AnalyzeMode

@@ -1,100 +1,93 @@
-<!--
-Sync Impact Report
-- Version change: template-placeholder -> 1.0.0
-- Modified principles:
-	- [PRINCIPLE_1_NAME] -> I. Code Quality as a Release Gate
-	- [PRINCIPLE_2_NAME] -> II. Testing Standards Are Non-Negotiable
-	- [PRINCIPLE_3_NAME] -> III. User Experience Consistency by Default
-	- [PRINCIPLE_4_NAME] -> IV. Performance Requirements Must Be Measured
-	- [PRINCIPLE_5_NAME] -> V. Simplicity and Maintainability
-- Added sections:
-	- Engineering Standards
-	- Delivery Workflow
-- Removed sections:
-	- None
-- Templates requiring updates:
-	- ✅ updated: .specify/templates/plan-template.md
-	- ✅ updated: .specify/templates/spec-template.md
-	- ✅ updated: .specify/templates/tasks-template.md
-	- ⚠ pending: .specify/templates/commands/*.md (directory not present)
-- Follow-up TODOs:
-	- None
--->
+# Floor Plan Area Analyzer Constitution
 
-# ActionPro-P Constitution
+## Version 3.0 | Last Updated: 2026-04-01
 
-## Core Principles
+本宪法为本项目最高约束，适用于 spec / plan / tasks / implementation 全流程。
 
-### I. Code Quality as a Release Gate
-All production code MUST pass enforceable quality gates before merge and
-release. Changes MUST be readable, reviewable, and maintainable, with clear
-domain naming, bounded file size, and no avoidable duplication.
-Rationale: Code quality is required to reduce regressions and preserve delivery
-speed over time.
+---
 
-### II. Testing Standards Are Non-Negotiable
-Every feature MUST define measurable acceptance criteria and MUST include
-automated tests at appropriate levels (unit, integration, and contract or
-end-to-end when relevant). Tests for critical paths MUST fail before fixes and
-MUST pass in CI before release.
-Rationale: Testability and automated verification are required for safe change
-management and reliable releases.
+## 1. 项目使命
 
-### III. User Experience Consistency by Default
-User-facing behavior MUST remain consistent across pages and flows, including
-wording, status semantics, error handling, and interaction feedback patterns.
-zh-HK content MUST be primary and MUST remain consistent in tone and terminology
-throughout the product.
-Rationale: Consistent UX reduces cognitive load, support burden, and user error.
+我们正在开发一个全端「建筑平面图自动面积计算器」项目：
 
-### IV. Performance Requirements Must Be Measured
-Each feature MUST declare measurable performance budgets and MUST provide
-evidence that budgets are met before release. Performance regressions in
-critical journeys MUST block release unless an explicit exception is approved.
-Rationale: Performance is a product requirement and directly impacts trust and
-task completion.
+- v1.0：当前稳定可运行、用于回归对照的基线版本。
+- v1.1：`specs/003-floorplan-v1-1-unified/spec.md` 定义的增强能力集合。
+- v1.1 主线输出：在兼容 v1.0 契约基础上，支持关门后处理、可编辑矢量边界、墙段长度、侧栏同源示意图、结构化导出（CSV/JSON 至少一种）。
+- 测量主标定：以用户提交总建筑面积为主（口径按产品约定）。
 
-### V. Simplicity and Maintainability
-Implementations MUST prefer simple designs with explicit tradeoffs, avoid
-premature abstraction, and keep operational complexity proportional to business
-value.
-Rationale: Simpler systems are easier to test, maintain, and evolve safely.
+---
 
-## Engineering Standards
+## 2. Unified Pipeline 铁律
 
-- Linting and formatting MUST run in CI and block merge on failure.
-- Pull requests MUST include requirement traceability and test evidence.
-- Critical defects MUST include a reproducible test before patching.
-- Performance-sensitive changes MUST include before/after measurements.
-- UX-impacting changes MUST include consistency checks against existing flows.
+后端必须遵循 Unified 主路线，禁止将 legacy fallback 作为默认路径：
 
-## Delivery Workflow
+1) Validate + Load  
+2) Resize + Preprocess  
+3) Main Body Segmentation（SAM2）  
+4) Room Split（A+B+C）  
+5) Polygon + OCR + Area + Response
 
-- Specifications MUST define measurable success criteria and acceptance tests.
-- Plans MUST include explicit Constitution Check gates for all core principles.
-- Tasks MUST include mandatory testing work and performance/UX validation where
-	applicable.
-- Implementation MUST not mark work complete without corresponding verification
-	evidence.
+关门规则（v1.1）：
 
-## Governance
+- 默认 `close_doors=true` 时，主路径在 `polygon` 生成后执行 post-fix 门形修复。
+- legacy `closed_wall_mask` 仅用于兼容/回归，不得作为默认主路径。
+- `close_doors=false` 时应回到 v1.0 对照语义。
 
-This constitution supersedes local conventions when conflicts occur.
+OCR 规则：
 
-Amendment procedure:
-1. Propose amendment with rationale and impact analysis.
-2. Update constitution and impacted templates in the same change.
-3. Record version bump rationale using semantic versioning rules.
+- OCR 不得影响 SAM2 分割。
+- OCR 主要用于房间命名/标注匹配，不得作为 v1.1 比例尺主标定前提。
 
-Versioning policy:
-- MAJOR: Principle removal or incompatible governance change.
-- MINOR: New principle or materially expanded mandatory guidance.
-- PATCH: Clarification, wording, or non-semantic refinements.
+---
 
-Compliance review expectations:
-- All plans MUST pass Constitution Check before implementation starts.
-- All tasks MUST map to requirements and required quality/testing/performance
-	checks.
-- All releases MUST include evidence that testing and performance gates passed.
+## 3. 技术与架构规则
 
-**Version**: 1.0.0 | **Ratified**: 2026-03-19 | **Last Amended**: 2026-03-19
+- 后端：FastAPI + uvicorn（Python 3.12+）
+- 前端：React + TypeScript
+- 包管理：后端 Poetry；前端 npm/pnpm
+- 目录约定：使用当前仓库结构 `Backend/`、`Frontend/`
+- 禁止无批准的云端付费 API 依赖
+
+---
+
+## 4. 测量与领域规则
+
+- v1.1 主标定为总建筑面积；比例尺 OCR/手动标定属于未来能力（Step-11），不纳入 v1.1 必交付。
+- 共享墙段在数据层应保持全局唯一（同一几何段同一 `segment_id`）。
+- 主图、侧栏示意图、数值列表必须使用同一几何源，避免长期不一致。
+
+---
+
+## 5. 开发与测试铁律
+
+- 开发顺序：优先 backend，再 frontend。
+- 每个后端阶段都需有可独立运行的 pytest 基线测试。
+- 测试文件放在 `Backend/tests/`，命名 `test_*.py`。
+- 关键路径（关门、面积、墙段、契约）必须有回归测试。
+- 实现完成必须附验证证据（测试结果或等效证明）。
+
+---
+
+## 6. 文档同步铁律
+
+- 每次功能变更后，必须同步更新 `.specify/memory/*.md` 与对应 `specs/` 文档。
+- 若宪法修改，需同步检查 plan/spec/tasks 模板与引用文件。
+
+---
+
+## 7. 治理
+
+- Amendment：通过 `/speckit.constitution` 执行修订并记录影响。
+- Versioning：MAJOR/MINOR/PATCH 语义化管理。
+- Compliance：所有计划在实现前必须通过 Constitution Check。
+
+---
+
+## 相关文档
+
+- `specs/003-floorplan-v1-1-unified/spec.md`（v1.1 权威规格）
+- `.specify/memory/measurement-calibration-policy.md`（测量标定政策）
+- `.specify/memory/pipeline-flow-and-issues.md`（流水线流程与风险）
+- `specs/003-floorplan-v1-1-unified/contracts/analyze-v1-1.md`（Analyze 契约）
+
+**Version**: 3.0 | **Ratified**: 2026-03-13 | **Last Amended**: 2026-04-01

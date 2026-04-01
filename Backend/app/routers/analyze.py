@@ -286,6 +286,7 @@ async def analyze_floor_plan(
                 postfix_polygon_meta=out.get("postfix_polygon_meta"),
                 closed_wall_mask_meta=out.get("closed_wall_mask_meta"),
                 closed_wall_mask_base64=_encode_gray_mask_base64(out.get("closed_wall_mask")),
+                door_closure_overlay_base64=_encode_door_overlay_base64(out.get("door_closure_overlay_mask")),
             )
             result_dict = verify_result.model_dump()
             result_dict["timestamp"] = datetime.now(timezone.utc).isoformat()
@@ -419,6 +420,7 @@ async def analyze_floor_plan(
             postfix_polygon_meta=out.get("postfix_polygon_meta"),
             closed_wall_mask_meta=out.get("closed_wall_mask_meta"),
             closed_wall_mask_base64=_encode_gray_mask_base64(out.get("closed_wall_mask")),
+            door_closure_overlay_base64=_encode_door_overlay_base64(out.get("door_closure_overlay_mask")),
         )
         result_dict = result_schema.model_dump()
         result_dict["timestamp"] = datetime.now(timezone.utc).isoformat()
@@ -535,7 +537,7 @@ def _build_segmentation_filled_overlay_from_room_polygons(shape: tuple, rooms: l
 
 
 def _encode_gray_mask_base64(mask: np.ndarray | None) -> str | None:
-    """Encode single-channel mask to base64 PNG."""
+    """Encode mask to transparent RGBA PNG for UI overlay."""
     if mask is None or mask.size == 0:
         return None
     out = mask
@@ -543,7 +545,50 @@ def _encode_gray_mask_base64(mask: np.ndarray | None) -> str | None:
         out = (out > 0).astype(np.uint8) * 255
     if len(out.shape) == 3:
         out = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY)
-    ok, buf = cv2.imencode(".png", out)
+    alpha = np.where(out > 0, 180, 0).astype(np.uint8)
+    rgba = np.zeros((out.shape[0], out.shape[1], 4), dtype=np.uint8)
+    rgba[:, :, 0] = 255
+    rgba[:, :, 1] = 255
+    rgba[:, :, 2] = 255
+    rgba[:, :, 3] = alpha
+    ok, buf = cv2.imencode(".png", rgba)
+    if not ok:
+        return None
+    return base64.b64encode(buf.tobytes()).decode("ascii")
+
+
+def _encode_door_overlay_base64(mask: np.ndarray | None) -> str | None:
+    """Encode door overlay mask with semantic colors on transparent background."""
+    if mask is None or mask.size == 0:
+        return None
+    out = mask
+    if out.dtype != np.uint8:
+        out = np.clip(out, 0, 255).astype(np.uint8)
+    if len(out.shape) == 3:
+        out = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY)
+    rgba = np.zeros((out.shape[0], out.shape[1], 4), dtype=np.uint8)
+
+    door_bbox = (out >= 110) & (out < 200)
+    bridge_line = (out >= 200) & (out < 250)
+    added_wall = out >= 250
+
+    # Door bbox: yellow
+    rgba[door_bbox, 0] = 255
+    rgba[door_bbox, 1] = 220
+    rgba[door_bbox, 2] = 0
+    rgba[door_bbox, 3] = 170
+    # Bridge line: magenta (most visible)
+    rgba[bridge_line, 0] = 255
+    rgba[bridge_line, 1] = 0
+    rgba[bridge_line, 2] = 255
+    rgba[bridge_line, 3] = 230
+    # Added wall area: green
+    rgba[added_wall, 0] = 80
+    rgba[added_wall, 1] = 255
+    rgba[added_wall, 2] = 120
+    rgba[added_wall, 3] = 190
+
+    ok, buf = cv2.imencode(".png", rgba)
     if not ok:
         return None
     return base64.b64encode(buf.tobytes()).decode("ascii")

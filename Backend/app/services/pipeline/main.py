@@ -15,7 +15,13 @@ from typing import Any
 import numpy as np
 from shapely.geometry import Polygon
 
-from app.core.config import get_door_closure_strategy, get_use_production_segmentation_refactor
+from app.core.config import (
+    get_door_closure_strategy,
+    get_use_production_segmentation_refactor,
+    get_use_yolo_door_detector,
+    get_yolo_door_conf_threshold,
+    get_yolo_door_model_path,
+)
 from app.services.floorplan_classifier import classify_floorplan_type
 from app.services.image.resize import resize_to_max_side_with_scale
 from app.services.splitter_params import get_splitter_params
@@ -50,6 +56,7 @@ from app.services.wall_map import (
 from app.services.ocr_scale import run_ocr
 from app.services.polygon import masks_to_polygons
 from app.services.pipeline.utils import apply_polygon_postfix_for_doors
+from app.services.door_detector import detect_doors_yolo
 from app.services.pipeline.domain import (
     build_main_body_domain,
     clip_polygon_to_main_body_raster,
@@ -1241,39 +1248,73 @@ def run_unified_pipeline_verify(
         ctx.unresolved_area_count,
         ctx.segmentation_unreliable_due_to_body_leakage,
     )
+    door_boxes_xyxy: list[tuple[int, int, int, int]] = []
+    if bool(close_doors) and get_use_yolo_door_detector():
+        door_boxes_xyxy = detect_doors_yolo(
+            image,
+            model_path=get_yolo_door_model_path(),
+            conf_threshold=get_yolo_door_conf_threshold(),
+        )
+
     high_confidence_polygons, postfix_high_meta = apply_polygon_postfix_for_doors(
         high_confidence_polygons,
         image.shape[:2],
         close_doors=bool(close_doors),
         floorplan_type=fp_class.floorplan_type,
+        door_boxes_xyxy=door_boxes_xyxy,
     )
     low_confidence_polygons, postfix_low_meta = apply_polygon_postfix_for_doors(
         low_confidence_polygons,
         image.shape[:2],
         close_doors=bool(close_doors),
         floorplan_type=fp_class.floorplan_type,
+        door_boxes_xyxy=door_boxes_xyxy,
     )
+    door_overlay_high = postfix_high_meta.get("door_closure_overlay_mask")
+    door_overlay_low = postfix_low_meta.get("door_closure_overlay_mask")
+    door_closure_overlay_mask = None
+    if door_overlay_high is not None and door_overlay_low is not None:
+        door_closure_overlay_mask = np.maximum(door_overlay_high, door_overlay_low)
+    elif door_overlay_high is not None:
+        door_closure_overlay_mask = door_overlay_high
+    elif door_overlay_low is not None:
+        door_closure_overlay_mask = door_overlay_low
     valid_polygons = high_confidence_polygons + low_confidence_polygons
     postfix_polygon_meta = {
         "applied": bool(postfix_high_meta.get("applied") or postfix_low_meta.get("applied")),
-        "strategy": "polygon_postfix_v1",
+        "strategy": "polygon_postfix_yolo_guided_v1" if close_doors else "polygon_postfix_v1",
         "total_polygons": int(len(valid_polygons)),
         "changed_polygons": int(
             int(postfix_high_meta.get("changed_polygons", 0))
             + int(postfix_low_meta.get("changed_polygons", 0))
         ),
+        "door_candidates": int(len(door_boxes_xyxy)),
+        "door_guided_patches": int(
+            int(postfix_high_meta.get("door_guided_patches", 0))
+            + int(postfix_low_meta.get("door_guided_patches", 0))
+        ),
+        "door_bridge_line_count": int(
+            int(postfix_high_meta.get("door_bridge_line_count", 0))
+            + int(postfix_low_meta.get("door_bridge_line_count", 0))
+        ),
+        "door_bridge_segments": list(postfix_high_meta.get("door_bridge_segments", []))
+        + list(postfix_low_meta.get("door_bridge_segments", [])),
         "ocr_remap_applied": False,
     }
+    _yolo_doors = int(len(door_boxes_xyxy) if close_doors else 0)
+    _bridge_lines = int(postfix_polygon_meta.get("door_bridge_line_count", 0) if close_doors else 0)
+    _effective_closures = int(postfix_polygon_meta.get("door_guided_patches", 0) if close_doors else 0)
 
     door_meta = {
         "enabled": bool(close_doors),
-        "strategy": "polygon_postfix_v1" if close_doors else "disabled",
+        "strategy": "polygon_postfix_yolo_guided_v1" if close_doors else "disabled",
         "closure_strategy_configured": door_strategy_configured,
         "closure_strategy_runtime": door_strategy_runtime if close_doors else "disabled",
-        "candidate_count": int(door_candidate_count if close_doors else 0),
-        "bridged_count": int(door_bridged_count if close_doors else 0),
-        "door_symbol_count": int(door_symbol_count if close_doors else 0),
-        "effective_closed_openings": int(door_effective_closed_count if close_doors else 0),
+        "candidate_count": _yolo_doors,
+        "bridged_count": _bridge_lines,
+        "door_symbol_count": _yolo_doors,
+        "effective_closed_openings": _effective_closures,
+        "yolo_detected_doors": _yolo_doors,
         "rejected_corridor_count": int(door_rejected_corridor_count if close_doors else 0),
         "rejected_uncertain_count": int(door_rejected_uncertain_count if close_doors else 0),
         "legacy_strategy": "selective_gap_bridging_v1",
@@ -1308,6 +1349,7 @@ def run_unified_pipeline_verify(
         "postfix_polygon_meta": postfix_polygon_meta,
         "closed_wall_mask_meta": closed_wall_mask_meta,
         "closed_wall_mask": closed_wall_mask_out,
+        "door_closure_overlay_mask": door_closure_overlay_mask,
     }
 
 

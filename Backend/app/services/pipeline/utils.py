@@ -5,7 +5,7 @@ import logging
 import re
 from collections import defaultdict
 
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 import numpy as np
 
@@ -95,6 +95,7 @@ def apply_polygon_postfix_for_doors(
     *,
     close_doors: bool,
     floorplan_type: str | None = None,
+    door_boxes_xyxy: list[tuple[int, int, int, int]] | None = None,
 ) -> tuple[list[Polygon], dict]:
     """
     Door-closing post-fix on polygons (v1):
@@ -107,6 +108,12 @@ def apply_polygon_postfix_for_doors(
         "total_polygons": int(len(polygons or [])),
         "changed_polygons": 0,
         "ocr_remap_applied": False,
+        "door_candidates": int(len(door_boxes_xyxy or [])),
+        "door_guided_patches": 0,
+        "door_bridge_line_count": 0,
+        "door_bridge_segments": [],
+        "door_symbol_cut_polygons": 0,
+        "door_closure_overlay_mask": None,
     }
     if not close_doors or not polygons:
         return polygons, meta
@@ -132,6 +139,210 @@ def apply_polygon_postfix_for_doors(
     total_poly_area = float(sum(float(p.area) for p in polygons if p is not None and not p.is_empty)) or 1.0
     repaired_list: list[Polygon] = []
     changed = 0
+    door_guided_patches = 0
+    door_symbol_cut_polygons = 0
+    door_bridge_segments: list[tuple[int, int, int, int]] = []
+    debug_overlay_mask = np.zeros((int(image_shape[0]), int(image_shape[1])), dtype=np.uint8)
+
+    def _remove_door_symbol_area(poly_in: Polygon) -> Polygon:
+        """
+        Remove detected door symbol core from room polygon so wall/door marks
+        are not included in room area allocation.
+        """
+        if poly_in is None or poly_in.is_empty or not poly_in.is_valid or not door_boxes_xyxy:
+            return poly_in
+        cut_boxes = []
+        for x1, y1, x2, y2 in door_boxes_xyxy:
+            bw = max(1, x2 - x1)
+            bh = max(1, y2 - y1)
+            inset = max(1, min(4, int(round(0.18 * min(bw, bh)))))
+            cx1 = min(x2 - 1, x1 + inset)
+            cy1 = min(y2 - 1, y1 + inset)
+            cx2 = max(x1 + 1, x2 - inset)
+            cy2 = max(y1 + 1, y2 - inset)
+            if cx2 <= cx1 or cy2 <= cy1:
+                continue
+            cut_boxes.append(box(float(cx1), float(cy1), float(cx2), float(cy2)))
+        if not cut_boxes:
+            return poly_in
+        try:
+            cut_geom = unary_union(cut_boxes)
+            if cut_geom.is_empty or not poly_in.intersects(cut_geom):
+                return poly_in
+            out = poly_in.difference(cut_geom).buffer(0)
+        except Exception:
+            return poly_in
+        if out.is_empty or not out.is_valid:
+            return poly_in
+        if hasattr(out, "geoms"):
+            parts = [g for g in out.geoms if g is not None and not g.is_empty and getattr(g, "is_valid", False)]
+            if not parts:
+                return poly_in
+            out = max(parts, key=lambda g: float(getattr(g, "area", 0.0)))
+        if out.is_empty or not out.is_valid or float(out.area) <= 1.0:
+            return poly_in
+        return out
+
+    def _patch_with_door_boxes(poly_in: Polygon) -> Polygon | None:
+        if not door_boxes_xyxy:
+            return None
+        if poly_in is None or poly_in.is_empty or not poly_in.is_valid:
+            return None
+        import cv2
+
+        h, w = int(image_shape[0]), int(image_shape[1])
+        mask = np.zeros((h, w), dtype=np.uint8)
+        pts = np.array(
+            [[int(round(x)), int(round(y))] for x, y in list(poly_in.exterior.coords)],
+            dtype=np.int32,
+        )
+        if pts.shape[0] < 3:
+            return None
+        cv2.fillPoly(mask, [pts], 255)
+        ring = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((5, 5), np.uint8))
+        patched = mask.copy()
+        patched_count = 0
+        for x1, y1, x2, y2 in door_boxes_xyxy:
+            bw = max(1, x2 - x1)
+            bh = max(1, y2 - y1)
+            # Exclude very large boxes that are likely false positives.
+            if bw * bh > int(0.06 * w * h):
+                continue
+            # Slightly expand box, then only patch if it touches polygon boundary ring.
+            ex = max(2, int(0.25 * min(bw, bh)))
+            xx1 = max(0, x1 - ex)
+            yy1 = max(0, y1 - ex)
+            xx2 = min(w - 1, x2 + ex)
+            yy2 = min(h - 1, y2 + ex)
+            door_mask = np.zeros_like(mask)
+            cv2.rectangle(door_mask, (xx1, yy1), (xx2, yy2), 255, thickness=-1)
+            cv2.rectangle(debug_overlay_mask, (x1, y1), (x2, y2), 120, thickness=1)
+            overlap = int(np.sum(cv2.bitwise_and(door_mask, ring) > 0))
+            if overlap < 3:
+                continue
+            # Directional wall extension:
+            # - door box taller -> likely vertical wall opening -> use horizontal kernel
+            # - door box wider  -> likely horizontal wall opening -> use vertical kernel
+            k_len = max(5, min(41, int(max(bw, bh) * 1.4)))
+            if k_len % 2 == 0:
+                k_len += 1
+            if bh >= bw:
+                k = cv2.getStructuringElement(cv2.MORPH_RECT, (k_len, 1))
+            else:
+                k = cv2.getStructuringElement(cv2.MORPH_RECT, (1, k_len))
+
+            roi = patched[yy1 : yy2 + 1, xx1 : xx2 + 1]
+            if roi.size == 0:
+                continue
+            ring_roi = ring[yy1 : yy2 + 1, xx1 : xx2 + 1]
+            x1r = max(0, x1 - xx1)
+            y1r = max(0, y1 - yy1)
+            x2r = min(roi.shape[1] - 1, x2 - xx1)
+            y2r = min(roi.shape[0] - 1, y2 - yy1)
+
+            # Priority 1: fit and bridge a single straight wall segment across the door.
+            bridge_mask = np.zeros_like(roi)
+            if bh >= bw:
+                # vertical door bbox -> bridge horizontally
+                best = None
+                ys = range(max(0, y1r - 3), min(roi.shape[0], y2r + 4))
+                for yy in ys:
+                    left_idx = np.where(ring_roi[yy, : max(1, x1r)] > 0)[0]
+                    right_idx = np.where(ring_roi[yy, min(roi.shape[1] - 1, x2r + 1) :] > 0)[0]
+                    if left_idx.size == 0 or right_idx.size == 0:
+                        continue
+                    xl = int(left_idx.max())
+                    xr = int(min(roi.shape[1] - 1, x2r + 1 + right_idx.min()))
+                    if xr <= xl:
+                        continue
+                    gap = xr - xl
+                    if best is None or gap < best[0]:
+                        best = (gap, xl, xr, yy)
+                if best is not None:
+                    _, xl, xr, yy = best
+                    thickness = max(2, min(9, int(max(2, min(bw, bh) * 0.35))))
+                    cv2.line(bridge_mask, (xl, yy), (xr, yy), 255, thickness=thickness)
+                    ax1, ay1, ax2, ay2 = int(xx1 + xl), int(yy1 + yy), int(xx1 + xr), int(yy1 + yy)
+                    door_bridge_segments.append((ax1, ay1, ax2, ay2))
+                    cv2.line(debug_overlay_mask, (ax1, ay1), (ax2, ay2), 220, thickness=1)
+            else:
+                # horizontal door bbox -> bridge vertically
+                best = None
+                xs = range(max(0, x1r - 3), min(roi.shape[1], x2r + 4))
+                for xx in xs:
+                    top_idx = np.where(ring_roi[: max(1, y1r), xx] > 0)[0]
+                    bot_idx = np.where(ring_roi[min(roi.shape[0] - 1, y2r + 1) :, xx] > 0)[0]
+                    if top_idx.size == 0 or bot_idx.size == 0:
+                        continue
+                    yt = int(top_idx.max())
+                    yb = int(min(roi.shape[0] - 1, y2r + 1 + bot_idx.min()))
+                    if yb <= yt:
+                        continue
+                    gap = yb - yt
+                    if best is None or gap < best[0]:
+                        best = (gap, yt, yb, xx)
+                if best is not None:
+                    _, yt, yb, xx = best
+                    thickness = max(2, min(9, int(max(2, min(bw, bh) * 0.35))))
+                    cv2.line(bridge_mask, (xx, yt), (xx, yb), 255, thickness=thickness)
+                    ax1, ay1, ax2, ay2 = int(xx1 + xx), int(yy1 + yt), int(xx1 + xx), int(yy1 + yb)
+                    door_bridge_segments.append((ax1, ay1, ax2, ay2))
+                    cv2.line(debug_overlay_mask, (ax1, ay1), (ax2, ay2), 220, thickness=1)
+
+            added = cv2.bitwise_and(bridge_mask, cv2.bitwise_not(roi))
+            if int(np.sum(added > 0)) <= 0:
+                # Priority 2 (fallback): directional close in local ROI.
+                closed = cv2.morphologyEx(roi, cv2.MORPH_CLOSE, k, iterations=1)
+                added = cv2.bitwise_and(closed, cv2.bitwise_not(roi))
+                if int(np.sum(added > 0)) <= 0:
+                    continue
+
+            # Keep extension conservative around detected door area.
+            local_door = np.zeros_like(roi)
+            cv2.rectangle(
+                local_door,
+                (x1r, y1r),
+                (x2r, y2r),
+                255,
+                thickness=-1,
+            )
+            local_door = cv2.dilate(local_door, np.ones((7, 7), np.uint8), iterations=1)
+            added = cv2.bitwise_and(added, local_door)
+            if int(np.sum(added > 0)) <= 0:
+                continue
+            roi_out = cv2.bitwise_or(roi, added)
+            patched[yy1 : yy2 + 1, xx1 : xx2 + 1] = roi_out
+            np.maximum(
+                debug_overlay_mask[yy1 : yy2 + 1, xx1 : xx2 + 1],
+                added,
+                out=debug_overlay_mask[yy1 : yy2 + 1, xx1 : xx2 + 1],
+            )
+            patched_count += 1
+        if patched_count == 0:
+            return None
+        patched = cv2.morphologyEx(patched, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8), iterations=1)
+        cnts, _ = cv2.findContours(patched, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if not cnts:
+            return None
+        cnt = max(cnts, key=cv2.contourArea)
+        if float(cv2.contourArea(cnt)) <= 8.0:
+            return None
+        approx = cv2.approxPolyDP(cnt, 1.5, closed=True)
+        if len(approx) < 3:
+            return None
+        coords = [(float(p[0][0]), float(p[0][1])) for p in approx]
+        if coords[0] != coords[-1]:
+            coords.append(coords[0])
+        try:
+            out = Polygon(coords).buffer(0)
+        except Exception:
+            return None
+        if out.is_empty or not out.is_valid:
+            return None
+        nonlocal door_guided_patches
+        door_guided_patches += patched_count
+        return out
+
     for poly in polygons:
         if poly is None or poly.is_empty or not poly.is_valid:
             repaired_list.append(poly)
@@ -143,37 +354,41 @@ def apply_polygon_postfix_for_doors(
                 # Large living-like regions need stronger notch filling.
                 local_kernel = max(local_kernel, 13)
         repaired = _morphology_repair_polygon(poly, image_shape, close_kernel=local_kernel)
-        if repaired is None:
-            repaired_list.append(poly)
-            continue
-        old_area = float(poly.area)
-        new_area = float(repaired.area)
-        if old_area <= 1.0 or new_area <= 1.0:
-            repaired_list.append(poly)
-            continue
-        ratio = new_area / old_area
-        if ratio < ratio_min or ratio > ratio_max:
-            repaired_list.append(poly)
-            continue
-        try:
-            inter = float(poly.intersection(repaired).area)
-            union = float(poly.union(repaired).area)
-        except Exception:
-            repaired_list.append(poly)
-            continue
-        iou = (inter / union) if union > 1e-6 else 0.0
-        if iou < iou_min:
-            repaired_list.append(poly)
-            continue
-        delta = abs(new_area - old_area)
-        if delta < delta_min:
-            repaired_list.append(poly)
-            continue
-        repaired_list.append(repaired)
-        changed += 1
+        door_guided = _patch_with_door_boxes(repaired if repaired is not None else poly)
+        if door_guided is not None:
+            repaired = door_guided
+        final_poly = poly
+        if repaired is not None:
+            old_area = float(poly.area)
+            new_area = float(repaired.area)
+            if old_area > 1.0 and new_area > 1.0:
+                ratio = new_area / old_area
+                if ratio_min <= ratio <= ratio_max:
+                    try:
+                        inter = float(poly.intersection(repaired).area)
+                        union = float(poly.union(repaired).area)
+                    except Exception:
+                        inter, union = 0.0, 0.0
+                    iou = (inter / union) if union > 1e-6 else 0.0
+                    delta = abs(new_area - old_area)
+                    if iou >= iou_min and delta >= delta_min:
+                        final_poly = repaired
+
+        final_with_door_removed = _remove_door_symbol_area(final_poly)
+        if float(final_with_door_removed.area) < float(final_poly.area) - 1e-6:
+            door_symbol_cut_polygons += 1
+        if final_with_door_removed is not poly:
+            changed += 1
+        repaired_list.append(final_with_door_removed)
 
     meta["applied"] = bool(changed > 0)
     meta["changed_polygons"] = int(changed)
+    meta["door_guided_patches"] = int(door_guided_patches)
+    meta["door_bridge_line_count"] = int(len(door_bridge_segments))
+    meta["door_bridge_segments"] = [list(seg) for seg in door_bridge_segments]
+    meta["door_symbol_cut_polygons"] = int(door_symbol_cut_polygons)
+    if int(np.sum(debug_overlay_mask > 0)) > 0:
+        meta["door_closure_overlay_mask"] = debug_overlay_mask
     return repaired_list, meta
 
 

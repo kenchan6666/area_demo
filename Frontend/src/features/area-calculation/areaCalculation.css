@@ -146,6 +146,10 @@
   pointer-events: none;
 }
 
+.area-image-overlay-door {
+  opacity: 0.95;
+}
+
 .area-calc-result {
   position: sticky;
   top: calc(var(--nav-h) + 16px);
