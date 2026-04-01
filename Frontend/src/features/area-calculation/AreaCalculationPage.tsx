@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import './areaCalculation.css'
 import type { AnalyzeResponse, PostfixPolygonMeta } from '../../types/domain'
 
-type OverlayMode = 'segmentation' | 'boundary' | 'closed_wall'
+type OverlayMode = 'segmentation' | 'boundary'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 const ROOM_COLORS = ['#ff6464', '#64c8ff', '#64ff96', '#ffc864', '#c864ff', '#ffff64', '#64ffff', '#ff96c8']
@@ -59,9 +59,6 @@ export function AreaCalculationPage() {
     }
     if (overlayMode === 'segmentation') {
       return toDataUrl(result.segmentation_mask_base64)
-    }
-    if (overlayMode === 'closed_wall') {
-      return toDataUrl(result.closed_wall_mask_base64)
     }
     return toDataUrl(result.mask_base64)
   }, [overlayMode, result])
@@ -265,13 +262,6 @@ export function AreaCalculationPage() {
                 >
                   房间边界
                 </button>
-                <button
-                  type="button"
-                  className={overlayMode === 'closed_wall' ? 'active' : ''}
-                  onClick={() => setOverlayMode('closed_wall')}
-                >
-                  关门墙图
-                </button>
               </div>
             </div>
             <div className="area-image-stage">
@@ -346,7 +336,9 @@ export function AreaCalculationPage() {
                 <p className="area-result-note">
                   关门开关：{result.door_closure_meta.enabled ? '启用' : '关闭'}
                   {result.door_closure_meta.bridged_count != null ? `，桥接动作数 ${result.door_closure_meta.bridged_count}` : ''}
-                  {result.door_closure_meta.door_symbol_count != null ? `，门符号数 ${result.door_closure_meta.door_symbol_count}` : ''}
+                  {(result.door_closure_meta.yolo_detected_doors ?? result.door_closure_meta.door_symbol_count) != null
+                    ? `，YOLO门数 ${result.door_closure_meta.yolo_detected_doors ?? result.door_closure_meta.door_symbol_count}`
+                    : ''}
                   {result.door_closure_meta.effective_closed_openings != null
                     ? `，有效关门数 ${result.door_closure_meta.effective_closed_openings}`
                     : ''}

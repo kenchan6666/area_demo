@@ -83,6 +83,10 @@ class AnalysisResultSchema(BaseModel):
     postfix_polygon_meta: dict | None = Field(default=None, description="polygon 後處理關門資訊（主路徑）")
     closed_wall_mask_meta: dict | None = Field(default=None, description="是否套用 closed_wall_mask")
     closed_wall_mask_base64: str | None = Field(default=None, description="關門後牆體遮罩（灰階 PNG base64）")
+    door_closure_overlay_base64: str | None = Field(
+        default=None,
+        description="關門可視化疊圖（門框+補牆區域，灰階 PNG base64）",
+    )
 
 
 class AnalyzeRequestValidation(BaseModel):
@@ -232,6 +236,7 @@ class ProgressAnalysisSnapshotSchema(BaseModel):
     mask_base64: str | None = Field(default=None, description="Boundary overlay base64")
     segmentation_mask_base64: str | None = Field(default=None, description="Segmentation overlay base64")
     closed_wall_mask_base64: str | None = Field(default=None, description="Closed wall overlay base64")
+    door_closure_overlay_base64: str | None = Field(default=None, description="Door closure overlay base64")
     original_image_base64: str | None = Field(default=None, description="Original uploaded image base64")
     ocr_detected_labels: list[str] | None = Field(default=None)
     mode: str = Field(default="production")

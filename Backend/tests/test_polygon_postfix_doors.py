@@ -69,6 +69,21 @@ def test_polygon_postfix_long_corridor_not_over_repaired() -> None:
     assert meta["changed_polygons"] == 0
 
 
+def test_polygon_postfix_uses_door_boxes_to_flatten_wall_notch() -> None:
+    src = _door_notch_polygon()
+    # Door box overlaps notch/boundary area on right wall.
+    door_boxes = [(74, 38, 92, 64)]
+    out, meta = apply_polygon_postfix_for_doors(
+        [src],
+        (120, 120),
+        close_doors=True,
+        door_boxes_xyxy=door_boxes,
+    )
+    assert out[0].area > src.area
+    assert meta["door_candidates"] == 1
+    assert meta["door_guided_patches"] >= 1
+
+
 def test_polygon_postfix_handles_multipolygon_without_crash() -> None:
     part1 = Polygon([(10, 10), (40, 10), (40, 40), (10, 40), (10, 10)])
     part2 = Polygon([(50, 50), (80, 50), (80, 80), (50, 80), (50, 50)])

@@ -354,6 +354,36 @@ def get_door_closure_strategy() -> str:
     return "v1"
 
 
+def get_use_yolo_door_detector() -> bool:
+    """
+    是否啟用 YOLO 門檢測輔助關門（post-fix 前提供門候選）。
+    預設 true，可透過 USE_YOLO_DOOR_DETECTOR=false 關閉。
+    """
+    val = os.environ.get("USE_YOLO_DOOR_DETECTOR", "true").strip().lower()
+    return val not in ("0", "false", "no")
+
+
+def get_yolo_door_conf_threshold() -> float:
+    """YOLO 門檢測置信度閾值。預設 0.35。"""
+    val = os.environ.get("YOLO_DOOR_CONF_THRESHOLD", "0.35").strip()
+    try:
+        return max(0.05, min(0.95, float(val)))
+    except ValueError:
+        return 0.35
+
+
+def get_yolo_door_model_path() -> Path:
+    """
+    YOLO 門檢測模型路徑。
+    覆寫: env YOLO_DOOR_MODEL_PATH
+    預設: Backend/floor-plan-object-detection-main/best.pt
+    """
+    override = os.environ.get("YOLO_DOOR_MODEL_PATH", "").strip()
+    if override:
+        return Path(override)
+    return _backend_dir() / "floor-plan-object-detection-main" / "best.pt"
+
+
 # -----------------------------------------------------------------------------
 # 002: Analysis records
 # -----------------------------------------------------------------------------
