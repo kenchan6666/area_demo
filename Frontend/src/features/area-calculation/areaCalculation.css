@@ -1,6 +1,6 @@
 .area-calculation-page {
   display: grid;
-  gap: 14px;
+  gap: 18px;
 }
 
 .area-calc-controls p {
@@ -10,13 +10,13 @@
 .area-calc-form {
   display: grid;
   grid-template-columns: minmax(170px, 220px) minmax(0, 1fr) minmax(150px, 220px) auto auto;
-  gap: 10px;
+  gap: 14px;
   align-items: end;
 }
 
 .area-calc-field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .area-calc-field span {
@@ -28,21 +28,21 @@
 }
 
 .area-calc-field input {
-  min-height: 36px;
-  border: 1px solid var(--b-default);
-  border-radius: 4px;
-  padding: 0 10px;
+  min-height: 38px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 10px;
+  padding: 0 12px;
   color: var(--t-900);
-  background: var(--s-raised);
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
 }
 
 .area-calc-field select {
-  min-height: 36px;
-  border: 1px solid var(--b-default);
-  border-radius: 4px;
-  padding: 0 10px;
+  min-height: 38px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 10px;
+  padding: 0 12px;
   color: var(--t-900);
-  background: var(--s-raised);
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
 }
 
 .area-calc-upload input {
@@ -62,18 +62,18 @@
 .area-calc-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 14px;
+  gap: 18px;
   align-items: start;
 }
 
 .area-calc-left {
   display: grid;
-  gap: 14px;
+  gap: 18px;
 }
 
 .area-image-card {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .area-card-title-row {
@@ -93,7 +93,7 @@
   border-radius: 999px;
   overflow: hidden;
   background: var(--s-subtle);
-  border: 1px solid var(--b-default);
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
 }
 
 .area-inline-loading-bar {
@@ -103,7 +103,7 @@
   width: 45%;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  background: linear-gradient(90deg, #d8d4c8, #bdb7aa);
   animation: area-loading-slide 1.2s ease-in-out infinite;
 }
 
@@ -118,9 +118,9 @@
 
 .area-image-stage {
   min-height: 320px;
-  border: 1px solid var(--b-default);
-  border-radius: 4px;
-  background: var(--s-subtle);
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 12px;
+  background: color-mix(in oklab, #f8f7f4 94%, #000 6%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -177,8 +177,8 @@
   grid-template-columns: 12px minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--b-default);
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
 }
 
 .area-room-dot {
@@ -217,12 +217,12 @@
 }
 
 .area-total-row {
-  margin-top: 10px;
+  margin-top: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-top: 1px solid var(--b-default);
-  padding-top: 10px;
+  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding-top: 12px;
 }
 
 .area-total-row span {
@@ -252,11 +252,11 @@
 }
 
 .area-tag {
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 4px 10px;
+  border-radius: 10px;
   font-size: 0.75rem;
-  border: 1px solid var(--b-default);
-  background: var(--s-subtle);
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
 }
 
 .area-empty,
@@ -280,9 +280,9 @@
 }
 
 .area-budget-panel {
-  margin-top: 12px;
-  border-top: 1px solid var(--b-default);
-  padding-top: 12px;
+  margin-top: 14px;
+  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding-top: 14px;
   display: grid;
   gap: 8px;
 }

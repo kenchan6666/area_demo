@@ -4,28 +4,40 @@ import type { AnalyzeResponse, ProgressState, ProgressWorkItem, ProgressWorkType
 import { fetchLatestProgressState, fetchProgressState, saveProgressState } from '../../services/progressService'
 import './progressTracking.css'
 
-type WorkOption = {
-  id: ProgressWorkType
-  label: string
-  detail: string
+type GanttTask = {
+  id: string
+  workType: ProgressWorkType
+  stageLabel: string
+  subTaskLabel: string
+  startWeek: number
+  endWeek: number
 }
 
-type RoomProgressRow = {
-  roomId: string
-  roomName: string
-  areaSqft: number
+type StageSummary = {
+  workType: ProgressWorkType
+  stageLabel: string
+  startWeek: number
+  endWeek: number
+  tasks: GanttTask[]
 }
 
-const WORK_OPTIONS: WorkOption[] = [
-  { id: 'hacking', label: '清拆', detail: 'Hacking' },
-  { id: 'mep', label: '水電', detail: '電掣、開線槽、改位' },
-  { id: 'masonry', label: '泥水', detail: '批灰、地台、防水、地磚、牆磚' },
-  { id: 'painting', label: '油漆', detail: '牆、天花板' },
-  { id: 'carpentry', label: '木工／訂造傢俬', detail: '可只選部分房間' },
+const GANTT_TASKS: GanttTask[] = [
+  { id: 'hacking-main', workType: 'hacking', stageLabel: '清拆', subTaskLabel: '清拆', startWeek: 1, endWeek: 2 },
+  { id: 'mep-outlet', workType: 'mep', stageLabel: '水電', subTaskLabel: '電掣', startWeek: 2, endWeek: 4 },
+  { id: 'mep-chasing', workType: 'mep', stageLabel: '水電', subTaskLabel: '開線槽', startWeek: 2, endWeek: 3 },
+  { id: 'mep-relocation', workType: 'mep', stageLabel: '水電', subTaskLabel: '改位', startWeek: 3, endWeek: 4 },
+  { id: 'masonry-plaster', workType: 'masonry', stageLabel: '泥水', subTaskLabel: '批灰', startWeek: 4, endWeek: 6 },
+  { id: 'masonry-screed', workType: 'masonry', stageLabel: '泥水', subTaskLabel: '地台', startWeek: 4, endWeek: 6 },
+  { id: 'masonry-waterproof', workType: 'masonry', stageLabel: '泥水', subTaskLabel: '防水', startWeek: 5, endWeek: 6 },
+  { id: 'masonry-floor-tile', workType: 'masonry', stageLabel: '泥水', subTaskLabel: '地磚', startWeek: 6, endWeek: 8 },
+  { id: 'masonry-wall-tile', workType: 'masonry', stageLabel: '泥水', subTaskLabel: '牆磚', startWeek: 6, endWeek: 8 },
+  { id: 'painting-wall', workType: 'painting', stageLabel: '油漆', subTaskLabel: '牆', startWeek: 7, endWeek: 9 },
+  { id: 'painting-ceiling', workType: 'painting', stageLabel: '油漆', subTaskLabel: '天花板', startWeek: 8, endWeek: 9 },
+  { id: 'carpentry-custom', workType: 'carpentry', stageLabel: '木工／訂造傢俬', subTaskLabel: '木工／訂造傢俬', startWeek: 8, endWeek: 10 },
 ]
 
-const DEFAULT_SELECTED_WORKS: ProgressWorkType[] = ['hacking', 'mep', 'masonry', 'painting']
 const ACTIVE_ANALYSIS_KEY = 'active-budget-analysis'
+const GANTT_TOTAL_WEEKS = 10
 
 function toDataUrl(base64?: string): string | null {
   if (!base64) {
@@ -34,29 +46,18 @@ function toDataUrl(base64?: string): string | null {
   return `data:image/png;base64,${base64}`
 }
 
-function buildRoomRows(analysis: AnalyzeResponse): RoomProgressRow[] {
-  return analysis.rooms.map((room, index) => ({
-    roomId: `${analysis.analysis_id}-${room.room_index ?? index}`,
-    roomName: room.name,
-    areaSqft: room.area_sqft ?? 0,
-  }))
-}
-
 function buildProgressPayload(
   analysisId: string,
   analysisSnapshot: AnalyzeResponse,
-  roomRows: RoomProgressRow[],
-  roomWorkSelection: Record<string, ProgressWorkType[]>,
-  workCompletion: Record<string, boolean>,
+  taskCompletion: Record<string, boolean>,
 ): ProgressState {
-  const items: ProgressWorkItem[] = roomRows.flatMap((room) =>
-    (roomWorkSelection[room.roomId] ?? []).map((workType) => ({
-      room_id: room.roomId,
-      room_name: room.roomName,
-      work_type: workType,
-      done: Boolean(workCompletion[`${room.roomId}::${workType}`]),
-    })),
-  )
+  const items: ProgressWorkItem[] = GANTT_TASKS.map((task) => ({
+    room_id: task.id,
+    room_name: `${task.stageLabel}｜${task.subTaskLabel}`,
+    work_type: task.workType,
+    done: Boolean(taskCompletion[task.id]),
+  }))
+
   return {
     analysis_id: analysisId,
     items,
@@ -64,12 +65,52 @@ function buildProgressPayload(
   }
 }
 
+function buildStageSummary(tasks: GanttTask[]): StageSummary[] {
+  const grouped = tasks.reduce<Record<ProgressWorkType, GanttTask[]>>(
+    (acc, task) => {
+      acc[task.workType] = [...(acc[task.workType] ?? []), task]
+      return acc
+    },
+    {
+      hacking: [],
+      mep: [],
+      masonry: [],
+      painting: [],
+      carpentry: [],
+    },
+  )
+
+  return (Object.keys(grouped) as ProgressWorkType[])
+    .map((workType) => {
+      const stageTasks = grouped[workType]
+      if (!stageTasks.length) {
+        return null
+      }
+      return {
+        workType,
+        stageLabel: stageTasks[0].stageLabel,
+        startWeek: Math.min(...stageTasks.map((task) => task.startWeek)),
+        endWeek: Math.max(...stageTasks.map((task) => task.endWeek)),
+        tasks: stageTasks,
+      }
+    })
+    .filter((stage): stage is StageSummary => Boolean(stage))
+}
+
+function calcBarStyle(startWeek: number, endWeek: number): { left: string; width: string } {
+  const left = ((startWeek - 1) / GANTT_TOTAL_WEEKS) * 100
+  const width = ((endWeek - startWeek + 1) / GANTT_TOTAL_WEEKS) * 100
+  return {
+    left: `${left}%`,
+    width: `${width}%`,
+  }
+}
+
 export function ProgressTrackingPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null)
-  const [roomWorkSelection, setRoomWorkSelection] = useState<Record<string, ProgressWorkType[]>>({})
-  const [workCompletion, setWorkCompletion] = useState<Record<string, boolean>>({})
+  const [taskCompletion, setTaskCompletion] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
@@ -78,76 +119,73 @@ export function ProgressTrackingPage() {
   useEffect(() => {
     const stateAnalysis = (location.state as { analysis?: AnalyzeResponse } | null)?.analysis
     if (stateAnalysis) {
-      setAnalysis(stateAnalysis)
       localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(stateAnalysis))
-      return
+      const timerId = window.setTimeout(() => {
+        setAnalysis(stateAnalysis)
+      }, 0)
+      return () => window.clearTimeout(timerId)
     }
-    const cached = localStorage.getItem(ACTIVE_ANALYSIS_KEY)
-    if (!cached) {
-      fetchLatestProgressState()
-        .then((latest) => {
-          if (!latest?.analysis_snapshot) {
-            setAnalysis(null)
-            return
-          }
-          setAnalysis(latest.analysis_snapshot)
-          localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(latest.analysis_snapshot))
-        })
-        .catch(() => {
-          setAnalysis(null)
-        })
-      return
-    }
-    try {
-      const parsed = JSON.parse(cached) as AnalyzeResponse
-      setAnalysis(parsed)
-    } catch {
-      setAnalysis(null)
-    }
-  }, [location.state])
 
-  const roomRows = useMemo(() => (analysis ? buildRoomRows(analysis) : []), [analysis])
+    const cached = localStorage.getItem(ACTIVE_ANALYSIS_KEY)
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached) as AnalyzeResponse
+        const timerId = window.setTimeout(() => {
+          setAnalysis(parsed)
+        }, 0)
+        return () => window.clearTimeout(timerId)
+      } catch {
+        localStorage.removeItem(ACTIVE_ANALYSIS_KEY)
+      }
+    }
+
+    fetchLatestProgressState()
+      .then((latest) => {
+        if (!latest?.analysis_snapshot) {
+          setAnalysis(null)
+          return
+        }
+        setAnalysis(latest.analysis_snapshot)
+        localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(latest.analysis_snapshot))
+      })
+      .catch(() => {
+        setAnalysis(null)
+      })
+  }, [location.state])
 
   useEffect(() => {
     const analysisId = analysis?.analysis_id
     if (!analysisId) {
-      setRoomWorkSelection({})
-      setWorkCompletion({})
-      setReadyToPersist(false)
       return
     }
 
     let active = true
-    setLoading(true)
-    setError(null)
-    setSaveMessage(null)
-    setReadyToPersist(false)
+    Promise.resolve().then(() => {
+      if (!active) {
+        return
+      }
+      setLoading(true)
+      setError(null)
+      setSaveMessage(null)
+      setReadyToPersist(false)
+    })
 
     fetchProgressState(analysisId)
       .then((persisted) => {
         if (!active) {
           return
         }
-        const effectiveAnalysis = persisted.analysis_snapshot ?? analysis
-        const effectiveRoomRows = effectiveAnalysis ? buildRoomRows(effectiveAnalysis) : []
-        const selected: Record<string, ProgressWorkType[]> = {}
-        const completed: Record<string, boolean> = {}
         if (persisted.analysis_snapshot && analysis?.analysis_id !== persisted.analysis_snapshot.analysis_id) {
           setAnalysis(persisted.analysis_snapshot)
           localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(persisted.analysis_snapshot))
         }
-        effectiveRoomRows.forEach((room) => {
-          selected[room.roomId] = [...DEFAULT_SELECTED_WORKS]
-        })
+
+        const completed: Record<string, boolean> = {}
         persisted.items.forEach((item) => {
-          selected[item.room_id] = [...(selected[item.room_id] ?? []), item.work_type]
-          completed[`${item.room_id}::${item.work_type}`] = Boolean(item.done)
+          completed[item.room_id] = Boolean(item.done)
         })
-        Object.keys(selected).forEach((roomId) => {
-          selected[roomId] = Array.from(new Set(selected[roomId]))
-        })
-        setRoomWorkSelection(selected)
-        setWorkCompletion(completed)
+
+        setTaskCompletion(completed)
         setReadyToPersist(true)
       })
       .catch((loadError) => {
@@ -156,12 +194,7 @@ export function ProgressTrackingPage() {
         }
         const message = loadError instanceof Error ? loadError.message : '加载进度失败'
         setError(message)
-        const selected: Record<string, ProgressWorkType[]> = {}
-        buildRoomRows(analysis).forEach((room) => {
-          selected[room.roomId] = [...DEFAULT_SELECTED_WORKS]
-        })
-        setRoomWorkSelection(selected)
-        setWorkCompletion({})
+        setTaskCompletion({})
         setReadyToPersist(true)
       })
       .finally(() => {
@@ -179,15 +212,10 @@ export function ProgressTrackingPage() {
     if (!analysis || !readyToPersist) {
       return
     }
+
     const timeout = window.setTimeout(async () => {
       try {
-        const payload = buildProgressPayload(
-          analysis.analysis_id,
-          analysis,
-          roomRows,
-          roomWorkSelection,
-          workCompletion,
-        )
+        const payload = buildProgressPayload(analysis.analysis_id, analysis, taskCompletion)
         await saveProgressState(payload)
         setSaveMessage('已自动保存')
       } catch (saveError) {
@@ -195,49 +223,22 @@ export function ProgressTrackingPage() {
         setSaveMessage(`保存失败：${message}`)
       }
     }, 400)
-    return () => window.clearTimeout(timeout)
-  }, [analysis, roomRows, roomWorkSelection, workCompletion, readyToPersist])
 
-  const progressRows = useMemo(() => {
-    return roomRows.flatMap((room) =>
-      (roomWorkSelection[room.roomId] ?? []).map((workType) => {
-        const option = WORK_OPTIONS.find((item) => item.id === workType)
-        const key = `${room.roomId}::${workType}`
-        return {
-          key,
-          roomId: room.roomId,
-          roomName: room.roomName,
-          areaSqft: room.areaSqft,
-          workType,
-          workLabel: option?.label ?? workType,
-          done: Boolean(workCompletion[key]),
-        }
-      }),
-    )
-  }, [roomRows, roomWorkSelection, workCompletion])
+    return () => window.clearTimeout(timeout)
+  }, [analysis, taskCompletion, readyToPersist])
+
+  const stageRows = useMemo(() => buildStageSummary(GANTT_TASKS), [])
 
   const progressSummary = useMemo(() => {
-    const total = progressRows.length
-    const done = progressRows.filter((item) => item.done).length
-    return { total, done }
-  }, [progressRows])
+    const total = GANTT_TASKS.length
+    const done = GANTT_TASKS.filter((task) => taskCompletion[task.id]).length
+    return { total, done, percent: total ? Math.round((done / total) * 100) : 0 }
+  }, [taskCompletion])
 
-  const toggleRoomWork = (roomId: string, workType: ProgressWorkType) => {
-    setRoomWorkSelection((previous) => {
-      const current = previous[roomId] ?? []
-      const exists = current.includes(workType)
-      return {
-        ...previous,
-        [roomId]: exists ? current.filter((item) => item !== workType) : [...current, workType],
-      }
-    })
-  }
-
-  const toggleWorkDone = (roomId: string, workType: ProgressWorkType) => {
-    const key = `${roomId}::${workType}`
-    setWorkCompletion((previous) => ({
+  const toggleTaskDone = (taskId: string) => {
+    setTaskCompletion((previous) => ({
       ...previous,
-      [key]: !previous[key],
+      [taskId]: !previous[taskId],
     }))
   }
 
@@ -281,73 +282,54 @@ export function ProgressTrackingPage() {
           {overlay ? <img src={overlay} alt="分割覆蓋" className="progress-track-overlay" /> : null}
         </div>
 
-        <div className="progress-work-selector">
-          <h3>房間施工項目（可多選）</h3>
-          <div className="progress-work-grid">
-            {roomRows.map((room) => (
-              <section key={room.roomId} className="progress-work-room-card">
-                <h4>
-                  {room.roomName} <span>{room.areaSqft.toFixed(2)} sq ft</span>
-                </h4>
-                <div className="progress-work-options">
-                  {WORK_OPTIONS.map((work) => {
-                    const checked = (roomWorkSelection[room.roomId] ?? []).includes(work.id)
-                    return (
-                      <label key={`${room.roomId}-${work.id}`} className="progress-work-option">
-                        <input type="checkbox" checked={checked} onChange={() => toggleRoomWork(room.roomId, work.id)} />
-                        <span>
-                          <strong>{work.label}</strong>
-                          <em>{work.detail}</em>
-                        </span>
-                      </label>
-                    )
-                  })}
-                </div>
-              </section>
-            ))}
-          </div>
-        </div>
-
-        <div className="progress-table-wrap">
-          <div className="progress-table-header">
-            <h3>進度跟蹤表</h3>
+        <div className="progress-gantt-wrap">
+          <div className="progress-gantt-header">
+            <h3>裝修工程基本工序總覽</h3>
             <span>
-              已完成 {progressSummary.done} / {progressSummary.total}
+              已完成 {progressSummary.done} / {progressSummary.total} ({progressSummary.percent}%)
             </span>
           </div>
-          <div className="mobile-scroll-region">
-            <table className="progress-table">
-              <thead>
-                <tr>
-                  <th>房間</th>
-                  <th>工作項目</th>
-                  <th>完成</th>
-                  <th>狀態</th>
-                </tr>
-              </thead>
-              <tbody>
-                {progressRows.length ? (
-                  progressRows.map((item) => (
-                    <tr key={item.key}>
-                      <td>{item.roomName}</td>
-                      <td>{item.workLabel}</td>
-                      <td>
+
+          <div className="progress-gantt-week-axis" aria-hidden="true">
+            {Array.from({ length: GANTT_TOTAL_WEEKS }, (_, index) => (
+              <span key={index + 1}>W{index + 1}</span>
+            ))}
+          </div>
+
+          <div className="progress-gantt-grid">
+            {stageRows.map((stage) => {
+              const stageDone = stage.tasks.filter((task) => taskCompletion[task.id]).length
+              const stagePercent = Math.round((stageDone / stage.tasks.length) * 100)
+
+              return (
+                <section key={stage.workType} className="progress-gantt-stage-card">
+                  <div className="progress-gantt-stage-head">
+                    <h4>{stage.stageLabel}</h4>
+                    <span>{stagePercent}%</span>
+                  </div>
+
+                  <div className="progress-gantt-lane">
+                    <div className="progress-gantt-bar" style={calcBarStyle(stage.startWeek, stage.endWeek)} />
+                  </div>
+
+                  <div className="progress-gantt-subtasks">
+                    {stage.tasks.map((task) => (
+                      <label key={task.id} className="progress-gantt-subtask">
                         <input
                           type="checkbox"
-                          checked={item.done}
-                          onChange={() => toggleWorkDone(item.roomId, item.workType)}
+                          checked={Boolean(taskCompletion[task.id])}
+                          onChange={() => toggleTaskDone(task.id)}
                         />
-                      </td>
-                      <td>{item.done ? '已完成' : '進行中'}</td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={4}>請先為房間勾選施工項目。</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                        <span>{task.subTaskLabel}</span>
+                        <small>
+                          W{task.startWeek}-W{task.endWeek}
+                        </small>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              )
+            })}
           </div>
         </div>
       </article>

@@ -50,6 +50,11 @@
   gap: 1.7rem;
 }
 
+.contract-legal-disclaimer {
+  font: 500 0.84rem/1.6 Manrope, var(--font-body);
+  color: color-mix(in oklab, var(--t-700) 94%, #000 6%);
+}
+
 .contract-head {
   position: sticky;
   top: 0.35rem;
@@ -221,7 +226,7 @@
 
 .cm-field span,
 .card-grid label span,
-label span {
+.contract-page label span {
   font: 700 0.62rem/1.2 Manrope, var(--font-body);
   text-transform: uppercase;
   letter-spacing: 0.11em;
@@ -234,9 +239,9 @@ label span {
 .card-grid input,
 .card-grid textarea,
 .card-grid select,
-label input,
-label textarea,
-label select {
+.contract-page label input,
+.contract-page label textarea,
+.contract-page label select {
   width: 100%;
   border-radius: 10px;
   border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
@@ -248,7 +253,7 @@ label select {
 }
 
 .cm-field textarea,
-label textarea {
+.contract-page label textarea {
   min-height: 90px;
   resize: vertical;
 }
@@ -259,16 +264,16 @@ label textarea {
 .card-grid input:focus-visible,
 .card-grid textarea:focus-visible,
 .card-grid select:focus-visible,
-label input:focus-visible,
-label textarea:focus-visible,
-label select:focus-visible,
-button:focus-visible {
+.contract-page label input:focus-visible,
+.contract-page label textarea:focus-visible,
+.contract-page label select:focus-visible,
+.contract-page button:focus-visible {
   outline: none;
   border-color: color-mix(in oklab, #2d7f74 65%, #7ca8a1 35%);
   box-shadow: 0 0 0 3px rgba(44, 127, 116, 0.16);
 }
 
-button {
+.contract-page button {
   border: 1px solid color-mix(in oklab, var(--b-strong) 90%, #000 10%);
   border-radius: 10px;
   background: linear-gradient(160deg, #f8f7f4, #ecebe7);
@@ -280,7 +285,7 @@ button {
   transition: transform 170ms ease, filter 170ms ease, background 170ms ease;
 }
 
-button:disabled {
+.contract-page button:disabled {
   cursor: not-allowed;
   opacity: 0.52;
 }
@@ -318,7 +323,7 @@ button:disabled {
 
 @media (hover: hover) and (pointer: fine) {
   .cm-card,
-  button {
+  .contract-page button {
     will-change: transform;
   }
 
@@ -326,7 +331,7 @@ button:disabled {
     transform: translateY(-2px);
   }
 
-  button:hover:not(:disabled) {
+  .contract-page button:hover:not(:disabled) {
     transform: translateY(-1px) scale(1.01);
     filter: saturate(1.08);
   }

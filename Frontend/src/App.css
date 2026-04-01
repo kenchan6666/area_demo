@@ -1,16 +1,19 @@
 /* ============================================================
-   Dashboard Design System — Regulatory Column Grid
-   Fraunces (display) + Be Vietnam Pro (body)
-   Warm off-white canvas · structural column borders · no shadows
-   Risk colour used only as semantic indicator (never decorative)
-   ============================================================ */
+  Dashboard Design System — Warm Monochrome Workspace
+  Sora (display) + Manrope (body)
+  Paper-like white surfaces · soft structural borders · subtle motion
+  Risk colour used only as semantic indicator (never decorative)
+  ============================================================ */
 
 /* ── 1. SHELL ─────────────────────────────────────────────── */
 
 .portal-shell {
   min-height: 100svh;
   color: var(--t-900);
-  background: var(--s-base);
+  background:
+    radial-gradient(115% 95% at 8% -8%, rgba(0, 0, 0, 0.035) 0%, transparent 58%),
+    radial-gradient(90% 110% at 92% 2%, rgba(0, 0, 0, 0.025) 0%, transparent 54%),
+    var(--s-base);
 }
 
 .portal-atmosphere { display: none; }
@@ -269,15 +272,46 @@
 
 /* ── 5. MAIN CONTENT ─────────────────────────────────────── */
 
+/*
 .main-content {
   padding: 24px 28px;
   display: grid;
-  gap: 16px;
+  gap: 22px;
   align-content: start;
-  background: var(--s-base);
+  background: var(--s-base); 
   border-radius: 0;
   box-shadow: none;
   border: none;
+}
+*/
+
+.main-content {
+  margin: 1rem 1.4rem;
+  padding: 24px 28px;
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  position: relative;
+  overflow: clip;
+  margin-block: 1rem 1.4rem;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 22px;
+  padding: 1.35rem;
+  background:
+    radial-gradient(120% 90% at 8% -6%, rgba(0, 0, 0, 0.045) 0%, transparent 58%),
+    radial-gradient(90% 110% at 94% 2%, rgba(0, 0, 0, 0.03) 0%, transparent 56%),
+    linear-gradient(155deg, #f8f7f4, #efeeea); 
+}
+
+.main-content::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 0);
+  background-size: 5px 5px;
+  mix-blend-mode: multiply;
 }
 
 
@@ -507,11 +541,13 @@
 .chatbot-mobile-shell,
 .evidence-card,
 .evidence-metadata-panel {
-  border: 1px solid var(--b-default);
-  border-radius: 5px;
-  padding: 16px;
-  background: var(--s-raised);
+  margin-block: 0.4rem 0.55rem;
+  border: 1px solid color-mix(in oklab, var(--b-default) 94%, #000 6%);
+  border-radius: 14px;
+  padding: 22px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
   box-shadow: none;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
 }
 
 .portal-card h2,
@@ -521,10 +557,10 @@
 .evidence-page h3,
 .forbidden-card h2 {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 1.06rem;
   font-weight: 600;
   color: var(--t-900);
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   line-height: 1.2;
 }
 
@@ -533,22 +569,77 @@
 .evidence-page li,
 .forbidden-card p {
   color: var(--t-700);
-  font-size: 0.855rem;
-  line-height: 1.6;
+  font-size: 0.89rem;
+  line-height: 1.62;
 }
 
 .card-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 16px;
 }
 
 .status-row {
-  margin-top: 14px;
+  margin-top: 18px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
+}
+
+.portal-card label,
+.timeline-card label,
+.evidence-card label {
+  display: grid;
+  gap: 0.52rem;
+}
+
+.portal-card label span,
+.timeline-card label span,
+.evidence-card label span {
+  font: 700 0.62rem/1.2 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: var(--t-500);
+}
+
+.portal-card input,
+.portal-card select,
+.portal-card textarea,
+.timeline-card input,
+.timeline-card select,
+.timeline-card textarea,
+.evidence-card input,
+.evidence-card select,
+.evidence-card textarea {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  background: #ffffff;
+  color: var(--t-900);
+  padding: 0.64rem 0.8rem;
+}
+
+.portal-card textarea,
+.timeline-card textarea,
+.evidence-card textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.portal-card input:focus-visible,
+.portal-card textarea:focus-visible,
+.portal-card select:focus-visible,
+.timeline-card input:focus-visible,
+.timeline-card textarea:focus-visible,
+.timeline-card select:focus-visible,
+.evidence-card input:focus-visible,
+.evidence-card textarea:focus-visible,
+.evidence-card select:focus-visible {
+  outline: none;
+  border-color: color-mix(in oklab, #2d7f74 65%, #7ca8a1 35%);
+  box-shadow: 0 0 0 3px rgba(44, 127, 116, 0.14);
 }
 
 .status-pill {
@@ -617,13 +708,14 @@
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--b-strong);
-  border-radius: 5px;
-  background: var(--s-raised);
+  border-radius: 10px;
+  background: linear-gradient(160deg, #f8f7f4, #ecebe7);
   color: var(--t-900);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.015em;
   cursor: pointer;
-  transition: background 80ms ease, border-color 80ms ease;
+  transition: transform 170ms ease, filter 170ms ease, background 170ms ease;
 }
 
 .export-cta:hover,
@@ -632,8 +724,10 @@
 .voice-affordance-button:hover,
 .chatbot-faq-actions button:hover,
 .badge-trigger:hover {
-  background: var(--s-subtle);
-  border-color: var(--t-700);
+  background: linear-gradient(160deg, #faf9f6, #efede8);
+  border-color: color-mix(in oklab, var(--b-strong) 92%, #000 8%);
+  transform: translateY(-1px) scale(1.005);
+  filter: saturate(1.06);
 }
 
 .export-cta:disabled,
@@ -939,6 +1033,15 @@
   background: var(--s-subtle);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .portal-card:hover,
+  .timeline-card:hover,
+  .evidence-card:hover,
+  .evidence-metadata-panel:hover {
+    transform: translateY(-2px);
+  }
+}
+
 
 /* ── 16. MOBILE MODAL ────────────────────────────────────── */
 
@@ -1062,6 +1165,24 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .portal-card,
+  .timeline-card,
+  .chatbot-mobile-shell,
+  .evidence-card,
+  .evidence-metadata-panel,
+  .export-cta,
+  .budget-cta,
+  .mobile-chatbot-trigger,
+  .voice-affordance-button,
+  .chatbot-faq-actions button,
+  .badge-trigger {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 
 /* ── 20. RESPONSIVE: MEDIUM (≤1180px) ───────────────────── */
 
@@ -1119,6 +1240,16 @@
 
   .main-content {
     padding: 14px;
+    gap: 14px;
+  }
+
+  .portal-card,
+  .timeline-card,
+  .chatbot-mobile-shell,
+  .evidence-card,
+  .evidence-metadata-panel {
+    padding: 15px;
+    margin-block: 0.3rem 0.45rem;
   }
 
   .card-grid,

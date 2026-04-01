@@ -1,6 +1,6 @@
 .budget-quote-page {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 
 .budget-quote-header {
@@ -17,27 +17,29 @@
 }
 
 .budget-level-switch button {
-  border: 1px solid var(--b-default);
-  border-radius: 4px;
-  background: var(--s-raised);
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 10px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
   color: var(--t-700);
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 12px;
+  font-weight: 600;
 }
 
 .budget-level-switch button.active {
-  border-color: var(--brand-600);
-  background: var(--brand-600);
-  color: #fff;
+  border-color: color-mix(in oklab, var(--b-strong) 90%, #000 10%);
+  background: linear-gradient(160deg, #f8f7f4, #ecebe7);
+  color: var(--t-900);
 }
 
 .budget-quote-total {
   margin-top: 10px;
-  border: 1px solid var(--b-default);
-  border-radius: 6px;
-  padding: 10px 12px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 12px;
+  padding: 14px;
   display: grid;
-  gap: 8px;
+  gap: 10px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
 }
 
 .budget-quote-total-row {
@@ -58,13 +60,13 @@
 .budget-quote-table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .budget-quote-table th,
 .budget-quote-table td {
-  border-bottom: 1px solid var(--b-default);
-  padding: 10px 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding: 11px 10px;
   text-align: left;
   font-size: 0.86rem;
 }
@@ -75,11 +77,11 @@
 }
 
 .budget-work-selector {
-  margin-top: 14px;
-  border-top: 1px solid var(--b-default);
-  padding-top: 12px;
+  margin-top: 16px;
+  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding-top: 14px;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .budget-work-selector p {
@@ -94,12 +96,12 @@
 }
 
 .budget-work-room-card {
-  border: 1px solid var(--b-default);
-  border-radius: 6px;
-  padding: 10px;
-  background: var(--s-subtle);
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 12px;
+  padding: 14px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .budget-work-room-card h4 {
@@ -137,9 +139,9 @@
 }
 
 .budget-progress-table-wrap {
-  margin-top: 14px;
-  border-top: 1px solid var(--b-default);
-  padding-top: 12px;
+  margin-top: 16px;
+  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding-top: 14px;
 }
 
 .budget-progress-header {
@@ -162,8 +164,8 @@
 
 .budget-progress-table th,
 .budget-progress-table td {
-  border-bottom: 1px solid var(--b-default);
-  padding: 10px 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding: 11px 10px;
   text-align: left;
   font-size: 0.84rem;
 }
