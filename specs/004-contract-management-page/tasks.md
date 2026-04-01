@@ -1,161 +1,158 @@
 # Tasks: Contract Management Page
 
 **Input**: Design documents from `/specs/004-contract-management-page/`
-**Prerequisites**: plan.md (required), spec.md (required), research.md, data-model.md, contracts/frontend-mock-contracts.md, quickstart.md
+**Prerequisites**: plan.md (required), spec.md (required), research.md, data-model.md, contracts/, quickstart.md
+
+**Tests**: Included because the specification and implementation plan require contract, unit, and integration validation.
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-**Purpose**: Create frontend feature scaffolding for contract-management with mock-data workflow.
+**Purpose**: Prepare feature module scaffolding and route entry points.
 
-- [x] T001 Create feature module folders in Frontend/src/features/contract-management/{components,mock,services,state}
-- [x] T002 [P] Create Frontend/src/features/contract-management/ContractManagementPage.tsx with page shell placeholder
-- [x] T003 [P] Create Frontend/src/features/contract-management/mock/contractWorkspace.fixture.ts with base case fixture schema
-- [x] T004 [P] Create Frontend/src/features/contract-management/mock/disputeEvidence.fixture.ts with evidence fixture schema
-- [x] T005 [P] Add contract-management locale key stubs in Frontend/src/i18n/messages/zh-HK.json
-- [x] T006 [P] Add contract-management route constants in Frontend/src/features/contract-management/constants.ts
+- [ ] T001 Create contract-management feature folder structure in Frontend/src/features/contract-management/
+- [ ] T002 [P] Create page shell component in Frontend/src/features/contract-management/ContractManagementPage.tsx
+- [ ] T003 [P] Create baseline contract workspace fixtures in Frontend/src/features/contract-management/mock/contractWorkspace.fixture.ts
+- [ ] T004 [P] Create baseline dispute evidence fixtures in Frontend/src/features/contract-management/mock/disputeEvidence.fixture.ts
+- [ ] T005 [P] Add route constant definitions for contract management in Frontend/src/features/contract-management/constants.ts
+- [ ] T006 Wire contracts route to page shell in Frontend/src/routes/index.tsx
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Implement shared contracts, state, and policy infrastructure required by all user stories.
+**Purpose**: Build shared domain contracts, adapter boundaries, policy utilities, and state used by all stories.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [x] T007 Define contract-management domain interfaces in Frontend/src/features/contract-management/types.ts
-- [x] T008 Implement mock service adapter interface in Frontend/src/features/contract-management/services/contractServiceAdapter.ts
-- [x] T009 [P] Implement contract workspace mock service in Frontend/src/features/contract-management/services/contractMockService.ts
-- [x] T010 [P] Implement risk scan mock service in Frontend/src/features/contract-management/services/riskMockService.ts
-- [x] T011 [P] Implement evidence mock service in Frontend/src/features/contract-management/services/evidenceMockService.ts
-- [x] T012 Implement contract management state store in Frontend/src/features/contract-management/state/contractManagementStore.ts
-- [x] T013 [P] Implement evidence permission evaluator (case-role view, uploader/owner edit-delete) in Frontend/src/features/contract-management/services/permissionPolicy.ts
-- [x] T014 [P] Implement audit event helper with 7-year retention metadata in Frontend/src/features/contract-management/services/auditTrail.ts
-- [x] T015 Wire /contracts route to ContractManagementPage in Frontend/src/routes/index.tsx
-- [x] T016 Create shared legal disclaimer component in Frontend/src/features/contract-management/components/LegalDisclaimer.tsx
+- [ ] T007 Define frontend domain types aligned to data model entities in Frontend/src/features/contract-management/types.ts
+- [ ] T008 Define stable service adapter interfaces from contracts document in Frontend/src/features/contract-management/services/contractServiceAdapter.ts
+- [ ] T009 [P] Implement contract workspace mock service (load/save/sign) in Frontend/src/features/contract-management/services/contractMockService.ts
+- [ ] T010 [P] Implement risk scan mock service in Frontend/src/features/contract-management/services/riskMockService.ts
+- [ ] T011 [P] Implement evidence mock service in Frontend/src/features/contract-management/services/evidenceMockService.ts
+- [ ] T012 Implement shared store/actions for workspace, risks, reminders, and evidence in Frontend/src/features/contract-management/state/contractManagementStore.ts
+- [ ] T013 [P] Implement permission policy helper for view/edit/delete evidence rules in Frontend/src/features/contract-management/services/permissionPolicy.ts
+- [ ] T014 [P] Implement audit event utility with 7-year retention metadata in Frontend/src/features/contract-management/services/auditTrail.ts
+- [ ] T015 Create always-visible legal disclaimer component in Frontend/src/features/contract-management/components/LegalDisclaimer.tsx
 
-**Checkpoint**: Foundation ready - user story implementation can begin.
+**Checkpoint**: Foundation complete; user stories can be implemented.
 
 ---
 
 ## Phase 3: User Story 1 - Create and Sign a Compliant Contract (Priority: P1) 🎯 MVP
 
-**Goal**: Let owners create contract drafts, complete mandatory clauses, and activate contracts only after owner+contractor signatures.
+**Goal**: Enable contract drafting, mandatory-clause validation, payment-risk acknowledgment, and dual-signature activation.
 
-**Independent Test**: Open /contracts with mock data, complete mandatory fields, verify sign-blocking on missing clauses, and verify contract activates only after both signatures.
+**Independent Test**: Open `/contracts`, complete mandatory fields, verify missing clauses block signing, verify >60% payment requires acknowledgment reason, and verify contract only becomes active after owner+contractor signatures.
 
 ### Tests for User Story 1
 
-- [x] T047 [P] [US1] Create unit tests for required clause validator and signature activation guards in Frontend/tests/unit/contract-management/requiredClauseValidator.test.ts
-- [x] T048 [P] [US1] Create integration test for draft-save and sign-blocking flow in Frontend/tests/integration/contract-management/contract-signing-flow.test.ts
-- [x] T049 [P] [US1] Create contract tests for save/sign/ack interfaces in Frontend/tests/integration/contract-management/contracts/signing.contract.test.ts
+- [ ] T016 [P] [US1] Create unit tests for required clause validation and signature-state guards in Frontend/tests/unit/contract-management/requiredClauseValidator.test.ts
+- [ ] T017 [P] [US1] Create integration test for draft save and signing gate flow in Frontend/tests/integration/contract-management/contract-signing-flow.test.ts
+- [ ] T018 [P] [US1] Create contract tests for saveContractDraft/acknowledgePaymentRisk/signContract schemas in Frontend/tests/integration/contract-management/contracts/signing.contract.test.ts
 
 ### Implementation for User Story 1
 
-- [x] T017 [P] [US1] Implement ContractDraftForm clause sections (scope, timeline, payment, warranty, insurance, dispute path) in Frontend/src/features/contract-management/components/ContractDraftForm.tsx
-- [x] T050 [P] [US1] Implement material specification fields (brand/model/grade/spec) and validation in Frontend/src/features/contract-management/components/MaterialSpecSection.tsx
-- [x] T018 [P] [US1] Implement SignatureStatusCard with owner/contractor signature states in Frontend/src/features/contract-management/components/SignatureStatusCard.tsx
-- [x] T019 [US1] Implement required-clause completeness validator in Frontend/src/features/contract-management/services/requiredClauseValidator.ts
-- [x] T020 [US1] Implement payment-threshold risk acknowledgment workflow (>60%) in Frontend/src/features/contract-management/components/PaymentRiskAckModal.tsx
-- [x] T021 [US1] Integrate draft save flow with validation error handling in Frontend/src/features/contract-management/ContractManagementPage.tsx
-- [x] T022 [US1] Integrate sign action gating (required clauses + payment acknowledgment) in Frontend/src/features/contract-management/ContractManagementPage.tsx
-- [x] T023 [US1] Enforce dual-signature activation transition in Frontend/src/features/contract-management/services/contractMockService.ts
-- [x] T024 [US1] Add audit log writes for create/update/ack/sign actions in Frontend/src/features/contract-management/state/contractManagementStore.ts
+- [ ] T019 [P] [US1] Implement contract draft form sections (scope, timeline, payment, warranty, insurance, dispute path) in Frontend/src/features/contract-management/components/ContractDraftForm.tsx
+- [ ] T020 [P] [US1] Implement material specification section (brand/model/grade/spec) in Frontend/src/features/contract-management/components/MaterialSpecSection.tsx
+- [ ] T021 [P] [US1] Implement signature status card for owner/contractor progress in Frontend/src/features/contract-management/components/SignatureStatusCard.tsx
+- [ ] T022 [US1] Implement required-clause validator logic in Frontend/src/features/contract-management/services/requiredClauseValidator.ts
+- [ ] T023 [US1] Implement payment risk acknowledgment modal and reason capture in Frontend/src/features/contract-management/components/PaymentRiskAckModal.tsx
+- [ ] T024 [US1] Integrate draft save + validation error handling in Frontend/src/features/contract-management/ContractManagementPage.tsx
+- [ ] T025 [US1] Integrate sign gating (required clauses + payment ack) in Frontend/src/features/contract-management/ContractManagementPage.tsx
+- [ ] T026 [US1] Enforce dual-signature activation transition in Frontend/src/features/contract-management/services/contractMockService.ts
+- [ ] T027 [US1] Emit audit events for draft/sign/ack actions in Frontend/src/features/contract-management/state/contractManagementStore.ts
 
-**Checkpoint**: US1 is fully functional and independently testable (MVP).
+**Checkpoint**: US1 is independently functional and testable.
 
 ---
 
 ## Phase 4: User Story 2 - Detect Contract and Quote Risks Before Commitment (Priority: P2)
 
-**Goal**: Provide clause and quotation risk analysis with green/yellow/red classification and remediation guidance.
+**Goal**: Provide deterministic clause and quote risk findings with plain-language fixes.
 
-**Independent Test**: Load a draft with missing/ambiguous clauses and abnormal quote items, run risk scan, and verify deterministic color states with suggested fixes.
-
-### Implementation for User Story 2
+**Independent Test**: Submit a draft with missing/ambiguous clauses and abnormal quote items, run scan, and verify green/yellow/red outputs with actionable suggestions.
 
 ### Tests for User Story 2
 
-- [x] T051 [P] [US2] Create unit tests for risk level mapping (green/yellow/red) in Frontend/tests/unit/contract-management/riskMapping.test.ts
-- [x] T052 [P] [US2] Create integration test for clause+quote risk scan rendering in Frontend/tests/integration/contract-management/risk-scan-flow.test.ts
-- [x] T053 [P] [US2] Create contract tests for scanContractRisks response schema in Frontend/tests/integration/contract-management/contracts/risk-scan.contract.test.ts
+- [ ] T028 [P] [US2] Create unit tests for deterministic risk mapping in Frontend/tests/unit/contract-management/riskMapping.test.ts
+- [ ] T029 [P] [US2] Create integration test for clause and quote risk scan rendering in Frontend/tests/integration/contract-management/risk-scan-flow.test.ts
+- [ ] T030 [P] [US2] Create contract tests for scanContractRisks response schema in Frontend/tests/integration/contract-management/contracts/risk-scan.contract.test.ts
 
 ### Implementation for User Story 2
 
-- [x] T025 [P] [US2] Implement RiskFindingsPanel UI for clause and quote findings in Frontend/src/features/contract-management/components/RiskFindingsPanel.tsx
-- [x] T026 [P] [US2] Implement risk summary badges (green/yellow/red counters) in Frontend/src/features/contract-management/components/RiskSummaryBar.tsx
-- [x] T027 [US2] Implement contract risk scan trigger and loading/error states in Frontend/src/features/contract-management/ContractManagementPage.tsx
-- [x] T028 [US2] Implement deterministic risk-level mapping utilities in Frontend/src/features/contract-management/services/riskMapping.ts
-- [x] T029 [US2] Implement clause issue rendering with plain-language explanations in Frontend/src/features/contract-management/components/ClauseIssueList.tsx
-- [x] T030 [US2] Implement quote variance and missing-work rendering in Frontend/src/features/contract-management/components/QuoteVarianceList.tsx
-- [x] T054 [US2] Implement variation/change-order tracking (後加/後減) model + UI workflow in Frontend/src/features/contract-management/components/VariationOrderPanel.tsx
-- [x] T055 [US2] Persist variation/change-order records with audit linkage in Frontend/src/features/contract-management/services/contractMockService.ts
+- [ ] T031 [P] [US2] Implement risk findings panel for clause and quote findings in Frontend/src/features/contract-management/components/RiskFindingsPanel.tsx
+- [ ] T032 [P] [US2] Implement risk summary bar counters (green/yellow/red) in Frontend/src/features/contract-management/components/RiskSummaryBar.tsx
+- [ ] T033 [US2] Implement scan trigger with loading/error states in Frontend/src/features/contract-management/ContractManagementPage.tsx
+- [ ] T034 [US2] Implement risk mapping utility for consistent severity derivation in Frontend/src/features/contract-management/services/riskMapping.ts
+- [ ] T035 [US2] Implement clause issue list with plain-language explanation/suggestion in Frontend/src/features/contract-management/components/ClauseIssueList.tsx
+- [ ] T036 [US2] Implement quote variance and missing-work list in Frontend/src/features/contract-management/components/QuoteVarianceList.tsx
+- [ ] T037 [US2] Implement variation/change-order (後加/後減) tracking panel in Frontend/src/features/contract-management/components/VariationOrderPanel.tsx
+- [ ] T038 [US2] Persist variation records with audit linkage in Frontend/src/features/contract-management/services/contractMockService.ts
 
-**Checkpoint**: US2 delivers independent pre-sign risk detection and explanation.
+**Checkpoint**: US2 risk detection is independently functional and testable.
 
 ---
 
 ## Phase 5: User Story 3 - Manage In-Progress Legal and Quality Risks (Priority: P3)
 
-**Goal**: Show in-progress legal reminders and support dispute evidence capture and bundle generation.
+**Goal**: Provide progress/legal reminders, structure alerts, and dispute evidence workflow with permissions.
 
-**Independent Test**: Simulate delayed progress and dispute state, verify reminder threshold behavior, evidence permission controls, and evidence bundle summary generation.
+**Independent Test**: Simulate delay/payment/quality/structure triggers, verify reminder threshold behavior, verify evidence permissions, and generate evidence package summary.
 
 ### Tests for User Story 3
 
-- [x] T056 [P] [US3] Create unit tests for delay threshold application and evidence permission policy in Frontend/tests/unit/contract-management/reminder-permission.test.ts
-- [x] T057 [P] [US3] Create integration test for reminder + evidence workflow in Frontend/tests/integration/contract-management/reminder-evidence-flow.test.ts
-- [x] T058 [P] [US3] Create contract tests for reminder/evidence/bundle interfaces in Frontend/tests/integration/contract-management/contracts/evidence-reminder.contract.test.ts
+- [ ] T039 [P] [US3] Create unit tests for delay-threshold resolution and evidence permission policy in Frontend/tests/unit/contract-management/reminder-permission.test.ts
+- [ ] T040 [P] [US3] Create integration test for reminder and evidence workflow in Frontend/tests/integration/contract-management/reminder-evidence-flow.test.ts
+- [ ] T041 [P] [US3] Create contract tests for getProgressLegalReminders/listEvidence/deleteEvidence/generateEvidenceBundle in Frontend/tests/integration/contract-management/contracts/evidence-reminder.contract.test.ts
 
 ### Implementation for User Story 3
 
-- [x] T031 [P] [US3] Implement ProgressLegalReminderPanel with delay/payment/quality/structure reminder cards in Frontend/src/features/contract-management/components/ProgressLegalReminderPanel.tsx
-- [x] T032 [P] [US3] Implement per-contract delay threshold editor (default 3 days) in Frontend/src/features/contract-management/components/DelayThresholdControl.tsx
-- [x] T033 [P] [US3] Implement StructureSafetyAlertCard in Frontend/src/features/contract-management/components/StructureSafetyAlertCard.tsx
-- [x] T034 [US3] Integrate reminder loading and threshold application in Frontend/src/features/contract-management/ContractManagementPage.tsx
-- [x] T035 [P] [US3] Implement EvidenceManagerPanel upload/list/delete actions in Frontend/src/features/contract-management/components/EvidenceManagerPanel.tsx
-- [x] T036 [US3] Enforce evidence permission checks on UI actions in Frontend/src/features/contract-management/components/EvidenceManagerPanel.tsx
-- [x] T037 [US3] Implement evidence package summary generation and preview in Frontend/src/features/contract-management/components/EvidenceBundlePanel.tsx
+- [ ] T042 [P] [US3] Implement progress legal reminder panel for delay/payment/quality/abandonment/structure alerts in Frontend/src/features/contract-management/components/ProgressLegalReminderPanel.tsx
+- [ ] T043 [P] [US3] Implement per-contract delay threshold editor (default 3 days) in Frontend/src/features/contract-management/components/DelayThresholdControl.tsx
+- [ ] T044 [P] [US3] Implement structure safety alert card with compliance warnings in Frontend/src/features/contract-management/components/StructureSafetyAlertCard.tsx
+- [ ] T045 [US3] Integrate reminder loading and threshold override behavior in Frontend/src/features/contract-management/ContractManagementPage.tsx
+- [ ] T046 [P] [US3] Implement evidence manager upload/list/delete UI in Frontend/src/features/contract-management/components/EvidenceManagerPanel.tsx
+- [ ] T047 [US3] Enforce role-based evidence action permissions in Frontend/src/features/contract-management/components/EvidenceManagerPanel.tsx
+- [ ] T048 [US3] Implement evidence package summary panel in Frontend/src/features/contract-management/components/EvidenceBundlePanel.tsx
+- [ ] T049 [US3] Integrate evidence bundle generation action and store wiring in Frontend/src/features/contract-management/state/contractManagementStore.ts
 
-**Checkpoint**: US3 supports independent in-progress legal monitoring and dispute evidence workflow.
+**Checkpoint**: US3 legal-risk and evidence workflow is independently functional and testable.
 
 ---
 
 ## Phase 6: User Story 4 - Professional Review for Legal/Consulting Roles (Priority: P4)
 
-**Goal**: Provide legal/consulting role with efficient read-focused review of risk summaries, clause gaps, and evidence index.
+**Goal**: Provide role-appropriate, read-focused review of risk summaries, clause gaps, and evidence index.
 
-**Independent Test**: Enter /contracts as legal-consulting role in mock runtime and verify review summary surfaces are visible with correct read-only permissions.
+**Independent Test**: Access contracts page as legal/consulting role and verify read-only review experience with complete risk/evidence context.
 
 ### Tests for User Story 4
 
-- [x] T059 [P] [US4] Create unit tests for reviewer-mode visibility policy in Frontend/tests/unit/contract-management/reviewer-policy.test.ts
-- [x] T060 [P] [US4] Create integration test for legal/consulting read-only review path in Frontend/tests/integration/contract-management/reviewer-readonly-flow.test.ts
+- [ ] T050 [P] [US4] Create unit tests for reviewer visibility and read-only policy in Frontend/tests/unit/contract-management/reviewer-policy.test.ts
+- [ ] T051 [P] [US4] Create integration test for legal/consulting review journey in Frontend/tests/integration/contract-management/reviewer-readonly-flow.test.ts
 
 ### Implementation for User Story 4
 
-- [x] T038 [P] [US4] Implement reviewer summary panel (risk totals, high-risk clauses, evidence index) in Frontend/src/features/contract-management/components/ReviewerSummaryPanel.tsx
-- [x] T039 [P] [US4] Implement role-aware read-only mode banner in Frontend/src/features/contract-management/components/ReviewerModeBanner.tsx
-- [x] T040 [US4] Add role-based rendering branch for reviewer mode in Frontend/src/features/contract-management/ContractManagementPage.tsx
-- [x] T041 [US4] Add reviewer navigation shortcut and permissions check in Frontend/src/routes/index.tsx
+- [ ] T052 [P] [US4] Implement reviewer summary panel for risk totals/high-risk clauses/evidence index in Frontend/src/features/contract-management/components/ReviewerSummaryPanel.tsx
+- [ ] T053 [P] [US4] Implement reviewer mode banner and read-only indicators in Frontend/src/features/contract-management/components/ReviewerModeBanner.tsx
+- [ ] T054 [US4] Add role-based reviewer rendering path in Frontend/src/features/contract-management/ContractManagementPage.tsx
+- [ ] T055 [US4] Add reviewer route access handling in Frontend/src/routes/index.tsx
 
-**Checkpoint**: US4 independently supports professional review workflow.
+**Checkpoint**: US4 review flow is independently functional and testable.
 
 ---
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-**Purpose**: Final hardening across all stories.
+**Purpose**: Harden quality, performance, localization consistency, and release readiness.
 
-- [x] T042 [P] Refine zh-HK wording consistency across contract-management components in Frontend/src/features/contract-management/components/
-- [x] T043 [P] Improve accessibility labels/focus order for forms and evidence controls in Frontend/src/features/contract-management/components/
-- [x] T044 [P] Add performance instrumentation marks for /contracts initial render and risk scan interaction in Frontend/src/features/contract-management/ContractManagementPage.tsx
-- [x] T045 Update feature documentation and usage notes in Frontend/README.md
-- [x] T046 Run quickstart validation checklist in specs/004-contract-management-page/quickstart.md
-- [x] T061 [P] Add performance assertion test for /contracts initial render <=2.5s in Frontend/tests/performance/contract-management/contracts-route-render.perf.test.ts
-- [x] T062 [P] Add performance assertion test for risk scan interaction <=500ms in Frontend/tests/performance/contract-management/risk-scan-response.perf.test.ts
-- [x] T063 [P] Add telemetry event schema for SC measurement (draft_complete, risk_scan_complete, evidence_bundle_generated, reminder_actioned) in Frontend/src/features/contract-management/services/telemetryEvents.ts
-- [x] T064 Add telemetry emission wiring in Frontend/src/features/contract-management/ContractManagementPage.tsx
-- [x] T065 Add telemetry verification integration test in Frontend/tests/integration/contract-management/telemetry-events.test.ts
+- [ ] T056 [P] Refine zh-HK wording consistency in Frontend/src/features/contract-management/components/
+- [ ] T057 [P] Improve accessibility labels and keyboard focus behavior in Frontend/src/features/contract-management/components/
+- [ ] T058 [P] Add performance instrumentation marks in Frontend/src/features/contract-management/ContractManagementPage.tsx
+- [ ] T059 [P] Add performance assertions for route render and risk-scan response in Frontend/tests/performance/contract-management/contract-management.performance.test.ts
+- [ ] T060 [P] Add telemetry event definitions and emitters in Frontend/src/features/contract-management/services/telemetryEvents.ts
+- [ ] T061 Update feature usage and validation notes in Frontend/README.md
+- [ ] T062 Run full quickstart validation checklist from specs/004-contract-management-page/quickstart.md in specs/004-contract-management-page/quickstart.md
 
 ---
 
@@ -163,101 +160,84 @@
 
 ### Phase Dependencies
 
-- **Phase 1 (Setup)**: Starts immediately.
-- **Phase 2 (Foundational)**: Depends on Phase 1 completion and blocks all user stories.
-- **Phase 3-6 (User Stories)**: Depend on Phase 2 completion.
-- **Phase 7 (Polish)**: Depends on completion of all targeted user stories.
+- Setup (Phase 1): no dependencies.
+- Foundational (Phase 2): depends on Phase 1 and blocks all user stories.
+- User Story phases (Phase 3-6): each depends on Phase 2.
+- Polish (Phase 7): depends on all completed user stories.
 
 ### User Story Dependencies
 
-- **US1 (P1)**: Starts after Phase 2; no dependency on other stories.
-- **US2 (P2)**: Starts after Phase 2; independent of US1, but can reuse US1 page scaffolding.
-- **US3 (P3)**: Starts after Phase 2; independent of US1/US2.
-- **US4 (P4)**: Starts after Phase 2; can run independently using shared mock data and permissions.
+- US1 (P1): depends only on Foundational phase.
+- US2 (P2): depends only on Foundational phase.
+- US3 (P3): depends only on Foundational phase.
+- US4 (P4): depends only on Foundational phase.
 
-### Recommended Delivery Order
+### Within Each User Story
 
-1. Complete Phase 1 and Phase 2.
-2. Deliver US1 as MVP and validate independently.
-3. Deliver US2, then US3, then US4.
-4. Execute Phase 7 polish and final validation.
+- Tests before implementation.
+- Core validation/policy logic before page integration.
+- Page integration before final story checkpoint.
 
 ---
 
 ## Parallel Opportunities
 
-- **Setup parallel tasks**: T002, T003, T004, T005, T006.
-- **Foundational parallel tasks**: T009, T010, T011, T013, T014 (after T007/T008).
-- **US1 parallel tasks**: T017 and T018 can run together; T020 can run in parallel with T019.
-- **US2 parallel tasks**: T025 and T026 can run together; T029 and T030 can run together; T054 can run in parallel after T025.
-- **US3 parallel tasks**: T031, T032, T033, T035 can run in parallel.
-- **US4 parallel tasks**: T038 and T039 can run in parallel.
-- **Polish parallel tasks**: T042, T043, T044, T061, T062, T063.
+- Setup parallel tasks: T002-T005.
+- Foundational parallel tasks: T009-T011 and T013-T014.
+- US1 parallel tasks: T016-T018 (tests), T019-T021 (components).
+- US2 parallel tasks: T028-T030 (tests), T031-T032 (summary UI).
+- US3 parallel tasks: T039-T041 (tests), T042-T044 and T046 (UI panels).
+- US4 parallel tasks: T050-T051 (tests), T052-T053 (review UI).
+- Polish parallel tasks: T056-T060.
 
 ---
 
 ## Parallel Example: User Story 1
 
 ```bash
-# Parallel UI component work
-Task T017: ContractDraftForm in Frontend/src/features/contract-management/components/ContractDraftForm.tsx
-Task T018: SignatureStatusCard in Frontend/src/features/contract-management/components/SignatureStatusCard.tsx
+Task T016: Frontend/tests/unit/contract-management/requiredClauseValidator.test.ts
+Task T017: Frontend/tests/integration/contract-management/contract-signing-flow.test.ts
+Task T018: Frontend/tests/integration/contract-management/contracts/signing.contract.test.ts
 
-# Parallel gating logic work
-Task T019: requiredClauseValidator in Frontend/src/features/contract-management/services/requiredClauseValidator.ts
-Task T020: PaymentRiskAckModal in Frontend/src/features/contract-management/components/PaymentRiskAckModal.tsx
-```
-
-## Parallel Example: User Story 2
-
-```bash
-Task T025: RiskFindingsPanel in Frontend/src/features/contract-management/components/RiskFindingsPanel.tsx
-Task T026: RiskSummaryBar in Frontend/src/features/contract-management/components/RiskSummaryBar.tsx
-Task T029: ClauseIssueList in Frontend/src/features/contract-management/components/ClauseIssueList.tsx
-Task T030: QuoteVarianceList in Frontend/src/features/contract-management/components/QuoteVarianceList.tsx
+Task T019: Frontend/src/features/contract-management/components/ContractDraftForm.tsx
+Task T020: Frontend/src/features/contract-management/components/MaterialSpecSection.tsx
+Task T021: Frontend/src/features/contract-management/components/SignatureStatusCard.tsx
 ```
 
 ## Parallel Example: User Story 3
 
 ```bash
-Task T031: ProgressLegalReminderPanel in Frontend/src/features/contract-management/components/ProgressLegalReminderPanel.tsx
-Task T032: DelayThresholdControl in Frontend/src/features/contract-management/components/DelayThresholdControl.tsx
-Task T033: StructureSafetyAlertCard in Frontend/src/features/contract-management/components/StructureSafetyAlertCard.tsx
-Task T035: EvidenceManagerPanel in Frontend/src/features/contract-management/components/EvidenceManagerPanel.tsx
-```
-
-## Parallel Example: User Story 4
-
-```bash
-Task T038: ReviewerSummaryPanel in Frontend/src/features/contract-management/components/ReviewerSummaryPanel.tsx
-Task T039: ReviewerModeBanner in Frontend/src/features/contract-management/components/ReviewerModeBanner.tsx
+Task T042: Frontend/src/features/contract-management/components/ProgressLegalReminderPanel.tsx
+Task T043: Frontend/src/features/contract-management/components/DelayThresholdControl.tsx
+Task T044: Frontend/src/features/contract-management/components/StructureSafetyAlertCard.tsx
+Task T046: Frontend/src/features/contract-management/components/EvidenceManagerPanel.tsx
 ```
 
 ---
 
 ## Implementation Strategy
 
-### MVP First (User Story 1 Only)
+### MVP First (US1)
 
-1. Finish Setup (Phase 1) and Foundational (Phase 2).
-2. Implement US1 (Phase 3) completely.
-3. Validate the independent US1 acceptance flow on `/contracts`.
-4. Demo MVP before moving to additional stories.
+1. Complete Phase 1 and Phase 2.
+2. Complete US1 (Phase 3).
+3. Validate US1 independent test criteria.
+4. Demo or release MVP increment.
 
 ### Incremental Delivery
 
-1. US1: compliant drafting/signing gates.
-2. US2: pre-sign risk detection.
-3. US3: in-progress legal reminders and dispute evidence flow.
-4. US4: professional read-only review mode.
-5. Polish: accessibility/performance/consistency and quickstart validation.
+1. Deliver US1 (compliant draft/sign flow).
+2. Deliver US2 (pre-sign risk detection).
+3. Deliver US3 (in-progress legal reminders + evidence workflow).
+4. Deliver US4 (professional review mode).
+5. Execute polish and full quickstart validation.
 
 ### Team Parallel Strategy
 
-1. Team completes Phases 1-2 together.
-2. Then split by story:
-   - Developer A: US1
-   - Developer B: US2
-   - Developer C: US3
-   - Developer D: US4
-3. Merge at story checkpoints and run shared validation.
+1. Team completes Setup + Foundational together.
+2. After Phase 2:
+   - Engineer A: US1
+   - Engineer B: US2
+   - Engineer C: US3
+   - Engineer D: US4
+3. Merge by story checkpoints and run shared validation gates.
