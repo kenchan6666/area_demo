@@ -393,6 +393,7 @@ def run_unified_pipeline_verify(
     max_side: int = PIPELINE_RESIZE_MAX_SIDE,
     device: str | None = None,
     close_doors: bool = True,
+    door_assignment_mode: str = "seed",
 ) -> dict[str, Any]:
     """
     verify_mode：走統一主幹，在 valid_rooms 後停止。
@@ -1268,6 +1269,7 @@ def run_unified_pipeline_verify(
         door_boxes_xyxy=door_boxes_xyxy,
         main_mask=main_mask_refined,
         image_gray=gray,
+        door_assignment_mode=door_assignment_mode,
     )
     high_confidence_polygons = combined_polygons[:high_count_before_postfix]
     low_confidence_polygons = combined_polygons[high_count_before_postfix:]
@@ -1304,6 +1306,8 @@ def run_unified_pipeline_verify(
         "door_seed_claim_rule_count": int(postfix_meta.get("door_seed_claim_rule_count", 0)),
         "door_ab_rule_count": int(postfix_meta.get("door_ab_rule_count", 0)),
         "door_cluster_small_room_rule_count": int(postfix_meta.get("door_cluster_small_room_rule_count", 0)),
+        "door_exterior_skipped_count": int(postfix_meta.get("door_exterior_skipped_count", 0)),
+        "door_bridge_hint_rule_count": int(postfix_meta.get("door_bridge_hint_rule_count", 0)),
         "ocr_remap_applied": False,
     }
     _yolo_doors = int(len(door_boxes_xyxy) if close_doors else 0)
@@ -1331,6 +1335,8 @@ def run_unified_pipeline_verify(
         "door_seed_claim_rule_count": int(postfix_polygon_meta.get("door_seed_claim_rule_count", 0) if close_doors else 0),
         "door_ab_rule_count": int(postfix_polygon_meta.get("door_ab_rule_count", 0) if close_doors else 0),
         "door_cluster_small_room_rule_count": int(postfix_polygon_meta.get("door_cluster_small_room_rule_count", 0) if close_doors else 0),
+        "door_exterior_skipped_count": int(postfix_polygon_meta.get("door_exterior_skipped_count", 0) if close_doors else 0),
+        "door_bridge_hint_rule_count": int(postfix_polygon_meta.get("door_bridge_hint_rule_count", 0) if close_doors else 0),
         "rejected_corridor_count": int(door_rejected_corridor_count if close_doors else 0),
         "rejected_uncertain_count": int(door_rejected_uncertain_count if close_doors else 0),
         "legacy_strategy": "selective_gap_bridging_v1",
@@ -1385,6 +1391,7 @@ def run_unified_pipeline_production(
     total_area: float | None = None,
     unit: str = "sqft",
     close_doors: bool = True,
+    door_assignment_mode: str = "seed",
 ) -> dict[str, Any]:
     """
     production_mode：復用 verify 主幹，在 valid_rooms 之後執行 OCR 房間名、比例分配面積。
@@ -1396,6 +1403,7 @@ def run_unified_pipeline_production(
         max_side=max_side,
         device=device,
         close_doors=close_doors,
+        door_assignment_mode=door_assignment_mode,
     )
     ctx: PipelineContext = verify_out["context"]
     ctx.chinese_label_support_enabled = True
