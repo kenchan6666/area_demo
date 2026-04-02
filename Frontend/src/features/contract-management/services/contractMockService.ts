@@ -136,7 +136,8 @@ export const contractMockService: ContractServiceAdapter = {
     return record
   },
 
-  async listVariationOrders(_contractId) {
+  async listVariationOrders(contractId) {
+    void contractId
     return [...variationOrders]
   },
 }

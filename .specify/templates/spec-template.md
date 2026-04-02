@@ -5,6 +5,12 @@
 **Status**: Draft  
 **Input**: User description: "$ARGUMENTS"
 
+## Feature Context
+
+- **Product Stream**: [floorplan-analysis | renovation-portal | shared-contracts-tooling]
+- **Delivery Mode**: [backend-first | frontend-first-exception | shared]
+- **Contract Source**: [real API contract | mock contract | both]
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--

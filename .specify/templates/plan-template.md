@@ -31,7 +31,10 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- Declare the product stream explicitly (`floorplan-analysis`, `renovation-portal`, or `shared-contracts-tooling`).
+- State whether backend contracts, backend validation, persistence semantics, or core domain logic are changing.
+- If using a frontend-first or mock-first exception, record it as `PASS (Exception)` with clause reference, rationale, contract file path, and the validation tasks that will close the exception.
+- List each applicable constitution principle as `PASS`, `PASS (Exception)`, or `FAIL`; plain `PASS` is not allowed for exception cases.
 
 ## Project Structure
 
