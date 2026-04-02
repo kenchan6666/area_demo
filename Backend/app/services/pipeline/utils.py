@@ -99,6 +99,7 @@ def apply_polygon_postfix_for_doors(
     door_boxes_xyxy: list[tuple[int, int, int, int]] | None = None,
     main_mask: np.ndarray | None = None,
     image_gray: np.ndarray | None = None,
+    door_assignment_mode: str = "seed",
 ) -> tuple[list[Polygon], dict]:
     """
     Door-closing post-fix on polygons (v1):
@@ -127,6 +128,8 @@ def apply_polygon_postfix_for_doors(
         "door_seed_claim_rule_count": 0,
         "door_ab_rule_count": 0,
         "door_cluster_small_room_rule_count": 0,
+        "door_exterior_skipped_count": 0,
+        "door_bridge_hint_rule_count": 0,
         "door_closure_overlay_mask": None,
     }
     if not close_doors or not polygons:
@@ -156,6 +159,8 @@ def apply_polygon_postfix_for_doors(
     door_guided_patches = 0
     door_symbol_cut_polygons = 0
     door_bridge_segments: list[tuple[int, int, int, int]] = []
+    # door_i → interior side: -1 = up/left of bridge, +1 = down/right of bridge
+    door_bridge_interior_sides: dict[int, int] = {}
     debug_overlay_mask = np.zeros((int(image_shape[0]), int(image_shape[1])), dtype=np.uint8)
     # Clustered doors are prone to over-extension in corridor-like regions.
     door_cluster_flags: list[bool] = [False] * len(door_boxes_xyxy or [])
@@ -484,8 +489,11 @@ def apply_polygon_postfix_for_doors(
         y2: int,
     ) -> int | None:
         """
-        Strategy B: seed-territory claim without semantic labels.
-        Use room core seeds + constrained shortest-path competition in local ROI.
+        Strategy D: boundary-nearest-point BFS (A) + large-room area penalty (B).
+        A: Use the room boundary point nearest to door-center as BFS seed — directly
+           adjacent rooms are favoured over far-reaching large spaces.
+        B: If the winner is >= 2.5x larger than runner-up and cost gap <= 30%, prefer
+           the smaller room to avoid LIVING absorbing corridor doors.
         """
         if image_gray is None or image_gray.size == 0:
             return None
@@ -504,12 +512,13 @@ def apply_polygon_postfix_for_doors(
         roi_w = rx2 - rx1 + 1
         roi_h = ry2 - ry1 + 1
 
-        door_core = box(float(x1), float(y1), float(x2), float(y2))
+        door_core_geom = box(float(x1), float(y1), float(x2), float(y2))
+        door_center = door_core_geom.centroid
         near_candidates: list[int] = []
         for idx, p in enumerate(polys):
             if p is None or p.is_empty or not p.is_valid:
                 continue
-            if p.intersects(door_core.buffer(3.0)):
+            if p.intersects(door_core_geom.buffer(3.0)):
                 near_candidates.append(idx)
         if not near_candidates:
             return None
@@ -517,13 +526,12 @@ def apply_polygon_postfix_for_doors(
             return near_candidates[0]
 
         roi_gray = image_gray[ry1 : ry2 + 1, rx1 : rx2 + 1]
-        wall_obstacle = roi_gray < 150
-        # Start from image walkable and later constrain to candidate room territories.
-        walkable = ~wall_obstacle
+        walkable = roi_gray >= 150
 
-        # Build candidate room masks + seeds.
         seeds: list[tuple[int, int, int]] = []  # (room_idx, sx, sy)
+        room_areas: dict[int, float] = {}
         territory = np.zeros((roi_h, roi_w), dtype=np.uint8)
+
         for ridx in near_candidates:
             p = polys[ridx]
             if p is None or p.is_empty or not p.is_valid:
@@ -531,6 +539,8 @@ def apply_polygon_postfix_for_doors(
             p_draw = _single_polygon_part(p)
             if p_draw is None:
                 continue
+            room_areas[ridx] = float(p.area)
+
             poly_mask = np.zeros((roi_h, roi_w), dtype=np.uint8)
             pts = np.array(
                 [[int(round(px - rx1)), int(round(py - ry1))] for px, py in list(p_draw.exterior.coords)],
@@ -543,33 +553,37 @@ def apply_polygon_postfix_for_doors(
                 continue
             territory = cv2.bitwise_or(territory, poly_mask)
 
-            # Room core seed: distance-transform maximum inside room mask.
-            dt = cv2.distanceTransform((poly_mask > 0).astype(np.uint8), cv2.DIST_L2, 3)
-            max_val = float(np.max(dt))
-            if max_val <= 0:
-                continue
-            ys, xs = np.where(dt >= (0.98 * max_val))
-            if ys.size == 0:
-                continue
-            # pick point nearest representative point for stability
-            rp = p.representative_point()
-            tx = int(round(float(rp.x) - rx1))
-            ty = int(round(float(rp.y) - ry1))
-            best_i = 0
-            best_d = 1e12
-            for i in range(len(xs)):
-                d = float((int(xs[i]) - tx) ** 2 + (int(ys[i]) - ty) ** 2)
-                if d < best_d:
-                    best_d = d
-                    best_i = i
-            sx = int(xs[best_i])
-            sy = int(ys[best_i])
+            # A: boundary-nearest-point as BFS seed.
+            try:
+                nearest_pt = p.boundary.interpolate(p.boundary.project(door_center))
+                sx = int(round(float(nearest_pt.x) - rx1))
+                sy = int(round(float(nearest_pt.y) - ry1))
+            except Exception:
+                rp = p.representative_point()
+                sx = int(round(float(rp.x) - rx1))
+                sy = int(round(float(rp.y) - ry1))
+            sx = max(0, min(roi_w - 1, sx))
+            sy = max(0, min(roi_h - 1, sy))
+            # Snap to nearest walkable pixel if seed lands on wall.
+            if not walkable[sy, sx]:
+                found = False
+                for r in range(1, 6):
+                    for ddx in range(-r, r + 1):
+                        for ddy in range(-r, r + 1):
+                            nx2, ny2 = sx + ddx, sy + ddy
+                            if 0 <= nx2 < roi_w and 0 <= ny2 < roi_h and walkable[ny2, nx2]:
+                                sx, sy = nx2, ny2
+                                found = True
+                                break
+                        if found:
+                            break
+                    if found:
+                        break
             seeds.append((ridx, sx, sy))
 
         if len(seeds) < 1:
             return None
 
-        # Only allow propagation inside candidate room territories + door core.
         door_mask = np.zeros((roi_h, roi_w), dtype=np.uint8)
         dx1 = max(0, min(roi_w - 1, x1 - rx1))
         dy1 = max(0, min(roi_h - 1, y1 - ry1))
@@ -580,7 +594,7 @@ def apply_polygon_postfix_for_doors(
         door_mask[dy1 : dy2 + 1, dx1 : dx2 + 1] = 255
         allowed = ((territory > 0) | (door_mask > 0)) & walkable
 
-        def _bfs(seed_xy: tuple[int, int]) -> np.ndarray:
+        def _bfs_seed(seed_xy: tuple[int, int]) -> np.ndarray:
             dist = np.full((roi_h, roi_w), -1, dtype=np.int32)
             q: deque[tuple[int, int]] = deque()
             sx, sy = seed_xy
@@ -591,9 +605,9 @@ def apply_polygon_postfix_for_doors(
             dist[sy, sx] = 0
             q.append((sx, sy))
             while q:
-                x, y = q.popleft()
-                nd = dist[y, x] + 1
-                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                cx, cy = q.popleft()
+                nd = dist[cy, cx] + 1
+                for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
                     if nx < 0 or ny < 0 or nx >= roi_w or ny >= roi_h:
                         continue
                     if not allowed[ny, nx] or dist[ny, nx] >= 0:
@@ -603,30 +617,37 @@ def apply_polygon_postfix_for_doors(
             return dist
 
         door_pixels = door_mask > 0
-        best_idx = None
-        best_cost = 1e12
-        second_cost = 1e12
+        costs: list[tuple[int, float]] = []
         for ridx, sx, sy in seeds:
-            dmap = _bfs((sx, sy))
+            dmap = _bfs_seed((sx, sy))
             vals = dmap[door_pixels]
             vals = vals[vals >= 0]
             if vals.size == 0:
                 continue
-            # Lower cost = better claim.
-            cost = float(np.mean(vals))
-            if cost < best_cost:
-                second_cost = best_cost
-                best_cost = cost
-                best_idx = ridx
-            elif cost < second_cost:
-                second_cost = cost
+            costs.append((ridx, float(np.mean(vals))))
 
-        if best_idx is None:
+        if not costs:
             return None
-        # Ambiguous claims should not force assignment.
-        if second_cost < 1e11 and abs(second_cost - best_cost) < 1.5:
+        costs.sort(key=lambda it: it[1])
+        best_ridx, best_cost = costs[0]
+        if len(costs) == 1:
+            return best_ridx
+
+        second_ridx, second_cost = costs[1]
+        # Ambiguous: too close to decide.
+        if abs(second_cost - best_cost) < 1.5:
             return None
-        return best_idx
+
+        # B: large-room area penalty.
+        # If winner is >= 2.5x bigger than runner-up and cost gap is <= 30%, prefer smaller room.
+        best_area = room_areas.get(best_ridx, 1.0)
+        second_area = room_areas.get(second_ridx, 1.0)
+        area_ratio = best_area / max(1.0, second_area)
+        cost_gap_ratio = (second_cost - best_cost) / max(1.0, abs(best_cost))
+        if area_ratio >= 2.5 and cost_gap_ratio <= 0.30:
+            return second_ridx
+
+        return best_ridx
 
     def _assign_door_area_to_room(polys_in: list[Polygon]) -> tuple[list[Polygon], dict]:
         if not door_boxes_xyxy or not polys_in:
@@ -643,6 +664,8 @@ def apply_polygon_postfix_for_doors(
                 "seed_claim_rule": 0,
                 "ab_rule": 0,
                 "cluster_small_room_rule": 0,
+                "exterior_skipped": 0,
+                "bridge_hint_rule": 0,
             }
         polys = list(polys_in)
         assigned = unresolved = 0
@@ -656,6 +679,8 @@ def apply_polygon_postfix_for_doors(
         seed_claim_rule = 0
         ab_rule = 0
         cluster_small_room_rule = 0
+        exterior_skipped = 0
+        bridge_hint_rule = 0
 
         # Door-cluster detection: if doors are spatially close, treat them as one complex cluster.
         centers = [((x1 + x2) * 0.5, (y1 + y2) * 0.5) for x1, y1, x2, y2 in door_boxes_xyxy]
@@ -672,7 +697,9 @@ def apply_polygon_postfix_for_doors(
         for door_i, (x1, y1, x2, y2) in enumerate(door_boxes_xyxy):
             bw = max(1, x2 - x1)
             bh = max(1, y2 - y1)
-            inset = max(1, min(4, int(round(0.18 * min(bw, bh)))))
+            # Clustered doors need a tighter core to avoid corridor over-capture.
+            inset_ratio = 0.28 if is_clustered[door_i] else 0.18
+            inset = max(1, min(6, int(round(inset_ratio * min(bw, bh)))))
             cx1 = min(x2 - 1, x1 + inset)
             cy1 = min(y2 - 1, y1 + inset)
             cx2 = max(x1 + 1, x2 - inset)
@@ -686,9 +713,7 @@ def apply_polygon_postfix_for_doors(
             cx = float((cx1 + cx2) * 0.5)
             cy = float((cy1 + cy2) * 0.5)
 
-            # High-priority deterministic rule:
-            # probe two sides of door normal, if both sides map to different rooms,
-            # assign door core to the smaller-area side (typically interior bedroom side).
+            # Exterior door skip: if one side is clearly outside main body, do not assign area.
             cxm = int(round(cx))
             cym = int(round(cy))
             side_step = max(3, int(round(0.28 * min(max(1, cx2 - cx1), max(1, cy2 - cy1)))))
@@ -698,6 +723,17 @@ def apply_polygon_postfix_for_doors(
             else:
                 pa = (cxm - side_step, cym)
                 pb = (cxm + side_step, cym)
+            ma = _mask_at(pa[0], pa[1])
+            mb = _mask_at(pb[0], pb[1])
+            touched_indices = [idx for idx, p in enumerate(polys) if p is not None and not p.is_empty and p.intersects(door_core.buffer(1.0))]
+            if ((ma == 0 and mb == 1) or (ma == 1 and mb == 0)) and len(touched_indices) <= 1:
+                exterior_skipped += 1
+                unresolved += 1
+                continue
+
+            # High-priority deterministic rule:
+            # probe two sides of door normal, if both sides map to different rooms,
+            # assign door core to the smaller-area side (typically interior bedroom side).
             idx_a = _find_room_idx_by_probe(polys, pa[0], pa[1], max_dist=float(max(4, side_step * 2)))
             idx_b = _find_room_idx_by_probe(polys, pb[0], pb[1], max_dist=float(max(4, side_step * 2)))
             ab_win_idx: int | None = None
@@ -717,7 +753,50 @@ def apply_polygon_postfix_for_doors(
 
             seed_claim_idx = _pick_room_by_seed_claim(polys, cx1, cy1, cx2, cy2)
             candidates: list[tuple[int, float]] = []
-            touched_indices = [idx for idx, p in enumerate(polys) if p is not None and not p.is_empty and p.intersects(door_core.buffer(1.0))]
+
+            # Bridge mode: determine interior side by polygon side-band occupation.
+            # For each door, define two contact bands (A/B) perpendicular to the opening.
+            # The candidate room with most polygon area on each band is assigned to that side.
+            # Then pick the smaller of the two side-rooms (bedroom beats corridor/living).
+            bridge_hint_idx: int | None = None
+            bridge_loser_idx: int | None = None
+            if door_assignment_mode == "bridge":
+                _band_step = max(8, int(round(0.55 * min(max(1, x2 - x1), max(1, y2 - y1)))))
+                if vertical_opening:
+                    _band_a = box(float(cx1), float(cy1) - _band_step, float(cx2), float(cy1))
+                    _band_b = box(float(cx1), float(cy2), float(cx2), float(cy2) + _band_step)
+                else:
+                    _band_a = box(float(cx1) - _band_step, float(cy1), float(cx1), float(cy2))
+                    _band_b = box(float(cx2), float(cy1), float(cx2) + _band_step, float(cy2))
+                _side_a: list[tuple[int, float]] = []  # (room_idx, overlap_area)
+                _side_b: list[tuple[int, float]] = []
+                for _ridx, _p in enumerate(polys):
+                    if _p is None or _p.is_empty or not _p.is_valid:
+                        continue
+                    _oa = float(_p.intersection(_band_a).area)
+                    _ob = float(_p.intersection(_band_b).area)
+                    if _oa < 1.0 and _ob < 1.0:
+                        continue
+                    if _oa >= _ob * 1.3:
+                        _side_a.append((_ridx, _oa))
+                    elif _ob >= _oa * 1.3:
+                        _side_b.append((_ridx, _ob))
+                # Best room per side: highest overlap
+                _best_a = max(_side_a, key=lambda t: t[1])[0] if _side_a else None
+                _best_b = max(_side_b, key=lambda t: t[1])[0] if _side_b else None
+                if _best_a is not None and _best_b is not None and _best_a != _best_b:
+                    _area_a = float(polys[_best_a].area) if polys[_best_a] is not None else 1e12
+                    _area_b = float(polys[_best_b].area) if polys[_best_b] is not None else 1e12
+                    if _area_a <= _area_b:
+                        bridge_hint_idx = _best_a
+                        bridge_loser_idx = _best_b
+                    else:
+                        bridge_hint_idx = _best_b
+                        bridge_loser_idx = _best_a
+                elif _best_a is not None:
+                    bridge_hint_idx = _best_a
+                elif _best_b is not None:
+                    bridge_hint_idx = _best_b
 
             # User rule: if door is in a cluster, directly assign to the smaller room.
             cluster_small_idx: int | None = None
@@ -743,12 +822,15 @@ def apply_polygon_postfix_for_doors(
                     reject_outside += 1
                     continue
                 overlap = float(p.intersection(door_core).area) / max(1e-6, float(door_core.area))
-                near = 1.0 / (1.0 + float(p.exterior.distance(Point(cx, cy))))
+                near = 1.0 / (1.0 + float(p.distance(Point(cx, cy))))
                 score = 0.65 * overlap + 0.35 * near
                 candidates.append((idx, score))
             connectivity_idx = _pick_room_by_connectivity(polys, cx1, cy1, cx2, cy2, vertical_opening)
 
-            if cluster_small_idx is not None:
+            if door_assignment_mode == "bridge" and bridge_hint_idx is not None:
+                win_idx = bridge_hint_idx
+                bridge_hint_rule += 1
+            elif cluster_small_idx is not None:
                 win_idx = cluster_small_idx
                 cluster_small_room_rule += 1
             elif seed_claim_idx is not None:
@@ -802,15 +884,57 @@ def apply_polygon_postfix_for_doors(
                     unresolved += 1
                     continue
                 facing_fallback += 1
-            for idx in touched_indices:
-                if idx == win_idx:
-                    continue
-                before = float(polys[idx].area)
-                after_poly = _normalize_polygon(polys[idx].difference(door_core), polys[idx])
-                if float(after_poly.area) < before - 1e-6:
-                    cut_polygons += 1
-                polys[idx] = after_poly
-            polys[win_idx] = _normalize_polygon(polys[win_idx].union(door_core), polys[win_idx])
+            if door_assignment_mode == "bridge":
+                # Bridge mode: only ADD door_core to winner; do NOT cut from other rooms.
+                # Rationale: the corridor/living space adjacent to bedroom doors is legitimately
+                # part of the large room's territory. Cutting it 6× would destroy LIVING DINING.
+                # The bedroom gains its doorway; the large room keeps its corridor area.
+                #
+                # If door_core is disconnected from the winner polygon (wall-thickness gap),
+                # union() produces a MultiPolygon and _normalize_polygon discards the door_core.
+                # We progressively widen the door fill until it connects with the room polygon.
+                _door_fill: Polygon | None = None
+                _win_poly = polys[win_idx]
+                for _buf in (0, 6, 12, 20):
+                    _candidate = door_core.buffer(float(_buf)) if _buf > 0 else door_core
+                    _unioned = _win_poly.union(_candidate)
+                    if not hasattr(_unioned, "geoms"):
+                        # Single polygon: connected → accept
+                        _door_fill = _unioned
+                        break
+                if _door_fill is None:
+                    # Last resort: use the full (un-inset) door bounding box to force connectivity
+                    _full_box = box(float(x1), float(y1), float(x2), float(y2))
+                    _door_fill = _win_poly.union(_full_box)
+                polys[win_idx] = _normalize_polygon(_door_fill, polys[win_idx])
+                # Cut the full door area from the loser (typically the large room, e.g. LIVING DINING).
+                # This ensures the door area is rendered with the winner's (bedroom's) color, since
+                # the loser (LIVING DINING) is drawn AFTER the winner and would otherwise overwrite it.
+                # Only cut if bridge identified a clear loser, and only if the cut doesn't remove
+                # more than 50% of the loser's area (safety guard).
+                if bridge_loser_idx is not None:
+                    _p_loser = polys[bridge_loser_idx]
+                    if _p_loser is not None and not _p_loser.is_empty:
+                        _full_door_box = box(float(x1), float(y1), float(x2), float(y2))
+                        _loser_after_cut = _normalize_polygon(
+                            _p_loser.difference(_full_door_box), _p_loser
+                        )
+                        if float(_loser_after_cut.area) > float(_p_loser.area) * 0.30:
+                            polys[bridge_loser_idx] = _loser_after_cut
+            else:
+                # Seed/default mode: cut door_core from all touched rooms except winner.
+                for idx in touched_indices:
+                    if idx == win_idx:
+                        continue
+                    p_cut = polys[idx]
+                    if p_cut is None or p_cut.is_empty:
+                        continue
+                    before = float(p_cut.area)
+                    after_poly = _normalize_polygon(p_cut.difference(door_core), p_cut)
+                    if float(after_poly.area) < before - 1e-6:
+                        cut_polygons += 1
+                    polys[idx] = after_poly
+                polys[win_idx] = _normalize_polygon(polys[win_idx].union(door_core), polys[win_idx])
             assigned += 1
         return polys, {
             "assigned": int(assigned),
@@ -825,6 +949,8 @@ def apply_polygon_postfix_for_doors(
             "seed_claim_rule": int(seed_claim_rule),
             "ab_rule": int(ab_rule),
             "cluster_small_room_rule": int(cluster_small_room_rule),
+            "exterior_skipped": int(exterior_skipped),
+            "bridge_hint_rule": int(bridge_hint_rule),
         }
 
     def _patch_with_door_boxes(poly_in: Polygon) -> Polygon | None:
@@ -835,9 +961,12 @@ def apply_polygon_postfix_for_doors(
         import cv2
 
         h, w = int(image_shape[0]), int(image_shape[1])
+        poly_use = _single_polygon_part(poly_in)
+        if poly_use is None:
+            return None
         mask = np.zeros((h, w), dtype=np.uint8)
         pts = np.array(
-            [[int(round(x)), int(round(y))] for x, y in list(poly_in.exterior.coords)],
+            [[int(round(x)), int(round(y))] for x, y in list(poly_use.exterior.coords)],
             dtype=np.int32,
         )
         if pts.shape[0] < 3:
@@ -910,6 +1039,19 @@ def apply_polygon_postfix_for_doors(
                     ax1, ay1, ax2, ay2 = int(xx1 + xl), int(yy1 + yy), int(xx1 + xr), int(yy1 + yy)
                     door_bridge_segments.append((ax1, ay1, ax2, ay2))
                     cv2.line(debug_overlay_mask, (ax1, ay1), (ax2, ay2), 220, thickness=1)
+                    # Record interior side: sample gray image above/below bridge line.
+                    if image_gray is not None and image_gray.size > 0 and door_i not in door_bridge_interior_sides:
+                        samp = max(6, int(round(0.18 * max(bw, bh))))
+                        gy = yy1 + yy
+                        gy_up = max(0, gy - samp)
+                        gy_dn = min(int(image_gray.shape[0]) - 1, gy + samp)
+                        sx1g = max(0, min(int(image_gray.shape[1]) - 1, ax1))
+                        sx2g = max(0, min(int(image_gray.shape[1]) - 1, ax2))
+                        if sx2g > sx1g:
+                            mu = float(np.mean(image_gray[gy_up, sx1g : sx2g + 1].astype(np.float32)))
+                            md = float(np.mean(image_gray[gy_dn, sx1g : sx2g + 1].astype(np.float32)))
+                            # Brighter strip = room interior (not wall). -1=up, +1=down.
+                            door_bridge_interior_sides[door_i] = -1 if mu > md else 1
             else:
                 # horizontal door bbox -> bridge vertically
                 best = None
@@ -933,6 +1075,19 @@ def apply_polygon_postfix_for_doors(
                     ax1, ay1, ax2, ay2 = int(xx1 + xx), int(yy1 + yt), int(xx1 + xx), int(yy1 + yb)
                     door_bridge_segments.append((ax1, ay1, ax2, ay2))
                     cv2.line(debug_overlay_mask, (ax1, ay1), (ax2, ay2), 220, thickness=1)
+                    # Record interior side: sample gray image left/right of bridge line.
+                    if image_gray is not None and image_gray.size > 0 and door_i not in door_bridge_interior_sides:
+                        samp = max(6, int(round(0.18 * max(bw, bh))))
+                        gx = xx1 + xx
+                        gx_lt = max(0, gx - samp)
+                        gx_rt = min(int(image_gray.shape[1]) - 1, gx + samp)
+                        sy1g = max(0, min(int(image_gray.shape[0]) - 1, ay1))
+                        sy2g = max(0, min(int(image_gray.shape[0]) - 1, ay2))
+                        if sy2g > sy1g:
+                            ml = float(np.mean(image_gray[sy1g : sy2g + 1, gx_lt].astype(np.float32)))
+                            mr = float(np.mean(image_gray[sy1g : sy2g + 1, gx_rt].astype(np.float32)))
+                            # -1=left, +1=right.
+                            door_bridge_interior_sides[door_i] = -1 if ml > mr else 1
 
             added = cv2.bitwise_and(bridge_mask, cv2.bitwise_not(roi))
             if int(np.sum(added > 0)) <= 0:
@@ -1003,8 +1158,13 @@ def apply_polygon_postfix_for_doors(
         door_guided_patches += patched_count
         return out
 
-    for poly in polygons:
+    # In bridge mode, keep a copy of original polygons so large rooms can be restored
+    # if the repair/patching step accidentally collapses them.
+    original_polygons = list(polygons) if door_assignment_mode == "bridge" else None
+
+    for poly_i, poly in enumerate(polygons):
         if poly is None or poly.is_empty or not poly.is_valid:
+            logger.debug("postfix_poly[%d]: None/empty/invalid → skip", poly_i)
             repaired_list.append(poly)
             continue
         local_kernel = close_kernel
@@ -1033,12 +1193,64 @@ def apply_polygon_postfix_for_doors(
                     delta = abs(new_area - old_area)
                     if iou >= iou_min and delta >= delta_min:
                         final_poly = repaired
+                    else:
+                        logger.debug(
+                            "postfix_poly[%d]: repair REJECTED old=%.0f new=%.0f ratio=%.3f iou=%.3f delta=%.0f",
+                            poly_i, old_area, new_area, ratio, iou, delta,
+                        )
+                else:
+                    logger.debug(
+                        "postfix_poly[%d]: repair RATIO_OUT old=%.0f new=%.0f ratio=%.3f (min=%.2f max=%.2f)",
+                        poly_i, old_area, new_area, ratio, ratio_min, ratio_max,
+                    )
+        logger.debug(
+            "postfix_poly[%d]: before=%.0f after_repair=%.0f accepted=%s",
+            poly_i,
+            float(poly.area),
+            float(final_poly.area) if final_poly is not None and not final_poly.is_empty else 0.0,
+            str(final_poly is not poly),
+        )
 
         if final_poly is not poly:
             changed += 1
         repaired_list.append(final_poly)
 
+    # Log areas before door assignment
+    if door_assignment_mode == "bridge":
+        for _di, _dp in enumerate(repaired_list):
+            _da = float(_dp.area) if (_dp is not None and not _dp.is_empty) else 0.0
+            logger.debug("postfix_pre_assign[%d]: area=%.0f", _di, _da)
+
     repaired_list, assign_meta = _assign_door_area_to_room(repaired_list)
+
+    # Log areas after door assignment
+    if door_assignment_mode == "bridge":
+        for _di, _dp in enumerate(repaired_list):
+            _da = float(_dp.area) if (_dp is not None and not _dp.is_empty) else 0.0
+            logger.debug("postfix_post_assign[%d]: area=%.0f", _di, _da)
+
+    # Bridge mode safety: restore any polygon that lost >50% area vs original.
+    # This prevents large rooms (LIVING DINING) from being silently destroyed by
+    # patching side-effects, which would cause them to be filtered downstream.
+    if original_polygons is not None:
+        for _i, (_orig, _rep) in enumerate(zip(original_polygons, repaired_list)):
+            if _orig is None or _orig.is_empty:
+                continue
+            _orig_area = float(_orig.area)
+            if _orig_area < 1.0:
+                continue
+            _rep_area = float(_rep.area) if (_rep is not None and not _rep.is_empty) else 0.0
+            if _rep_area < _orig_area * 0.50:
+                logger.warning(
+                    "postfix_bridge_restore[%d]: orig=%.0f rep=%.0f ratio=%.3f → restoring original",
+                    _i, _orig_area, _rep_area, _rep_area / max(1.0, _orig_area),
+                )
+                repaired_list[_i] = _orig
+            else:
+                logger.info(
+                    "postfix_bridge_safeguard[%d]: orig=%.0f rep=%.0f ratio=%.3f → OK (no restore needed)",
+                    _i, _orig_area, _rep_area, _rep_area / max(1.0, _orig_area),
+                )
     door_symbol_cut_polygons += int(assign_meta["cut_polygons"])
 
     meta["applied"] = bool(changed > 0)
@@ -1058,6 +1270,8 @@ def apply_polygon_postfix_for_doors(
     meta["door_seed_claim_rule_count"] = int(assign_meta["seed_claim_rule"])
     meta["door_ab_rule_count"] = int(assign_meta["ab_rule"])
     meta["door_cluster_small_room_rule_count"] = int(assign_meta["cluster_small_room_rule"])
+    meta["door_exterior_skipped_count"] = int(assign_meta["exterior_skipped"])
+    meta["door_bridge_hint_rule_count"] = int(assign_meta["bridge_hint_rule"])
     if int(np.sum(debug_overlay_mask > 0)) > 0:
         meta["door_closure_overlay_mask"] = debug_overlay_mask
     return repaired_list, meta
