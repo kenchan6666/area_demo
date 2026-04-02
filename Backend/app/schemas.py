@@ -4,6 +4,43 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
+class WallSegmentSchema(BaseModel):
+    """A single wall segment on a room boundary (FR-005, FR-P12)."""
+
+    segment_id: str = Field(..., description="Globally unique segment key (stable hash of sorted endpoints)")
+    length_real: float = Field(..., ge=0, description="True length in the calibrated unit")
+    length_unit: str = Field(..., description="sqft | ping | m2")
+    coords_start: list[float] = Field(..., min_length=2, max_length=2, description="[x, y] start point (pixels)")
+    coords_end: list[float] = Field(..., min_length=2, max_length=2, description="[x, y] end point (pixels)")
+    is_shared: bool = Field(default=False, description="True if this segment borders an adjacent room")
+    neighbor_room_id: str | None = Field(default=None, description="Adjacent room's room_index as string (if shared)")
+    neighbor_room_name: str | None = Field(default=None, description="Adjacent room's OCR name (if shared)")
+
+
+class RoomMeasurementsSchema(BaseModel):
+    """Per-room measurement results (FR-P12, FR-005)."""
+
+    area_real: float | None = Field(default=None, ge=0, description="Room area in calibrated unit")
+    area_unit: str | None = Field(default=None, description="sqft | ping | m2")
+    wall_segments: list[WallSegmentSchema] = Field(
+        default_factory=list,
+        description="Wall segments of this room's boundary; shared segments include neighbor metadata",
+    )
+
+
+class VectorRegionSchema(BaseModel):
+    """Simplified polygon vector representation for this room (FR-002, FR-004, Phase 6)."""
+
+    type: str = Field(default="polygon", description="Always 'polygon' for now; 'arc_polygon' in future")
+    coordinates: list[list[float]] = Field(
+        ...,
+        description="Simplified [[x,y],...] vertices (Douglas-Peucker), clockwise, last point == first",
+    )
+    simplification_tolerance: float | None = Field(
+        default=None, description="Douglas-Peucker tolerance used for simplification (pixels)"
+    )
+
+
 class RoomSchema(BaseModel):
     """Per-room output schema."""
 
@@ -44,6 +81,16 @@ class RoomSchema(BaseModel):
     matched_room_label_text: str | None = Field(default=None, description="OCR 命中的原始文本")
     matched_room_label_language: str | None = Field(default=None, description="zh|en|none")
     seed_source: str | None = Field(default=None, description="geometric|label_centered|hybrid")
+    # v1.1 Phase 6: vector boundary (FR-002, FR-004)
+    vector_region: VectorRegionSchema | None = Field(
+        default=None,
+        description="Simplified polygon vector for this room (Phase 6); None until Phase 6 is enabled",
+    )
+    # v1.1 Phase 7: wall segment lengths & shared wall metadata (FR-005, FR-P12)
+    measurements: RoomMeasurementsSchema | None = Field(
+        default=None,
+        description="Wall segment lengths and area in calibrated unit (Phase 7); None until Phase 7 is enabled",
+    )
 
 
 class AnalysisResultSchema(BaseModel):
@@ -79,6 +126,9 @@ class AnalysisResultSchema(BaseModel):
         description="Google OCR 偵測到的所有房間標籤（供比對，不含 polygon 匹配）",
     )
     analysis_version: str | None = Field(default=None, description="分析版本標識（如 v1.1）")
+    # Image dimensions — required for accurate SVG overlay alignment in the frontend
+    image_width: int | None = Field(default=None, description="原始（縮放後）圖像寬度（像素）")
+    image_height: int | None = Field(default=None, description="原始（縮放後）圖像高度（像素）")
     door_closure_meta: dict | None = Field(default=None, description="關門策略與命中統計")
     postfix_polygon_meta: dict | None = Field(default=None, description="polygon 後處理關門資訊（主路徑）")
     closed_wall_mask_meta: dict | None = Field(default=None, description="是否套用 closed_wall_mask")

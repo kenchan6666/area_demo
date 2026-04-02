@@ -1,15 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './areaCalculation.css'
-import type { AnalyzeResponse, PostfixPolygonMeta } from '../../types/domain'
+import type { AnalyzeResponse, AnalyzeRoom, AnalyzeUnit, PostfixPolygonMeta, VectorRegion } from '../../types/domain'
 
-type OverlayMode = 'segmentation' | 'boundary'
+type OverlayMode = 'segmentation' | 'boundary' | 'vector'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 const ROOM_COLORS = ['#ff6464', '#64c8ff', '#64ff96', '#ffc864', '#c864ff', '#ffff64', '#64ffff', '#ff96c8']
 const LATEST_ANALYSIS_KEY = 'latest-analysis-result'
 const ACTIVE_ANALYSIS_KEY = 'active-budget-analysis'
+
+const UNIT_LABELS: Record<AnalyzeUnit, string> = {
+  sqft: 'sq ft',
+  ping: '坪',
+  m2: 'm²',
+}
+
+const UNIT_FULL_LABELS: Record<AnalyzeUnit, string> = {
+  sqft: '平方呎 (sq ft)',
+  ping: '坪',
+  m2: '平方米 (m²)',
+}
 
 function toDataUrl(base64?: string): string | null {
   if (!base64) {
@@ -47,12 +59,16 @@ export function AreaCalculationPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [originalImageBase64, setOriginalImageBase64] = useState<string | null>(null)
   const [totalArea, setTotalArea] = useState<string>('')
+  const [unit, setUnit] = useState<AnalyzeUnit>('sqft')
   const [closeDoors, setCloseDoors] = useState<boolean>(true)
   const [doorAssignmentMode, setDoorAssignmentMode] = useState<'seed' | 'bridge'>('seed')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<AnalyzeResponse | null>(null)
   const [overlayMode, setOverlayMode] = useState<OverlayMode>('segmentation')
+  const [selectedRoomIndex, setSelectedRoomIndex] = useState<number | null>(null)
+  const imageStageRef = useRef<HTMLDivElement>(null)
 
   const currentOverlayUrl = useMemo(() => {
     if (!result) {
@@ -134,7 +150,7 @@ export function AreaCalculationPage() {
       const formData = new FormData()
       formData.append('file', file)
       formData.append('mode', 'production')
-      formData.append('unit', 'sqft')
+      formData.append('unit', unit)
       formData.append('total_area', String(parsedArea))
       formData.append('close_doors', String(closeDoors))
       formData.append('door_assignment_mode', closeDoors ? doorAssignmentMode : 'seed')
@@ -164,6 +180,33 @@ export function AreaCalculationPage() {
     }
   }
 
+  const handleExport = useCallback(async (fmt: 'json' | 'csv') => {
+    if (!result?.analysis_id) return
+    setIsExporting(true)
+    try {
+      const url = `${API_BASE}/api/export/${result.analysis_id}?fmt=${fmt}`
+      const res = await fetch(url)
+      if (!res.ok) throw new Error(`Export failed: HTTP ${res.status}`)
+      const blob = await res.blob()
+      const ext = fmt === 'csv' ? 'csv' : 'json'
+      const filename = `analysis_${result.analysis_id.slice(0, 8)}.${ext}`
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(a.href)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '导出失败'
+      setError(msg)
+    } finally {
+      setIsExporting(false)
+    }
+  }, [result])
+
+  const handleRoomSelect = useCallback((roomIndex: number) => {
+    setSelectedRoomIndex(prev => prev === roomIndex ? null : roomIndex)
+  }, [])
+
   const handleGoBudget = () => {
     if (!result) {
       return
@@ -185,16 +228,28 @@ export function AreaCalculationPage() {
         <p>上传图纸并填写总面积后，系统会显示原图、分割结果及房间面积列表。</p>
         <form className="area-calc-form" onSubmit={handleSubmit}>
           <label className="area-calc-field">
-            <span>总面积（尺）</span>
-            <input
-              type="number"
-              min={0.01}
-              step="0.01"
-              value={totalArea}
-              onChange={(event) => setTotalArea(event.target.value)}
-              required
-              placeholder="例如 1500"
-            />
+            <span>总建筑面积（{UNIT_FULL_LABELS[unit]}）</span>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <input
+                type="number"
+                min={0.01}
+                step="0.01"
+                value={totalArea}
+                onChange={(event) => setTotalArea(event.target.value)}
+                required
+                placeholder={unit === 'sqft' ? '例如 1500' : unit === 'ping' ? '例如 50' : '例如 140'}
+                style={{ flex: '2 1 0', minWidth: 0 }}
+              />
+              <select
+                value={unit}
+                onChange={(e) => setUnit(e.target.value as AnalyzeUnit)}
+                style={{ flex: '1 1 0', minWidth: 0, padding: '4px 6px', borderRadius: '4px', border: '1px solid #555', background: 'inherit', color: 'inherit', cursor: 'pointer' }}
+              >
+                {(Object.keys(UNIT_LABELS) as AnalyzeUnit[]).map((u) => (
+                  <option key={u} value={u}>{UNIT_LABELS[u]}</option>
+                ))}
+              </select>
+            </div>
           </label>
           <label className="area-calc-field area-calc-upload">
             <span>平面图文件</span>
@@ -302,13 +357,33 @@ export function AreaCalculationPage() {
                 >
                   房间边界
                 </button>
+                {result?.rooms?.some(r => r.vector_region) && (
+                  <button
+                    type="button"
+                    className={overlayMode === 'vector' ? 'active' : ''}
+                    onClick={() => setOverlayMode('vector')}
+                  >
+                    矢量边界
+                  </button>
+                )}
               </div>
             </div>
-            <div className="area-image-stage">
+            <div className="area-image-stage" ref={imageStageRef} style={{ position: 'relative' }}>
               {baseImageUrl ? (
                 <>
                   <img src={baseImageUrl} alt="平面图底图" className="area-image-base" />
-                  {currentOverlayUrl ? <img src={currentOverlayUrl} alt="分割覆盖图" className="area-image-overlay" /> : null}
+                  {overlayMode !== 'vector' && currentOverlayUrl
+                    ? <img src={currentOverlayUrl} alt="分割覆盖图" className="area-image-overlay" />
+                    : null}
+                  {overlayMode === 'vector' && result?.rooms && (
+                    <VectorOverlay
+                      rooms={result.rooms}
+                      selectedRoomIndex={selectedRoomIndex}
+                      onRoomClick={handleRoomSelect}
+                      imageWidth={result.image_width}
+                      imageHeight={result.image_height}
+                    />
+                  )}
                 </>
               ) : (
                 <p>上传并分析后可查看处理结果</p>
@@ -323,32 +398,50 @@ export function AreaCalculationPage() {
             <>
               <p className="area-result-id">Analysis ID: {result.analysis_id}</p>
               <ul className="area-room-list">
-                {result.rooms.map((room, index) => (
-                  <li key={`${room.name}-${index}`} className="area-room-item">
+                {result.rooms.map((room, index) => {
+                  const roomIdx = room.room_index ?? index
+                  const isSelected = selectedRoomIndex === roomIdx
+                  return (
+                  <li
+                    key={`${room.name}-${index}`}
+                    className={`area-room-item${isSelected ? ' area-room-item--selected' : ''}`}
+                    onClick={() => handleRoomSelect(roomIdx)}
+                    style={{ cursor: 'pointer' }}
+                  >
                     <span
                       className="area-room-dot"
-                      style={{ backgroundColor: ROOM_COLORS[(room.room_index ?? index) % ROOM_COLORS.length] }}
+                      style={{ backgroundColor: ROOM_COLORS[roomIdx % ROOM_COLORS.length] }}
                     />
                     <div className="area-room-meta">
                       <strong>{room.name}</strong>
                       <span>比例分配：{formatArea((room.area_ratio ?? 0) * 100)}%</span>
+                      {room.vector_region && <span className="area-tag" style={{ fontSize: '10px', padding: '1px 4px' }}>矢量</span>}
                     </div>
                     <div className="area-room-values">
                       <strong>{formatArea(room.area_sqft)} sq ft</strong>
                       <span>{formatArea(room.area_ping)} 坪</span>
                     </div>
                   </li>
-                ))}
+                  )
+                })}
               </ul>
+
+              {/* Phase 9: selected room wall detail panel */}
+              {selectedRoomIndex !== null && (() => {
+                const sel = result.rooms.find(r => (r.room_index ?? result.rooms.indexOf(r)) === selectedRoomIndex)
+                if (!sel) return null
+                const color = ROOM_COLORS[selectedRoomIndex % ROOM_COLORS.length]
+                return <RoomWallDetail room={sel} color={color} />
+              })()}
 
               <div className="area-total-row">
                 <span>总面积（输入）</span>
-                <strong>{formatArea(displayedTotalInput)} sq ft</strong>
+                <strong>{formatArea(displayedTotalInput)} {UNIT_FULL_LABELS[unit]}</strong>
               </div>
               <div className="area-total-row">
                 <span>计算总面积</span>
                 <strong>
-                  {formatArea(computedTotalSqft)} sq ft ({formatArea(computedTotalPing)} 坪)
+                  {formatArea(computedTotalSqft)} sq ft / {formatArea(computedTotalPing)} 坪
                 </strong>
               </div>
 
@@ -384,6 +477,28 @@ export function AreaCalculationPage() {
                     : ''}
                 </p>
               ) : null}
+              {result.analysis_id && (
+                <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                  <button
+                    type="button"
+                    className="budget-cta"
+                    style={{ flex: 1, fontSize: '13px', padding: '6px 10px' }}
+                    disabled={isExporting}
+                    onClick={() => handleExport('json')}
+                  >
+                    {isExporting ? '导出中...' : '↓ JSON'}
+                  </button>
+                  <button
+                    type="button"
+                    className="budget-cta"
+                    style={{ flex: 1, fontSize: '13px', padding: '6px 10px' }}
+                    disabled={isExporting}
+                    onClick={() => handleExport('csv')}
+                  >
+                    {isExporting ? '导出中...' : '↓ CSV'}
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <p className="area-empty">暂无结果。上传图纸并点击“开始分析”后会显示房间列表。</p>
@@ -392,5 +507,215 @@ export function AreaCalculationPage() {
         </aside>
       </div>
     </section>
+  )
+}
+
+// ─── Phase 9 – Room Wall Detail Panel ─────────────────────────────────────
+// Draws directly from measurements.wall_segments (actual pixel coords),
+// so all wall labels are always shown regardless of simplified outline.
+function RoomWallDetail({ room, color }: { room: AnalyzeRoom; color: string }) {
+  const vr = room.vector_region
+  const measurements = room.measurements
+  const wallSegs = measurements?.wall_segments ?? []
+
+  // Need at least an outline to draw
+  if (!vr?.coordinates?.length && wallSegs.length === 0) return null
+
+  // Collect all coordinates (outline + wall segments) for viewBox
+  const allPts: [number, number][] = []
+  if (vr?.coordinates) {
+    for (const c of vr.coordinates) allPts.push([c[0], c[1]])
+  }
+  for (const s of wallSegs) {
+    allPts.push([s.coords_start[0], s.coords_start[1]])
+    allPts.push([s.coords_end[0], s.coords_end[1]])
+  }
+  if (allPts.length === 0) return null
+
+  const xs = allPts.map(([x]) => x)
+  const ys = allPts.map(([, y]) => y)
+  const minX = Math.min(...xs), maxX = Math.max(...xs)
+  const minY = Math.min(...ys), maxY = Math.max(...ys)
+  const w = maxX - minX || 1
+  const h = maxY - minY || 1
+  const pad = Math.max(w, h) * 0.14
+  const vbX = minX - pad, vbY = minY - pad
+  const vbW = w + pad * 2, vbH = h + pad * 2
+
+  // Filter out noise: only show segments longer than 5% of the longest wall
+  // (short segments are artifacts from polygon smoothing, not real walls)
+  const maxSegLen = wallSegs.length > 0 ? Math.max(...wallSegs.map(s => s.length_real)) : 0
+  const minShowLen = maxSegLen * 0.05
+  const displaySegs = wallSegs.filter(s => s.length_real >= minShowLen)
+
+  const outlineCoords = vr?.coordinates?.slice(0, -1) ?? []
+  const outlinePoints = outlineCoords.map(([x, y]) => `${x},${y}`).join(' ')
+  const strokeW = Math.max(w, h) * 0.012
+  const fontSize = Math.max(w, h) * 0.06
+
+  return (
+    <div style={{ marginTop: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '10px' }}>
+      <p style={{ fontSize: '12px', opacity: 0.65, marginBottom: '6px' }}>
+        {room.name} 墙段示意图
+      </p>
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
+        style={{ width: '100%', maxHeight: '200px', display: 'block' }}
+      >
+        {/* Outline fill */}
+        {outlinePoints && (
+          <polygon
+            points={outlinePoints}
+            fill={color} fillOpacity={0.12}
+            stroke={color} strokeWidth={strokeW}
+          />
+        )}
+        {/* Draw each wall segment with its length label (noise-filtered) */}
+        {displaySegs.map((seg, idx) => {
+          const [x0, y0] = seg.coords_start
+          const [x1, y1] = seg.coords_end
+          const mx = (x0 + x1) / 2
+          const my = (y0 + y1) / 2
+          const isShared = seg.is_shared
+          const label = seg.length_real.toFixed(1)
+          // Offset label perpendicular to edge so it doesn't overlap the line
+          const dx = x1 - x0, dy = y1 - y0
+          const len = Math.sqrt(dx * dx + dy * dy) || 1
+          // Perpendicular unit normal, biased outward (away from centroid of outline)
+          const nx = -dy / len, ny = dx / len
+          const offset = Math.max(w, h) * 0.05
+          const lx = mx + nx * offset
+          const ly = my + ny * offset
+          return (
+            <g key={idx}>
+              {isShared && (
+                <line
+                  x1={x0} y1={y0} x2={x1} y2={y1}
+                  stroke="#f59e0b"
+                  strokeWidth={strokeW * 1.5}
+                  strokeDasharray={`${strokeW * 3} ${strokeW * 2}`}
+                  strokeOpacity={0.85}
+                />
+              )}
+              <text
+                x={lx} y={ly}
+                textAnchor="middle" dominantBaseline="central"
+                fontSize={fontSize}
+                fill={isShared ? '#f59e0b' : '#e5e7eb'}
+                stroke="#000" strokeWidth={fontSize * 0.18}
+                paintOrder="stroke"
+                style={{ fontWeight: 600 }}
+              >
+                {label}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+      {wallSegs.some(s => s.is_shared) && (
+        <p style={{ fontSize: '10px', color: '#f59e0b', marginTop: '4px' }}>
+          橙色虚线 = 与邻房共享墙段
+        </p>
+      )}
+      {measurements?.area_real != null && (
+        <p style={{ fontSize: '11px', opacity: 0.7, marginTop: '2px' }}>
+          面积 {measurements.area_real.toFixed(2)} {measurements.area_unit ?? ''}
+          {'  ·  '}{displaySegs.length} 段墙
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ─── Phase 6 – Vector Overlay Component (FR-002, FR-004) ──────────────────
+// viewBox MUST span the full image pixel dimensions so polygon coordinates
+// (which are in image pixel space) align exactly with the displayed image.
+function VectorOverlay({
+  rooms,
+  selectedRoomIndex,
+  onRoomClick,
+  imageWidth,
+  imageHeight,
+}: {
+  rooms: AnalyzeRoom[]
+  selectedRoomIndex: number | null
+  onRoomClick: (idx: number) => void
+  imageWidth?: number | null
+  imageHeight?: number | null
+}) {
+  const roomsWithVector = rooms.filter(r => r.vector_region?.coordinates?.length)
+  if (!roomsWithVector.length) return null
+
+  // Use full image dimensions for viewBox so polygon coords align with image pixels.
+  // Fall back to computing from polygon extents if image dims aren't available.
+  let viewBox: string
+  let refH = 1
+  if (imageWidth && imageHeight && imageWidth > 0 && imageHeight > 0) {
+    viewBox = `0 0 ${imageWidth} ${imageHeight}`
+    refH = imageHeight
+  } else {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    for (const room of roomsWithVector) {
+      for (const [x, y] of room.vector_region!.coordinates) {
+        if (x < minX) minX = x
+        if (y < minY) minY = y
+        if (x > maxX) maxX = x
+        if (y > maxY) maxY = y
+      }
+    }
+    const padX = (maxX - minX) * 0.03
+    const padY = (maxY - minY) * 0.03
+    viewBox = `${minX - padX} ${minY - padY} ${maxX - minX + padX * 2} ${maxY - minY + padY * 2}`
+    refH = maxY - minY
+  }
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={viewBox}
+      preserveAspectRatio="xMidYMid meet"
+      className="area-image-overlay area-vector-overlay"
+      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+    >
+      {roomsWithVector.map((room) => {
+        const roomIdx = room.room_index ?? rooms.indexOf(room)
+        const isSelected = selectedRoomIndex === roomIdx
+        const coords = room.vector_region!.coordinates
+        const points = coords.map(([x, y]) => `${x},${y}`).join(' ')
+        const color = ROOM_COLORS[roomIdx % ROOM_COLORS.length]
+        const inner = coords.slice(0, -1)
+        const cx = inner.reduce((s, [x]) => s + x, 0) / (inner.length || 1)
+        const cy = inner.reduce((s, [, y]) => s + y, 0) / (inner.length || 1)
+        const labelSize = refH * 0.030
+        return (
+          <g key={roomIdx} style={{ pointerEvents: 'all' }}>
+            <polygon
+              points={points}
+              fill={isSelected ? color : 'transparent'}
+              fillOpacity={isSelected ? 0.30 : 0}
+              stroke={color}
+              strokeWidth={isSelected ? 2 : 1.2}
+              strokeOpacity={isSelected ? 1 : 0.80}
+              style={{ cursor: 'pointer' }}
+              onClick={() => onRoomClick(roomIdx)}
+            />
+            {isSelected && (
+              <text
+                x={cx} y={cy}
+                textAnchor="middle" dominantBaseline="central"
+                fontSize={labelSize}
+                fill="#fff"
+                stroke="#000" strokeWidth={labelSize * 0.12}
+                paintOrder="stroke"
+                style={{ pointerEvents: 'none', fontWeight: 700 }}
+              >
+                {room.name}
+              </text>
+            )}
+          </g>
+        )
+      })}
+    </svg>
   )
 }

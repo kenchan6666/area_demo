@@ -1773,3 +1773,427 @@ def geom_to_coords_for_room(geom) -> list[list[float]] | None:
     if best.is_empty or not getattr(best, "exterior", None) or not best.exterior:
         return None
     return [[float(c[0]), float(c[1])] for c in best.exterior.coords]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 6 – T044: simplify_polygon_to_vector (FR-002, FR-004)
+# ─────────────────────────────────────────────────────────────────────────────
+
+_SIMPLIFY_TOLERANCE_DEFAULT = 5.0   # pixels — base tolerance (overridden by adaptive calc below)
+_SIMPLIFY_TOLERANCE_COARSE = 10.0   # fallback for very large polygons (>50k px²)
+_SIMPLIFY_MIN_VERTICES = 4          # minimum meaningful polygon after simplification
+
+# Convex-hull substitution threshold:
+# If poly.area / convex_hull.area >= this ratio, the polygon is "nearly rectangular/convex"
+# (e.g. a rectangle with a small door-bump protrusion) → replace with convex hull.
+#
+# Calibration:
+#   Door-fill bump (KIT):        ratio ≈ 0.96+ → triggers ✓
+#   Step/L-shape boundary:       ratio ≈ 0.80–0.92 → does NOT trigger ✓
+#   Tiny notch (<5% area):       ratio ≈ 0.95+ → triggers (acceptable, artifact)
+# Setting to 0.95 prevents legitimate room boundary concavities from being filled.
+_CONVEX_RATIO_THRESHOLD = 0.95
+
+# Collinear merging: remove intermediate vertex if turn angle is below this (degrees)
+_COLLINEAR_ANGLE_DEG = 12.0
+
+
+def _orthogonalize_rectilinear(
+    poly: "Polygon",
+    angle_snap_deg: float = 25.0,
+    min_edge_px: float = 2.0,
+    max_area_change: float = 0.22,
+) -> "Polygon":
+    """
+    Snap polygon edges to the nearest horizontal/vertical direction, then
+    rebuild vertices from intersections of adjacent snapped edge lines.
+
+    This converts "slightly tilted walls" and staircase morphological artifacts
+    into clean right-angle outlines, matching the visual appearance users expect
+    from a rectilinear floor plan.
+
+    Preserves legitimate room shapes (L-shape, step shape) — only edge ANGLES
+    are snapped, not positions.  If the reconstructed polygon differs in area
+    by more than max_area_change, the original polygon is returned unchanged.
+    """
+    import math as _math
+
+    coords = list(poly.exterior.coords[:-1])
+    n = len(coords)
+    if n < 4:
+        return poly
+
+    pts = np.array(coords, dtype=float)
+
+    # ── 1. Compute per-edge direction, snap to 0/90/180/270 ────────────────
+    dirs: list[float | None] = []
+    for i in range(n):
+        dx = float(pts[(i + 1) % n][0] - pts[i][0])
+        dy = float(pts[(i + 1) % n][1] - pts[i][1])
+        length = _math.sqrt(dx * dx + dy * dy)
+        if length < min_edge_px:
+            dirs.append(None)
+            continue
+        angle = _math.degrees(_math.atan2(dy, dx))
+        snapped = round(angle / 90.0) * 90.0
+        diff = abs(angle - snapped)
+        if diff > 180:
+            diff = 360.0 - diff
+        dirs.append(snapped if diff <= angle_snap_deg else angle)
+
+    # ── 2. Remove degenerate edges, keep (start_point, direction) pairs ────
+    valid: list[tuple[np.ndarray, float]] = [
+        (pts[i], dirs[i]) for i in range(n) if dirs[i] is not None
+    ]
+    if len(valid) < 4:
+        return poly
+
+    # ── 3. Merge consecutive edges with same direction ─────────────────────
+    merged: list[tuple[np.ndarray, float]] = []
+    m = len(valid)
+    i = 0
+    while i < m:
+        pt_i, dir_i = valid[i]
+        j = i + 1
+        while j < m:
+            _, dir_j = valid[j % m]
+            diff = abs(dir_j - dir_i) % 360
+            if diff > 180:
+                diff = 360 - diff
+            if diff < 5.0:
+                j += 1
+            else:
+                break
+        merged.append((pt_i, dir_i))
+        i = j
+
+    if len(merged) < 3:
+        return poly
+
+    # ── 4. Rebuild vertices from intersections of adjacent snapped lines ───
+    new_pts: list[np.ndarray] = []
+    m2 = len(merged)
+    for i in range(m2):
+        p0, d0 = merged[i]
+        p1, d1 = merged[(i + 1) % m2]
+        r0, r1 = _math.radians(d0), _math.radians(d1)
+        v0 = np.array([_math.cos(r0), _math.sin(r0)])
+        v1 = np.array([_math.cos(r1), _math.sin(r1)])
+        # Solve: p0 + t*v0 = p1 + s*v1
+        A = np.array([[v0[0], -v1[0]], [v0[1], -v1[1]]])
+        b = np.array([p1[0] - p0[0], p1[1] - p0[1]])
+        det = float(A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0])
+        if abs(det) < 1e-6:
+            new_pts.append((p0 + p1) * 0.5)
+        else:
+            t = float((b[0] * A[1, 1] - b[1] * A[0, 1]) / det)
+            new_pts.append(p0 + t * v0)
+
+    if len(new_pts) < 3:
+        return poly
+
+    try:
+        from shapely.geometry import Polygon as _SP
+        candidate = _SP(new_pts).buffer(0)
+        if candidate.is_empty or not candidate.is_valid:
+            return poly
+        # Reject if area changed too much (degenerate intersection)
+        if poly.area > 0 and abs(float(candidate.area) - float(poly.area)) / float(poly.area) > max_area_change:
+            return poly
+        return candidate
+    except Exception:
+        return poly
+
+
+def _merge_collinear_vertices(coords: list, angle_tol_deg: float = _COLLINEAR_ANGLE_DEG) -> list:
+    """
+    Remove vertices where consecutive edges are nearly collinear.
+    This cleans up staircase artifacts from morphological operations.
+    Returns a new closed coordinate list (last == first).
+    """
+    pts = [c for c in coords[:-1]]  # strip repeated endpoint
+    n = len(pts)
+    if n < 4:
+        return coords
+    pts_arr = np.array(pts, dtype=float)
+    keep = []
+    for i in range(n):
+        prev = pts_arr[(i - 1) % n]
+        curr = pts_arr[i]
+        nxt = pts_arr[(i + 1) % n]
+        v1 = curr - prev
+        v2 = nxt - curr
+        len1 = float(np.linalg.norm(v1))
+        len2 = float(np.linalg.norm(v2))
+        if len1 < 0.5 or len2 < 0.5:
+            keep.append(pts[i])
+            continue
+        cos_a = float(np.dot(v1, v2) / (len1 * len2))
+        cos_a = max(-1.0, min(1.0, cos_a))
+        turn_deg = float(np.degrees(np.arccos(abs(cos_a))))
+        if turn_deg > angle_tol_deg:
+            keep.append(pts[i])
+    if len(keep) < 3:
+        return coords
+    keep.append(keep[0])
+    return keep
+
+
+def simplify_polygon_to_vector(
+    geom,
+    *,
+    tolerance: float | None = None,
+    preserve_topology: bool = True,
+) -> dict | None:
+    """
+    Simplify a Shapely Polygon/MultiPolygon to a compact [[x,y],...] coordinate list.
+
+    Strategy (in order):
+    1. Douglas-Peucker simplification (removes sub-pixel noise).
+    2. Collinear vertex merging (removes staircase door-bump artifacts).
+    3. Near-convex substitution: if area/convex_hull_area > threshold (polygon is
+       nearly rectangular/convex after door-closing), replace with convex_hull for
+       a clean geometric shape (e.g. rectangle instead of rectangle-with-door-bump).
+
+    NOTE: This only affects the *visual vector boundary* (vector_region).
+    Area calculations and OCR remap use the original post-fix polygon.
+
+    Returns a dict matching VectorRegionSchema, or None on failure.
+    """
+    if geom is None or (hasattr(geom, "is_empty") and geom.is_empty):
+        return None
+
+    # Resolve MultiPolygon to largest part
+    if hasattr(geom, "geoms"):
+        parts = [g for g in geom.geoms if g is not None and not g.is_empty and g.is_valid]
+        if not parts:
+            return None
+        geom = max(parts, key=lambda g: float(getattr(g, "area", 0.0)))
+
+    if not hasattr(geom, "exterior") or geom.exterior is None:
+        return None
+    if geom.is_empty or not geom.is_valid:
+        try:
+            geom = geom.buffer(0)
+        except Exception:
+            return None
+        if geom.is_empty or not geom.is_valid:
+            return None
+
+    # Auto-select tolerance: adaptive based on polygon bounding-box diagonal.
+    # ~3% of diagonal removes morphological staircases (typically 5–20px) while
+    # preserving real room features (door widths ~40px+, corridors ~50px+).
+    import math as _math_tol
+    if tolerance is None:
+        bounds = geom.bounds
+        diagonal = _math_tol.sqrt(
+            (bounds[2] - bounds[0]) ** 2 + (bounds[3] - bounds[1]) ** 2
+        )
+        tolerance = max(5.0, diagonal * 0.030)
+
+    def _dp_safe(poly, tol):
+        try:
+            s = poly.simplify(tol, preserve_topology=preserve_topology)
+        except Exception:
+            return poly
+        if hasattr(s, "geoms"):
+            parts = [g for g in s.geoms if not g.is_empty and g.is_valid]
+            s = max(parts, key=lambda g: float(g.area)) if parts else poly
+        return s if (hasattr(s, "exterior") and s.exterior and not s.is_empty) else poly
+
+    # Step 1: first D-P pass — removes large-scale noise
+    simplified = _dp_safe(geom, tolerance)
+
+    # Step 2: orthogonal snapping — snap edges to H/V, rebuild vertices from intersections
+    # This removes diagonal artifacts from morphological door-closing operations
+    # while preserving legitimate right-angle room boundaries (L-shape, step shape, etc.)
+    try:
+        ortho = _orthogonalize_rectilinear(simplified)
+        if (ortho is not None
+                and not ortho.is_empty
+                and ortho.is_valid
+                and hasattr(ortho, "exterior")
+                and ortho.exterior is not None
+                and len(list(ortho.exterior.coords)) >= _SIMPLIFY_MIN_VERTICES + 1):
+            simplified = ortho
+    except Exception:
+        pass
+
+    # Step 3: second D-P pass AFTER orthogonalization — removes small staircase steps
+    # that remain after snapping. A step of height H will be removed if H < tolerance.
+    simplified = _dp_safe(simplified, tolerance)
+
+    # Step 4: collinear vertex merging — cleans up any remaining near-collinear vertices
+    raw_coords = list(simplified.exterior.coords)
+    raw_coords = _merge_collinear_vertices(raw_coords, _COLLINEAR_ANGLE_DEG)
+
+    if len(raw_coords) < _SIMPLIFY_MIN_VERTICES + 1:
+        raw_coords = list(geom.exterior.coords)
+        if len(raw_coords) < _SIMPLIFY_MIN_VERTICES + 1:
+            return None
+        tolerance = 0.0
+
+    # Rebuild polygon from cleaned coords to check convexity
+    try:
+        from shapely.geometry import Polygon as _Poly
+        cleaned_poly = _Poly(raw_coords).buffer(0)
+    except Exception:
+        cleaned_poly = simplified
+
+    # Step 4: near-convex substitution
+    # If the polygon is nearly convex (area ≥ 95% of convex hull), use convex hull.
+    # This turns "rectangle-with-door-bump" → clean rectangle.
+    try:
+        if (cleaned_poly is not None
+                and not cleaned_poly.is_empty
+                and cleaned_poly.is_valid
+                and hasattr(cleaned_poly, "convex_hull")):
+            hull = cleaned_poly.convex_hull
+            if (hull is not None
+                    and not hull.is_empty
+                    and float(hull.area) > 0
+                    and float(cleaned_poly.area) / float(hull.area) >= _CONVEX_RATIO_THRESHOLD):
+                # Use convex hull as the vector representation
+                hull_coords = list(hull.exterior.coords)
+                hull_coords = _merge_collinear_vertices(hull_coords, _COLLINEAR_ANGLE_DEG)
+                if len(hull_coords) >= _SIMPLIFY_MIN_VERTICES + 1:
+                    raw_coords = hull_coords
+                    tolerance = -1.0  # sentinel: convex hull was used
+    except Exception:
+        pass
+
+    # Ensure closed ring (last == first)
+    coords = [[round(float(x), 2), round(float(y), 2)] for x, y in raw_coords]
+    if coords[0] != coords[-1]:
+        coords.append(coords[0])
+
+    return {
+        "type": "polygon",
+        "coordinates": coords,
+        "simplification_tolerance": round(tolerance, 2),
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 7+8 – T047/T048: compute_wall_segments (FR-005, FR-P12)
+# Computes per-room wall segment lengths and identifies shared walls.
+# ─────────────────────────────────────────────────────────────────────────────
+
+_WALL_SHARED_TOLERANCE = 3.0   # pixels: two segment endpoints are "shared" if within this distance
+_PIXEL_TO_UNIT_FALLBACK = 1.0  # identity if calibration scale not provided
+
+
+def _segment_hash(x0: float, y0: float, x1: float, y1: float) -> str:
+    """Stable unique hash for an undirected segment (sorted endpoints)."""
+    import hashlib
+    a = (round(x0, 1), round(y0, 1))
+    b = (round(x1, 1), round(y1, 1))
+    lo, hi = (a, b) if a <= b else (b, a)
+    raw = f"{lo[0]},{lo[1]}-{hi[0]},{hi[1]}"
+    return hashlib.md5(raw.encode()).hexdigest()[:12]
+
+
+def _extract_segments(poly: Polygon) -> list[tuple[float, float, float, float]]:
+    """Return list of (x0,y0,x1,y1) edge segments from a Polygon's exterior."""
+    if poly is None or poly.is_empty or not hasattr(poly, "exterior"):
+        return []
+    coords = list(poly.exterior.coords)
+    segs = []
+    for i in range(len(coords) - 1):
+        x0, y0 = coords[i]
+        x1, y1 = coords[i + 1]
+        segs.append((float(x0), float(y0), float(x1), float(y1)))
+    return segs
+
+
+def _segment_length_px(x0: float, y0: float, x1: float, y1: float) -> float:
+    return float(np.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2))
+
+
+def _segments_are_shared(
+    ax0: float, ay0: float, ax1: float, ay1: float,
+    bx0: float, by0: float, bx1: float, by1: float,
+    tol: float = _WALL_SHARED_TOLERANCE,
+) -> bool:
+    """Check if two segments are approximately the same undirected line segment."""
+    def near(p1x: float, p1y: float, p2x: float, p2y: float) -> bool:
+        return (abs(p1x - p2x) <= tol) and (abs(p1y - p2y) <= tol)
+    return (near(ax0, ay0, bx0, by0) and near(ax1, ay1, bx1, by1)) or \
+           (near(ax0, ay0, bx1, by1) and near(ax1, ay1, bx0, by0))
+
+
+def compute_wall_segments(
+    polygons: list,
+    *,
+    pixel_to_unit_scale: float = _PIXEL_TO_UNIT_FALLBACK,
+    length_unit: str = "sqft",
+    room_names: list[str] | None = None,
+) -> list[list[dict]]:
+    """
+    Compute wall segments for each room polygon.
+
+    For each room, extract exterior edges, compute real-world length, and detect
+    segments shared with an adjacent room (shared wall identification, FR-005).
+
+    Args:
+        polygons: List of Shapely Polygons (post-fix, in pixel coordinates).
+        pixel_to_unit_scale: Conversion factor: real_length = px_length * scale.
+        length_unit: "sqft" | "ping" | "m2" (label only; scale must match).
+        room_names: Optional list of room names for neighbor annotation.
+
+    Returns:
+        List of per-room wall segment dicts (matching WallSegmentSchema).
+        One entry per polygon, in the same order as `polygons`.
+    """
+    if not polygons:
+        return []
+
+    names = room_names or [f"Room {i}" for i in range(len(polygons))]
+
+    # Build all segments indexed by room
+    all_room_segs: list[list[tuple[float, float, float, float]]] = []
+    for poly in polygons:
+        if hasattr(poly, "geoms"):
+            parts = [g for g in poly.geoms if not g.is_empty and g.is_valid]
+            poly = max(parts, key=lambda g: g.area) if parts else None
+        segs = _extract_segments(poly) if poly is not None else []
+        all_room_segs.append(segs)
+
+    result: list[list[dict]] = []
+    for room_i, segs_i in enumerate(all_room_segs):
+        room_wall_segs: list[dict] = []
+        for x0, y0, x1, y1 in segs_i:
+            length_px = _segment_length_px(x0, y0, x1, y1)
+            if length_px < 1.0:
+                continue
+            length_real = round(length_px * pixel_to_unit_scale, 3)
+            seg_id = _segment_hash(x0, y0, x1, y1)
+
+            # Check if this segment is shared with any other room
+            is_shared = False
+            neighbor_room_id: str | None = None
+            neighbor_room_name: str | None = None
+            for room_j, segs_j in enumerate(all_room_segs):
+                if room_j == room_i:
+                    continue
+                for bx0, by0, bx1, by1 in segs_j:
+                    if _segments_are_shared(x0, y0, x1, y1, bx0, by0, bx1, by1):
+                        is_shared = True
+                        neighbor_room_id = str(room_j)
+                        neighbor_room_name = names[room_j] if room_j < len(names) else None
+                        break
+                if is_shared:
+                    break
+
+            room_wall_segs.append({
+                "segment_id": seg_id,
+                "length_real": length_real,
+                "length_unit": length_unit,
+                "coords_start": [round(x0, 2), round(y0, 2)],
+                "coords_end": [round(x1, 2), round(y1, 2)],
+                "is_shared": is_shared,
+                "neighbor_room_id": neighbor_room_id,
+                "neighbor_room_name": neighbor_room_name,
+            })
+        result.append(room_wall_segs)
+    return result

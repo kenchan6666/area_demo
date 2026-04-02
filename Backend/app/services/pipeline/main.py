@@ -1755,7 +1755,50 @@ def run_unified_pipeline_production(
     fragment_candidates_idx: list[int] = []
     unresolved_areas_idx: list[int] = []
 
-    from app.services.pipeline.utils import geom_to_coords_for_room
+    from app.services.pipeline.utils import (
+        geom_to_coords_for_room,
+        simplify_polygon_to_vector,
+        compute_wall_segments,
+    )
+
+    # Phase 6+7: pre-compute orthogonalized polygons for each room
+    # (used for both vector_region display and wall segment computation — ensures consistency)
+    _ortho_polygons: list = []
+    for _p in polygons:
+        try:
+            _vr_tmp = simplify_polygon_to_vector(_p)
+            if _vr_tmp and len(_vr_tmp.get("coordinates", [])) >= 4:
+                from shapely.geometry import Polygon as _OrthoP
+                _op = _OrthoP(_vr_tmp["coordinates"]).buffer(0)
+                _ortho_polygons.append(_op if not _op.is_empty and _op.is_valid else _p)
+            else:
+                _ortho_polygons.append(_p)
+        except Exception:
+            _ortho_polygons.append(_p)
+
+    # Phase 7 – T047: pre-compute wall segments from ORTHOGONALIZED polygons
+    # Using orthogonalized polygons ensures wall segment coords match the SVG display.
+    # pixel_to_unit_scale = sqrt(total_area_real / total_area_px) gives 1D linear scale
+    _wall_segs_by_room: list[list[dict]] = []
+    try:
+        _total_area_val = total_area if total_area and total_area > 0 else None
+        if _total_area_val and _ortho_polygons:
+            _total_poly_area_px = sum(float(getattr(g, "area", 0.0)) for g in _ortho_polygons)
+            if _total_poly_area_px > 0:
+                _px_to_unit_scale = float(np.sqrt(_total_area_val / _total_poly_area_px))
+                _length_unit = unit or "sqft"
+                _room_names_for_wall = [
+                    display_names[j] if j < len(display_names) else f"Room {j}"
+                    for j in range(len(_ortho_polygons))
+                ]
+                _wall_segs_by_room = compute_wall_segments(
+                    _ortho_polygons,
+                    pixel_to_unit_scale=_px_to_unit_scale,
+                    length_unit=_length_unit,
+                    room_names=_room_names_for_wall,
+                )
+    except Exception as _e_wall:
+        logger.debug("pipeline: wall segment pre-compute failed: %s", _e_wall)
 
     for i, geom in enumerate(polygons):
         ar = area_results[i] if i < len(area_results) else {"area_sqft": 0.0, "area_ping": 0.0, "area": None, "area_ratio": None}
@@ -1832,6 +1875,35 @@ def run_unified_pipeline_production(
             room_kw["seed_source"] = "geometric"
         else:
             room_kw["seed_source"] = None
+
+        # Phase 6 – T045: vector_region (simplified polygon for FR-002/FR-004)
+        try:
+            vr = simplify_polygon_to_vector(geom)
+            if vr is not None:
+                from app.schemas import VectorRegionSchema
+                room_kw["vector_region"] = VectorRegionSchema(**vr)
+        except Exception as _e_vr:
+            logger.debug("pipeline: vector_region simplification failed for room %d: %s", i, _e_vr)
+
+        # Phase 7+8 – T047/T048: measurements (wall segment lengths + shared wall metadata)
+        try:
+            if i < len(_wall_segs_by_room):
+                from app.schemas import RoomMeasurementsSchema, WallSegmentSchema
+                raw_segs = _wall_segs_by_room[i]
+                validated_segs = []
+                for seg_dict in raw_segs:
+                    try:
+                        validated_segs.append(WallSegmentSchema(**seg_dict))
+                    except Exception:
+                        pass
+                area_res_i = area_results[i] if i < len(area_results) else {}
+                room_kw["measurements"] = RoomMeasurementsSchema(
+                    area_real=area_res_i.get("area"),
+                    area_unit=unit or "sqft",
+                    wall_segments=validated_segs,
+                )
+        except Exception as _e_meas:
+            logger.debug("pipeline: measurements assembly failed for room %d: %s", i, _e_meas)
 
         if sr is not None:
             sem_conf = sr.semantic_role_confidence

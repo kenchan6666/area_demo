@@ -161,12 +161,43 @@ export type PostfixPolygonMeta = {
   ocr_remap_applied?: boolean
 }
 
+// Phase 6: vector_region types (FR-002, FR-004)
+export type AnalyzeUnit = 'sqft' | 'ping' | 'm2'
+
+export type VectorRegion = {
+  type: 'polygon'
+  coordinates: [number, number][]
+  simplification_tolerance?: number | null
+}
+
+export type WallSegment = {
+  segment_id: string
+  length_real: number
+  length_unit: AnalyzeUnit
+  coords_start: [number, number]
+  coords_end: [number, number]
+  is_shared?: boolean
+  neighbor_room_id?: string | null
+  neighbor_room_name?: string | null
+}
+
+export type RoomMeasurements = {
+  area_real?: number | null
+  area_unit?: AnalyzeUnit | null
+  wall_segments: WallSegment[]
+}
+
 export type AnalyzeRoom = {
   name: string
   room_index?: number | null
   area_sqft: number
   area_ping: number
   area_ratio?: number | null
+  room_layer?: string | null
+  // Phase 6: vector boundary
+  vector_region?: VectorRegion | null
+  // Phase 7: wall segment lengths
+  measurements?: RoomMeasurements | null
 }
 
 export type AnalyzeResponse = {
@@ -184,6 +215,9 @@ export type AnalyzeResponse = {
   message?: string | null
   mode: AnalyzeMode
   analysis_version?: string | null
+  // Image pixel dimensions for accurate SVG overlay alignment
+  image_width?: number | null
+  image_height?: number | null
   door_closure_meta?: DoorClosureMeta | null
   postfix_polygon_meta?: PostfixPolygonMeta | null
   closed_wall_mask_meta?: Record<string, unknown> | null

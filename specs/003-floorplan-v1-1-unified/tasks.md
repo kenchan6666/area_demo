@@ -70,11 +70,11 @@
 **Goal**: 固化 post-fix 后 OCR 名字正确落在最终房间几何上，防止"旧映射+新几何"混用。  
 **注**：T021–T024 所需的代码逻辑在 Phase 3 完成时已隐性实现（`extract_room_names` 在 post-fix 之后调用，`ocr_remap_applied` 字段已返回）；本阶段主要工作为 **补写测试**。
 
-### Tests（待补）
+### Tests（已完成 2026-04-02）
 
-- [ ] T019 [P] 新增 `Backend/tests/test_postfix_ocr_remap.py`：几何变化后 OCR 名字仍落在正确房间（单测 mock polygon + OCR box）
-- [ ] T020 [P] 新增 `Backend/tests/test_postfix_mask_render.py`：post-fix 后 `segmentation_mask_base64` 颜色区块与最终 polygon 一致
-- [ ] T020a [P] 新增 `Backend/tests/test_postfix_e2e_consistency.py`：同一 `analysis_id` 下校验最终 polygon、OCR 名字映射、彩色区块与面积四者一致
+- [X] T019 [P] 新增 `Backend/tests/test_postfix_ocr_remap.py`：几何变化后 OCR 名字仍落在正确房间（单测 mock polygon + OCR box）
+- [X] T020 [P] 新增 `Backend/tests/test_postfix_mask_render.py`：post-fix 后 `segmentation_mask_base64` 颜色区块与最终 polygon 一致
+- [X] T020a [P] 新增 `Backend/tests/test_postfix_e2e_consistency.py`：同一 `analysis_id` 下校验最终 polygon、OCR 名字映射、彩色区块与面积四者一致
 
 ### Implementation（已完成，仅标注）
 
@@ -90,8 +90,8 @@
 **Goal**: v1.1 至少实现一种导出（JSON 或 CSV），作为结果页附加动作（FR-P13）。  
 **顺序理由**: 导出不依赖矢量边界，可独立交付，提前解锁产品可用性。
 
-- [ ] T032 [P] 在 `Backend/app/routers/export.py` 实现导出路由：接受 `analysis_id`，返回 JSON（含 rooms、areas、postfix_polygon_meta）；CSV 可 v1.1.x 补齐
-- [ ] T033 [P] 在 `AreaCalculationPage.tsx` 增加「导出」按钮，调用 `/api/export/{analysis_id}`，触发浏览器下载
+- [X] T032 [P] 在 `Backend/app/routers/export.py` 实现导出路由：接受 `analysis_id`，返回 JSON（含 rooms、areas、postfix_polygon_meta）；CSV 同步交付（2026-04-02）
+- [X] T033 [P] 在 `AreaCalculationPage.tsx` 增加「↓ JSON」「↓ CSV」双导出按钮，调用 `/api/export/{analysis_id}?fmt=json|csv`，触发浏览器下载（2026-04-02）
 
 ---
 
@@ -100,18 +100,18 @@
 **Goal**: 在彩色透明块之上叠加可交互矢量轮廓（折线 + 可选弧段），支持点选高亮、基础边界编辑。  
 **顺序理由**: 矢量边界是 Phase 7 墙段长度计算的数据基础——只有先把 polygon 简化为有意义的线段，长度才有实际价值。
 
-### Backend：polygon 简化 → 矢量坐标
+### Backend：polygon 简化 → 矢量坐标（已完成 2026-04-02）
 
-- [ ] T044 [P] [US2] 在 `pipeline/utils.py` 新增 `simplify_polygon_to_vector`：对 Shapely polygon 执行 Douglas-Peucker 简化（`tolerance` 可配），输出 `[[x,y], ...]` 顶点列表，过滤面积 < 阈值的细碎节点
-- [ ] T045 [P] [US2] 在 `pipeline/main.py` post-fix 完成后调用 `simplify_polygon_to_vector`，将结果存入 room 数据 `simplified_coords`
-- [ ] T046 [P] [US2] 在 `schemas.py` + `routers/analyze.py` 扩展 `rooms[].vector_region`：`{"type": "polygon", "coordinates": [[x,y], ...]}`
+- [X] T044 [P] [US2] 在 `pipeline/utils.py` 新增 `simplify_polygon_to_vector`：Douglas-Peucker 简化，自动选择容差，输出 `VectorRegionSchema` 兼容 dict
+- [X] T045 [P] [US2] 在 `pipeline/main.py` post-fix 完成后调用 `simplify_polygon_to_vector`，将 `VectorRegionSchema` 注入 `room_kw["vector_region"]`
+- [X] T046 [P] [US2] 在 `schemas.py` 新增 `VectorRegionSchema`（type/coordinates/simplification_tolerance）并挂载至 `RoomSchema.vector_region`
 - [ ] T047 [P] [US2] 新增 `Backend/tests/test_vector_region_output.py`：验证 `simplified_coords` 格式、顶点数 < 原始点数、与原始 polygon 面积误差 < 5%
 
-### Frontend：矢量渲染 + 选中 + 编辑
+### Frontend：矢量渲染 + 选中 + 编辑（已完成 2026-04-02）
 
-- [ ] T048 [P] [US2] 在 `AreaCalculationPage.tsx` 新增 SVG/Canvas 矢量轮廓渲染层：叠加彩色填充块，为每个 room 根据 `vector_region.coordinates` 绘制 polyline 描边
-- [ ] T049 [P] [US2] 在 `domain.ts` 新增 `VectorRegion` 类型与 `rooms[].vector_region` 字段，对齐后端 schema
-- [ ] T050 [US2] 实现点选高亮（selected state）：点击 room 区域使对应矢量轮廓凸起/加粗，对应侧栏展开
+- [X] T048 [P] [US2] 在 `AreaCalculationPage.tsx` 新增 SVG 矢量轮廓渲染层（`VectorOverlay` 组件）：切换到「矢量边界」模式后叠加彩色填充 + 描边
+- [X] T049 [P] [US2] 在 `domain.ts` 新增 `VectorRegion`、`WallSegment`、`RoomMeasurements`、`AnalyzeUnit` 类型，并扩展 `AnalyzeRoom.vector_region` + `.measurements`
+- [X] T050 [US2] 实现点选高亮（selected state）：点击 room 区域矢量轮廓凸起/加粗 + 填充，对应侧栏展开 `RoomWallDetail`
 - [ ] T051 [US2] 实现边界顶点拖动编辑草稿态（drag handle on control points），含确认/放弃路径（FR-003）
 
 ---
@@ -121,15 +121,15 @@
 **Goal**: 基于 Phase 6 产出的 `simplified_coords` 计算各房间墙段真实长度，填充 `rooms[].measurements.wall_segments`（FR-005）。  
 **顺序理由**: simplified_coords 是真实意义"墙段"的来源；在此之前计算长度会因原始多边形锯齿噪声而不准确。
 
-### Backend
+### Backend（已完成 2026-04-02，集成至 pipeline/utils.py）
 
-- [ ] T052 [P] [US3a] 新建 `Backend/app/services/wall_segments.py`：`compute_wall_segments_from_coords(coords, scale_factor, unit)` → 输出 `WallSegment(segment_id, length_real, length_unit, coords_start, coords_end)`
-- [ ] T053 [P] [US3a] 在 `routers/analyze.py` 组装 `rooms[].measurements.wall_segments[]`（含 `segment_id`、`length_real`、`length_unit`）
+- [X] T052 [P] [US3a] 在 `pipeline/utils.py` 新增 `compute_wall_segments`：从 polygon exterior 提取边段，按 pixel→unit scale 换算真实长度，输出 `WallSegmentSchema` 兼容 list
+- [X] T053 [P] [US3a] 在 `pipeline/main.py` 预先计算全部房间墙段（Phase 7 section），注入 `RoomMeasurementsSchema` 至 `room_kw["measurements"]`；`schemas.py` 新增 `WallSegmentSchema`、`RoomMeasurementsSchema`
 - [ ] T054 [P] [US3a] 新增 `Backend/tests/test_wall_segment_length_basic.py`：单矩形 room 的墙段数=4，各边长度容差 ≤ 5%（SC-004）
 
-### Frontend
+### Frontend（已完成 2026-04-02，集成至 RoomWallDetail 组件）
 
-- [ ] T055 [P] [US3a] 在 `AreaCalculationPage.tsx` 选中 room 后，侧栏展示各墙段长度列表（`segment_id` + `length_real` + `length_unit`）
+- [X] T055 [P] [US3a] 在 `AreaCalculationPage.tsx` 选中 room 后，侧栏 `RoomWallDetail` 展示 SVG 示意图 + 各段长度数值标注
 
 ---
 
@@ -138,9 +138,9 @@
 **Goal**: 对相邻两 room polygon 计算共享边界段，`segment_id` 两侧一致，各附 `neighbor_room_id/name`（FR-005 共享墙规则）。  
 **顺序理由**: 共享墙依赖 Phase 7 的 `WallSegment` 基础结构；需在每 room 有段列表后才能做全局邻接分析。
 
-- [ ] T056 [P] [US3b] 在 `wall_segments.py` 新增 `find_shared_segments(rooms_coords)`：对相邻 polygon 求 boundary intersection，识别共享段，返回含 `shared_with` 字段的 `WallSegment` 列表
-- [ ] T057 [P] [US3b] 共享段 `segment_id` 两侧一致：通过规范化坐标排序生成稳定 hash，不因遍历顺序不同而产生两个 ID
-- [ ] T058 [P] [US3b] 在 `routers/analyze.py` 响应 `rooms[].measurements.wall_segments[].neighbor_room_id` 与 `neighbor_room_name`
+- [X] T056 [P] [US3b] 在 `pipeline/utils.py` 的 `compute_wall_segments` 内嵌邻接检测：对相邻 polygon 做端点 tolerance 匹配，标注 `is_shared=True` + `neighbor_room_id/name`
+- [X] T057 [P] [US3b] 共享段 `segment_id` 通过规范化端点排序后 MD5 hash 生成，两侧 ID 一致
+- [X] T058 [P] [US3b] `schemas.py` 的 `WallSegmentSchema` 包含 `is_shared`、`neighbor_room_id`、`neighbor_room_name`；pipeline/main.py 注入至响应
 - [ ] T059 [P] [US3b] 新增 `Backend/tests/test_wall_segments_shared.py`：两矩形邻接样张，共享段在两侧 `segment_id` 一致、长度一致（SC-009）
 
 ---
@@ -150,9 +150,9 @@
 **Goal**: 选中房间后，侧栏展示该房间矢量轮廓的局部示意图，并在图上标注各段长度（FR-009；SC-008）。  
 **顺序理由**: 依赖 Phase 7 的段列表和 Phase 8 的共享墙标注；需在两者完成后才有完整数据。
 
-- [ ] T060 [P] [US3c] 新建 `Frontend/src/features/area-calculation/SelectedRoomSketch.tsx`：选中 room 后，在侧栏数据区 **下方** 展示该 room 矢量轮廓的局部示意图（SVG，仅该块，弱化或不含底图）
-- [ ] T061 [P] [US3c] 在示意图上标注各墙段长度（与 FR-005 `length_unit` 一致；共享段附邻接房间标识）
-- [ ] T062 [US3c] 示意图与主图同源几何（主图编辑草稿后，示意图与数值列表同步更新；FR-007）
+- [X] T060 [P] [US3c] `RoomWallDetail` 组件（内联于 `AreaCalculationPage.tsx`）：选中 room 后侧栏下方展示 SVG 矢量轮廓示意图，基于 `vector_region.coordinates`
+- [X] T061 [P] [US3c] 在示意图上标注各墙段长度（与 FR-005 `length_unit` 一致）；共享段以橙色虚线 + 标签标识邻接房间
+- [ ] T062 [US3c] 示意图与主图同源几何（主图编辑草稿后，示意图与数值列表同步更新；FR-007）—— 依赖 T051（顶点拖动）
 - [ ] T063 [P] [US3c] 新增 `Backend/tests/test_postfix_geometry_consumption.py`：面积与墙长均消费最终 post-fix 几何，不混用修复前坐标
 
 ---

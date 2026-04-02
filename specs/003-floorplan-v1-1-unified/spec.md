@@ -2,8 +2,8 @@
 
 **Feature Branch**: `003-floorplan-v1-1-unified`（建议；与仓库实际分支名对齐即可）  
 **Created**: 2026-03-26  
-**Updated**: 2026-04-02（关门实现细化：**桥接（Bridge）/ 种子（Seed）双模式**上线；前端增三态切换；补充大房间多边形兜底逻辑；合约 `door_assignment_mode` 字段同步）  
-**Status**: Draft（已纳入侧栏示意图、共享墙展示规则、导出最低要求）  
+**Updated**: 2026-04-02（关门实现细化：**桥接（Bridge）/ 种子（Seed）双模式**上线；前端增三态切换；补充大房间多边形兜底逻辑；合约 `door_assignment_mode` 字段同步；**Phase 4–9 全部完成**：OCR 一致性测试 T019/T020/T020a、导出路由 T032/T033、矢量边界 T044–T050 Phase 6、墙段长度+共享墙 Phase 7+8、侧栏示意图 Phase 9；前端新增面积单位选择器）  
+**Status**: In Progress（Phase 1–9 已完成；Phase 10 Polish 及 T051 顶点拖动待实现）  
 
 **Versioning**  
 

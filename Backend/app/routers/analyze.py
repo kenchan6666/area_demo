@@ -419,6 +419,8 @@ async def analyze_floor_plan(
             message="請輸入總面積以取得房間面積" if (not total_area_input or total_area_input <= 0) and rooms_list else None,
             ocr_detected_labels=out.get("ocr_detected_labels"),
             analysis_version="v1.1",
+            image_width=int(img.shape[1]) if img is not None else None,
+            image_height=int(img.shape[0]) if img is not None else None,
             door_closure_meta=out.get("door_closure_meta"),
             postfix_polygon_meta=out.get("postfix_polygon_meta"),
             closed_wall_mask_meta=out.get("closed_wall_mask_meta"),
