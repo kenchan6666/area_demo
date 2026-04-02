@@ -1,6 +1,6 @@
 # actionpro-p Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-03-30
+Auto-generated from all feature plans. Last updated: 2026-04-02
 
 ## Active Technologies
 - N/A for frontend persistence; browser memory/session state only for UI behavior (tokens remain HttpOnly cookie-managed by backend) (001-ui-portal-fullspec)
@@ -12,6 +12,11 @@ Auto-generated from all feature plans. Last updated: 2026-03-30
 - Frontend session/UI state only (no new backend persistence introduced by this feature) (001-ui-portal-fullspec)
 - TypeScript 5.9.x, React 19.x + React Router, Vite, Vitest, React Testing Library, existing UI/store utilities in `Frontend/src` (004-contract-management-page)
 - Mock in-memory fixtures in frontend service layer (no backend persistence in this feature phase) (004-contract-management-page)
+- TypeScript 5.x + React 18.x + Vite、React Router（既有路由）、Vitest（unit/integration）、前端日期處理函式庫（沿用專案現況） (005-hk-renovation-gantt)
+- N/A（本期以 in-memory mock state 為主） (005-hk-renovation-gantt)
+- TypeScript 5.x + React 18.x + Vite、React Router、Vitest、既有前端日期處理函式庫 (005-hk-renovation-gantt)
+- TypeScript 5.9.x, React 19.x + React Router, Vite, Ant Design, Vitest, React Testing Library, Playwright (existing stack) (006-acceptance-center-workflow)
+- Mock in-memory fixtures in frontend service layer for this phase (no backend persistence changes) (006-acceptance-center-workflow)
 
 - TypeScript 5.9.x, React 19.x + React, Ant Design, Ant Design Pro layout patterns, ECharts 5.x, Fabric.js, React Router, i18n support libraries, JWT cookie-based auth integration (001-ui-portal-fullspec)
 
@@ -31,9 +36,9 @@ npm test && npm run lint
 TypeScript 5.9.x, React 19.x: Follow standard conventions
 
 ## Recent Changes
-- 004-contract-management-page: Added TypeScript 5.9.x, React 19.x + React Router, Vite, Vitest, React Testing Library, existing UI/store utilities in `Frontend/src`
-- 001-ui-portal-fullspec: Added TypeScript 5.9.x, React 19.x + Ant Design 5.x (+ Pro Layout), React Router 7.x, ECharts 6.x (5.0-compatible usage), Fabric.js 6.x, i18next, Vitest, Playwrigh
-- 002-portal-layout-structure: Added TypeScript 5.9.x, React 19.x + React, Vite 8.x, Ant Design (zh-HK locale + design tokens), React Router, Vitest + React Testing Library (unit/component tests), Playwright (E2E critical paths), contract test layer for route-guard and visibility-matrix outcomes
+- 006-acceptance-center-workflow: Added TypeScript 5.9.x, React 19.x + React Router, Vite, Ant Design, Vitest, React Testing Library, Playwright (existing stack)
+- 005-hk-renovation-gantt: Added TypeScript 5.x + React 18.x + Vite、React Router、Vitest、既有前端日期處理函式庫
+- 005-hk-renovation-gantt: Added TypeScript 5.x + React 18.x + Vite、React Router（既有路由）、Vitest（unit/integration）、前端日期處理函式庫（沿用專案現況）
 
 
 <!-- MANUAL ADDITIONS START -->

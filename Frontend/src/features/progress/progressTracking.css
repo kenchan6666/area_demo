@@ -3,255 +3,115 @@
   gap: 16px;
 }
 
-.progress-track-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-  flex-wrap: wrap;
+.progress-page-head p {
+  margin-top: 4px;
+  color: var(--t-500);
 }
 
-.progress-track-meta {
+.generator-grid,
+.checkin-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 12px 0;
+}
+
+.generator-grid label,
+.checkin-grid label {
   display: grid;
   gap: 4px;
-  font-size: 0.8rem;
-  color: var(--t-500);
+  font-size: 0.84rem;
 }
 
-.progress-track-error {
+.generator-grid input,
+.generator-grid select,
+.checkin-grid input {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 85%, #000 15%);
+}
+
+.gantt-scroll-wrap {
+  overflow: hidden;
+}
+
+.gantt-grid-container {
   margin-top: 8px;
-  color: var(--risk-critical);
-  font-size: 0.82rem;
-}
-
-.progress-track-image-stage {
-  margin-top: 12px;
-  min-height: 320px;
-  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  overflow: auto;
+  border: 1px solid color-mix(in oklab, var(--b-default) 85%, #000 15%);
   border-radius: 12px;
-  background: color-mix(in oklab, #f8f7f4 94%, #000 6%);
-  position: relative;
-  overflow: hidden;
+  background: #ffffff;
 }
 
-.progress-track-base,
-.progress-track-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.progress-track-overlay {
-  pointer-events: none;
-}
-
-.progress-gantt-wrap {
-  margin-top: 16px;
-  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
-  padding-top: 14px;
+.gantt-header,
+.gantt-row {
   display: grid;
-  gap: 12px;
+  grid-template-columns: 180px repeat(45, 32px);
+  min-width: 1620px;
 }
 
-.progress-gantt-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.progress-gantt-header span {
-  font-size: 0.8rem;
-  color: var(--t-500);
-}
-
-.progress-gantt-week-axis {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.progress-gantt-week-axis span {
-  font-size: 0.68rem;
-  color: var(--t-500);
+.gantt-day-header,
+.day-progress-cell {
+  border-left: 1px solid color-mix(in oklab, var(--b-default) 90%, #000 10%);
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 90%, #000 10%);
   text-align: center;
-}
-
-.progress-gantt-grid {
-  display: grid;
-  gap: 10px;
-}
-
-.progress-gantt-stage-card {
-  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
-  border-radius: 12px;
-  padding: 12px;
-  background: color-mix(in oklab, #ffffff 98%, #000 2%);
-  display: grid;
-  gap: 10px;
-}
-
-.progress-gantt-stage-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-.progress-gantt-stage-head h4 {
-  font-size: 0.9rem;
-}
-
-.progress-gantt-stage-head span {
-  font-size: 0.78rem;
-  color: var(--t-500);
-}
-
-.progress-gantt-lane {
-  position: relative;
-  height: 16px;
-  border-radius: 999px;
-  background: color-mix(in oklab, #eff1f4 88%, #000 12%);
-  overflow: hidden;
-}
-
-.progress-gantt-bar {
-  position: absolute;
-  top: 2px;
-  height: calc(100% - 4px);
-  border-radius: 999px;
-  background: linear-gradient(90deg, #4c6ef5 0%, #339af0 100%);
-}
-
-.progress-gantt-subtasks {
-  display: grid;
-  gap: 6px;
-}
-
-.progress-gantt-subtask {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
-}
-
-.progress-gantt-subtask small {
-  color: var(--t-500);
-  font-size: 0.72rem;
-}
-
-.progress-work-selector {
-  margin-top: 16px;
-  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
-  padding-top: 14px;
-  display: grid;
-  gap: 10px;
-}
-
-.progress-work-grid {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-}
-
-.progress-work-room-card {
-  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
-  border-radius: 12px;
-  padding: 14px;
-  background: color-mix(in oklab, #ffffff 98%, #000 2%);
-  display: grid;
-  gap: 10px;
-}
-
-.progress-work-room-card h4 {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.88rem;
-}
-
-.progress-work-room-card h4 span {
-  color: var(--t-500);
-  font-size: 0.76rem;
-}
-
-.progress-work-options {
-  display: grid;
-  gap: 6px;
-}
-
-.progress-work-option {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.progress-work-option input {
-  margin-top: 2px;
-}
-
-.progress-work-option span {
-  display: grid;
-  gap: 2px;
-}
-
-.progress-work-option strong {
-  font-size: 0.84rem;
-}
-
-.progress-work-option em {
+  padding: 6px 0;
   font-size: 0.74rem;
+}
+
+.day-progress-cell {
+  min-height: 30px;
+  font-size: 0.95rem;
+  color: #1b5e20;
+}
+
+.day-progress-cell.is-holiday {
+  background: color-mix(in oklab, #fff7d6 85%, #000 15%);
+}
+
+.sticky-work-item {
+  position: sticky;
+  left: 0;
+  background: #fff;
+  z-index: 1;
+  border-right: 1px solid color-mix(in oklab, var(--b-default) 90%, #000 10%);
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 90%, #000 10%);
+  padding: 6px 8px;
+  display: grid;
+}
+
+.sticky-work-item small {
   color: var(--t-500);
-  font-style: normal;
+  font-size: 0.7rem;
 }
 
-.progress-table-wrap {
-  margin-top: 16px;
-  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
-  padding-top: 14px;
+.payload-panel pre {
+  max-height: 280px;
+  overflow: auto;
+  font-size: 0.75rem;
+  padding: 10px;
+  border-radius: 10px;
+  background: color-mix(in oklab, #f6f8fc 85%, #000 15%);
 }
 
-.progress-table-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+.simple-list {
+  margin-top: 8px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
 }
 
-.progress-table-header span {
-  font-size: 0.8rem;
-  color: var(--t-500);
-}
-
-.progress-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 10px;
-}
-
-.progress-table th,
-.progress-table td {
-  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
-  padding: 11px 10px;
-  text-align: left;
-  font-size: 0.84rem;
-}
-
-.progress-table th {
-  color: var(--t-500);
-  font-weight: 700;
+.progress-error-box {
+  border: 1px solid color-mix(in oklab, var(--risk-critical) 60%, #fff 40%);
 }
 
 @media (max-width: 720px) {
-  .progress-gantt-subtask {
-    grid-template-columns: auto 1fr;
+  .gantt-header,
+  .gantt-row {
+    grid-template-columns: 140px repeat(45, 28px);
   }
 
-  .progress-gantt-subtask small {
-    grid-column: 2;
+  .sticky-work-item {
+    width: 140px;
   }
 }

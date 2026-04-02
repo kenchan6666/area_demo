@@ -1,12 +1,7 @@
 import {
   CONTRACT_MANAGEMENT_DEFAULT_CASE_ID,
-  CONTRACT_RISK_LEVELS,
-  CONTRACT_WORK_TYPES,
 } from '../constants'
 import type { ContractWorkspace } from '../types'
-
-type ContractRiskLevel = (typeof CONTRACT_RISK_LEVELS)[number]
-type ContractWorkType = (typeof CONTRACT_WORK_TYPES)[number]
 
 export const CONTRACT_WORKSPACE_FIXTURE: ContractWorkspace = {
   metadata: {
