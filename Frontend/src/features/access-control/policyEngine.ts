@@ -2,9 +2,11 @@ import type {
   RiskState,
   RoleType,
   ScopeType,
+  SupportedLocale,
   VerificationState,
   VisibilityBehavior,
 } from '../../types/domain'
+import { resolveMessage } from '../../i18n/messages'
 import { resolveVisibilityBehavior } from './visibilityMatrix'
 import { contractorPortalConfig } from './contractorPortalConfig'
 import { adminPortalConfig } from './adminPortalConfig'
@@ -27,18 +29,43 @@ export type NavigationItem = {
 }
 
 const ownerRoutes = [
-  { label: '我的項目', targetKey: '/dashboard' },
-  { label: '面積計算', targetKey: '/area-calculation' },
-  { label: '預算報價', targetKey: '/budget' },
-  { label: '進度跟蹤', targetKey: '/progress' },
-  { label: '合同管理', targetKey: '/contracts' },
-  { label: '驗收中心', targetKey: '/acceptance' },
-  { label: '支付管理', targetKey: '/payments' },
-  { label: '證據包', targetKey: '/evidence' },
-  { label: '個人中心', targetKey: '/profile' },
+  { targetKey: '/dashboard' },
+  { targetKey: '/area-calculation' },
+  { targetKey: '/budget' },
+  { targetKey: '/progress' },
+  { targetKey: '/contracts' },
+  { targetKey: '/acceptance' },
+  { targetKey: '/payments' },
+  { targetKey: '/evidence' },
+  { targetKey: '/profile' },
 ]
 
 const ownerHiddenRoutes = ['/contractor-credit-management']
+
+function resolveOwnerRouteLabel(targetKey: string, locale: SupportedLocale) {
+  switch (targetKey) {
+    case '/dashboard':
+      return resolveMessage('topNavProjects', locale, 'ui')
+    case '/area-calculation':
+      return resolveMessage('sideNavAreaCalc', locale, 'ui')
+    case '/budget':
+      return resolveMessage('sideNavBudget', locale, 'ui')
+    case '/progress':
+      return resolveMessage('sideNavProgress', locale, 'ui')
+    case '/contracts':
+      return resolveMessage('sideNavContracts', locale, 'ui')
+    case '/acceptance':
+      return resolveMessage('sideNavAcceptance', locale, 'ui')
+    case '/payments':
+      return resolveMessage('sideNavPayments', locale, 'ui')
+    case '/evidence':
+      return resolveMessage('sideNavEvidence', locale, 'ui')
+    case '/profile':
+      return resolveMessage('sideNavProfile', locale, 'ui')
+    default:
+      return targetKey
+  }
+}
 
 function resolveRouteScopeBehavior(input: PolicyInput): VisibilityBehavior | null {
   if (input.targetType !== 'route') {
@@ -128,10 +155,14 @@ export function buildNavigationModel(runtime: {
   scopeType: ScopeType
   riskState: RiskState
   verificationState: VerificationState
+  locale: SupportedLocale
 }): NavigationItem[] {
   const candidateRoutes =
     runtime.roleType === 'owner'
-      ? ownerRoutes
+      ? ownerRoutes.map((route) => ({
+          label: resolveOwnerRouteLabel(route.targetKey, runtime.locale),
+          targetKey: route.targetKey,
+        }))
       : runtime.roleType === 'contractor'
         ? contractorPortalConfig.map((item) => ({ label: item.label, targetKey: item.targetKey }))
         : runtime.roleType === 'admin'

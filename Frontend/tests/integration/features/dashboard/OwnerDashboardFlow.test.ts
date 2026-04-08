@@ -22,13 +22,13 @@ describe('Owner dashboard fixture data flow', () => {
     )
 
     expect(screen.getByText('預算和工期已超出門檻，需要即時處理。')).toBeTruthy()
-    expect(screen.getByText(/Current variance: 22.4%/i)).toBeTruthy()
+    expect(screen.getByText(/目前偏差：較基準高出 22\.4%/i)).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Active Project:'), {
       target: { value: 'proj-hk-002' },
     })
 
     expect(screen.getByText('工期出現輕微偏差，請留意承包商更新。')).toBeTruthy()
-    expect(screen.getByText(/Current variance: 8.6%/i)).toBeTruthy()
+    expect(screen.getByText(/目前偏差：較基準高出 8\.6%/i)).toBeTruthy()
   })
 })

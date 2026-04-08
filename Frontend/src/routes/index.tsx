@@ -12,18 +12,27 @@ import { RouteGuard } from '../features/access-control/routeGuard.tsx'
 import { OwnerDashboardPage } from '../features/dashboard/OwnerDashboardPage'
 import { selectOwnerDashboardFixture } from '../features/dashboard/ownerFixtures'
 import { ContractManagementPage } from '../features/contract-management/ContractManagementPage'
+import { AcceptanceCenterPage } from '../features/acceptance-center/AcceptanceCenterPage'
+import { PaymentsPage } from '../features/payments/PaymentsPage'
+import { ProfileCenterPage } from '../features/profile-center/ProfileCenterPage'
+import { VerificationCenterPage } from '../features/profile-center/VerificationCenterPage'
+import { AdminProfileConsolePage } from '../features/profile-center/AdminProfileConsolePage'
 import { ProgressTimelineMobile } from '../features/progress/components/ProgressTimeline.mobile'
 import { ProgressTrackingPage } from '../features/progress/ProgressTrackingPage'
-import { coerceSupportedLocale } from '../i18n/policy'
+import { resolveMessage } from '../i18n/messages'
+import { coerceSupportedLocale, getLocaleOptions } from '../i18n/policy'
+import { resolveFeatureCatalogMessage } from '../i18n/featureCatalog'
 import { PortalLayoutMobile } from '../layouts/PortalLayout.mobile'
 import { endInitialLoadTrace, startInitialLoadTrace } from '../services/performanceTelemetry'
-import type { RiskState, RoleType, ScopeType, VerificationState, ViewportMode } from '../types/domain'
+import type { RiskState, RoleType, ScopeType, SupportedLocale, VerificationState, ViewportMode } from '../types/domain'
 
 function PlaceholderPage({ title }: { title: string }) {
+  const { runtimeState } = useUiStore()
+
   return (
     <section style={{ padding: '2rem' }}>
-      <h2>{title}</h2>
-      <p>Route placeholder scaffolded for role-aware portal implementation.</p>
+      <h2>{localizeShellTitle(title, runtimeState.locale)}</h2>
+      <p>{resolveMessage('routePlaceholderDescription', runtimeState.locale, 'ui')}</p>
     </section>
   )
 }
@@ -40,31 +49,93 @@ function detectViewportMode(): ViewportMode {
   return 'desktop'
 }
 
+function resolveTopNavLinkLabel(navKey: string, locale: SupportedLocale) {
+  switch (navKey) {
+    case 'home':
+      return resolveMessage('topNavHome', locale, 'ui')
+    case 'projects':
+      return resolveMessage('topNavProjects', locale, 'ui')
+    case 'tools':
+      return resolveMessage('topNavTools', locale, 'ui')
+    case 'contracts':
+      return resolveMessage('topNavContracts', locale, 'ui')
+    case 'support':
+      return resolveMessage('topNavSupport', locale, 'ui')
+    default:
+      return navKey
+  }
+}
+
+function localizeShellTitle(title: string, locale: SupportedLocale) {
+  switch (title) {
+    case 'Owner Dashboard':
+      return resolveMessage('topNavProjects', locale, 'ui')
+    case 'Profile Center':
+      return resolveFeatureCatalogMessage('profileCenterTitle', locale)
+    case 'Support Center':
+      return resolveFeatureCatalogMessage('supportCenterTitle', locale)
+    case 'Contract Management':
+      return resolveMessage('contractManagementTitle', locale, 'ui')
+    case 'Acceptance Center':
+      return resolveMessage('sideNavAcceptance', locale, 'ui')
+    case 'Payments':
+      return resolveMessage('sideNavPayments', locale, 'ui')
+    case 'Evidence & Compliance':
+      return resolveMessage('sideNavEvidence', locale, 'ui')
+    case 'Area Calculation':
+      return resolveMessage('sideNavAreaCalc', locale, 'ui')
+    case 'Progress Tracking':
+      return resolveMessage('sideNavProgress', locale, 'ui')
+    case 'Budget Control':
+      return resolveMessage('sideNavBudget', locale, 'ui')
+    default:
+      return title
+  }
+}
+
 function PortalTopNav({ label }: { label: string }) {
-  const { runtimeState } = useUiStore()
+  const { runtimeState, setLocale } = useUiStore()
+  const locale = runtimeState.locale
   const fixture = selectOwnerDashboardFixture(runtimeState.activeProjectId)
+  const localeOptions = getLocaleOptions()
 
   return (
     <>
       <div className="brand-block">
-        <p className="eyebrow">Prototype Review Build</p>
+        <p className="eyebrow">{resolveMessage('topNavPrototypeBuild', locale, 'ui')}</p>
         <h1>工程寶</h1>
       </div>
       <nav className="top-nav-links" aria-label="Primary navigation">
         {fixture.navbarLinks.map((item) => (
           <a key={item.navKey} href={item.route} className="top-nav-link">
-            {item.label}
+            {resolveTopNavLinkLabel(item.navKey, locale)}
           </a>
         ))}
       </nav>
       <div className="top-controls">
         <div className="control-group">
-          <span>Journey</span>
-          <strong>{label}</strong>
+          <span>{resolveMessage('topNavJourneyLabel', locale, 'ui')}</span>
+          <strong>{localizeShellTitle(label, locale)}</strong>
         </div>
         <div className="control-group">
           <span>HKID</span>
-          <strong>Owner Profile</strong>
+          <strong>{resolveMessage('topNavOwnerProfile', locale, 'ui')}</strong>
+        </div>
+        <div className="control-group locale-control-group">
+          <span>{resolveMessage('languageSelectorLabel', locale, 'ui')}</span>
+          <select
+            id="locale-selector"
+            data-testid="locale-selector"
+            aria-label={resolveMessage('languageSelectorLabel', locale, 'ui')}
+            value={locale}
+            onChange={(event) => setLocale(event.target.value as SupportedLocale)}
+          >
+            {localeOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </>
@@ -147,8 +218,8 @@ function RuntimePolicyFixtureSync() {
     const riskState = params.get('risk') as RiskState | null
     const verificationState = params.get('verification') as VerificationState | null
     const viewportMode = params.get('viewport') as ViewportMode | null
-    const locale = coerceSupportedLocale(params.get('locale'))
-    const activeProjectId = params.get('project') ?? 'proj-hk-001'
+    const localeParam = params.get('locale')
+    const activeProjectParam = params.get('project')
     const chatbotStatus = params.get('chatbot')
 
     const validRoles: RoleType[] = ['owner', 'contractor', 'cs_lawyer', 'admin']
@@ -170,8 +241,8 @@ function RuntimePolicyFixtureSync() {
         viewportMode && validViewportModes.includes(viewportMode)
           ? viewportMode
           : detectViewportMode(),
-      locale,
-      activeProjectId,
+      ...(localeParam ? { locale: coerceSupportedLocale(localeParam) } : {}),
+      ...(activeProjectParam ? { activeProjectId: activeProjectParam } : {}),
       chatbotStatus:
         chatbotStatus && validChatbotStatus.includes(chatbotStatus as (typeof validChatbotStatus)[number])
           ? (chatbotStatus as (typeof validChatbotStatus)[number])
@@ -301,7 +372,7 @@ export function AppRoutes() {
               <RouteShell
                 label="Acceptance Center"
                 telemetryKey="owner_dashboard"
-                content={<PlaceholderPage title="Acceptance Center" />}
+                content={<AcceptanceCenterPage />}
               />
             </RouteGuard>
           }
@@ -313,7 +384,39 @@ export function AppRoutes() {
               <RouteShell
                 label="Payments"
                 telemetryKey="owner_dashboard"
-                content={<PlaceholderPage title="Payments" />}
+                content={<PaymentsPage />}
+              />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/profile-center"
+          element={
+            <RouteGuard targetKey="/profile">
+              <Navigate to="/profile" replace />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/verification-center"
+          element={
+            <RouteGuard targetKey="/dashboard">
+              <RouteShell
+                label="Verification Center"
+                telemetryKey="owner_dashboard"
+                content={<VerificationCenterPage />}
+              />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/admin/profile-center"
+          element={
+            <RouteGuard targetKey="/dashboard">
+              <RouteShell
+                label="Profile Review Console"
+                telemetryKey="contractor_dashboard"
+                content={<AdminProfileConsolePage />}
               />
             </RouteGuard>
           }
@@ -322,7 +425,11 @@ export function AppRoutes() {
           path="/evidence"
           element={
             <RouteGuard targetKey="/evidence">
-              <EvidencePage />
+              <RouteShell
+                label="Evidence & Compliance"
+                telemetryKey="owner_dashboard"
+                content={<EvidencePage />}
+              />
             </RouteGuard>
           }
         />
@@ -333,7 +440,7 @@ export function AppRoutes() {
               <RouteShell
                 label="Profile Center"
                 telemetryKey="owner_dashboard"
-                content={<PlaceholderPage title="Profile Center" />}
+                content={<ProfileCenterPage />}
               />
             </RouteGuard>
           }

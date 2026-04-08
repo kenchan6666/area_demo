@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useUiStore } from '../../../app/store'
+import { resolveMessage } from '../../../i18n/messages'
 import { isActionAllowed, resolveActionState } from '../../access-control/actionResolver'
 import type { QuickToolFixture } from '../ownerFixtures'
 import { QuickToolActionPanel } from './QuickToolActionPanel'
@@ -49,7 +50,7 @@ export function QuickToolsBar({ isBudgetLocked, tools }: QuickToolsBarProps) {
 
   return (
     <section className="portal-card mobile-quick-tools" data-testid="quick-tools-bar">
-      <h3>核心工具快捷入口</h3>
+      <h3>{resolveMessage('quickToolsHeading', runtimeState.locale, 'ui')}</h3>
       <div className="right-tools" role="group" aria-label="Quick tools">
         {quickTools.map((tool) => (
           <button
@@ -66,6 +67,7 @@ export function QuickToolsBar({ isBudgetLocked, tools }: QuickToolsBarProps) {
       {selectedTool ? (
         <QuickToolActionPanel
           open
+          toolKey={selectedTool.key}
           toolLabel={selectedTool.label}
           activeProjectId={runtimeState.activeProjectId}
           isBudgetLocked={isBudgetLocked}

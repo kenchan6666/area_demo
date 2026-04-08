@@ -49,7 +49,8 @@ def _setup_console_logging() -> None:
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import ensure_directories, get_cors_origins
-from app.routers import analyze, analysis, budget, export, models, progress
+from app.routers import analyze, analysis, budget, export, models, profile_center, progress
+from app.routers.profile_center import init_profile_center_db
 from app.services.analysis import cleanup_expired
 from app.services.validators import ValidationError
 
@@ -61,6 +62,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Startup: ensure dirs, cleanup expired records. Shutdown: no-op."""
     ensure_directories()
+    init_profile_center_db()
     removed = cleanup_expired(max_days=30)
     if removed > 0:
         logger.info("analysis_store: cleaned up %d expired records", removed)
@@ -92,6 +94,7 @@ app.include_router(export.router)
 app.include_router(models.router)
 app.include_router(budget.router)
 app.include_router(progress.router)
+app.include_router(profile_center.router)
 
 
 @app.get("/health")

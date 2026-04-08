@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import type { AnalyzeResponse, AnalyzeRoom } from '../../types/domain'
+import { useUiStore } from '../../app/store'
+import { resolveFeatureCatalogMessage } from '../../i18n/featureCatalog'
+import { resolveMessage } from '../../i18n/messages'
+import type { AnalyzeResponse, AnalyzeRoom, SupportedLocale } from '../../types/domain'
 import './budgetQuote.css'
 
 type BudgetLevel = 'low' | 'medium' | 'high'
@@ -15,11 +18,19 @@ type RoomQuoteRow = {
   amountRange?: UnitRange
 }
 
-const ROOM_TYPE_LABEL: Record<RoomType, string> = {
-  living_dining: '客飯廳',
-  kitchen: '廚房',
-  bedroom: '床房',
-  bathroom: '廁所',
+function getRoomTypeLabel(roomType: RoomType, locale: SupportedLocale) {
+  switch (roomType) {
+    case 'living_dining':
+      return resolveFeatureCatalogMessage('roomTypeLivingDining', locale)
+    case 'kitchen':
+      return resolveFeatureCatalogMessage('roomTypeKitchen', locale)
+    case 'bedroom':
+      return resolveFeatureCatalogMessage('roomTypeBedroom', locale)
+    case 'bathroom':
+      return resolveFeatureCatalogMessage('roomTypeBathroom', locale)
+    default:
+      return roomType
+  }
 }
 
 const UNIT_PRICE_DICT: Record<RoomType, Record<BudgetLevel, UnitRange>> = {
@@ -96,6 +107,8 @@ function formatArea(value: number): string {
 export function BudgetQuotePage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
   const [level, setLevel] = useState<BudgetLevel>('medium')
   const analysisFromRoute = (location.state as { analysis?: AnalyzeResponse } | null)?.analysis
   const analysis = useMemo(() => {
@@ -155,10 +168,10 @@ export function BudgetQuotePage() {
   if (!analysis) {
     return (
       <section className="portal-card budget-quote-page">
-        <h2>預算報價</h2>
-        <p>未找到分析結果，請先到面積計算頁完成分析。</p>
+        <h2>{resolveMessage('sideNavBudget', locale, 'ui')}</h2>
+        <p>{resolveMessage('budgetMissingAnalysis', locale, 'ui')}</p>
         <button type="button" className="budget-cta" onClick={() => navigate('/area-calculation')}>
-          返回面積計算
+          {resolveMessage('budgetBackToAreaCalc', locale, 'ui')}
         </button>
       </section>
     )
@@ -169,29 +182,29 @@ export function BudgetQuotePage() {
       <article className="portal-card">
         <div className="budget-quote-header">
           <div>
-            <h2>預算報價（區間）</h2>
-            <p>根據房間面積與字典單價，輸出每房與總價區間（HKD）。</p>
+            <h2>{resolveMessage('budgetRangeTitle', locale, 'ui')}</h2>
+            <p>{resolveMessage('budgetRangeIntro', locale, 'ui')}</p>
           </div>
           <div className="budget-level-switch">
             <button type="button" className={level === 'low' ? 'active' : ''} onClick={() => setLevel('low')}>
-              低等級
+              {resolveMessage('budgetTierLow', locale, 'ui')}
             </button>
             <button type="button" className={level === 'medium' ? 'active' : ''} onClick={() => setLevel('medium')}>
-              中等級
+              {resolveMessage('budgetTierMedium', locale, 'ui')}
             </button>
             <button type="button" className={level === 'high' ? 'active' : ''} onClick={() => setLevel('high')}>
-              高等級
+              {resolveMessage('budgetTierHigh', locale, 'ui')}
             </button>
           </div>
         </div>
 
         <div className="budget-quote-total">
           <div className="budget-quote-total-row">
-            <span>總面積</span>
+            <span>{resolveMessage('budgetTotalArea', locale, 'ui')}</span>
             <strong>{formatArea(totalAreaSqft)} 尺</strong>
           </div>
           <div className="budget-quote-total-row">
-            <span>總價（{level}）</span>
+            <span>{resolveMessage('budgetTotalPrice', locale, 'ui')} ({level})</span>
             <strong>
               {formatMoney(total.min)} - {formatMoney(total.max)} HKD
             </strong>
@@ -202,18 +215,18 @@ export function BudgetQuotePage() {
           <table className="budget-quote-table">
             <thead>
               <tr>
-                <th>房間</th>
-                <th>類型</th>
-                <th>面積 (sq ft)</th>
-                <th>單價區間</th>
-                <th>房間總價區間</th>
+                <th>{resolveMessage('budgetTableRoom', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetTableType', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetTableArea', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetUnitPriceRange', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetRoomPriceRange', locale, 'ui')}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={`${row.roomName}-${row.areaSqft}`}>
                   <td>{row.roomName}</td>
-                  <td>{row.roomType === 'unknown' ? '未匹配' : ROOM_TYPE_LABEL[row.roomType]}</td>
+                  <td>{row.roomType === 'unknown' ? resolveMessage('budgetUnmatchedType', locale, 'ui') : getRoomTypeLabel(row.roomType, locale)}</td>
                   <td>{row.areaSqft.toFixed(2)}</td>
                   <td>
                     {row.unitRange

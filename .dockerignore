@@ -1,0 +1,35 @@
+# VCS
+.git/
+.gitignore
+
+# Docker metadata
+Dockerfile*
+.dockerignore
+
+# Node/Frontend artifacts
+node_modules/
+Frontend/node_modules/
+Frontend/dist/
+Frontend/build/
+Frontend/coverage/
+
+# Python artifacts
+__pycache__/
+*.pyc
+Backend/.venv/
+Backend/.paddleocr/
+
+# Logs and temp
+*.log*
+*.tmp
+*.swp
+
+# Environment and secrets
+.env*
+Backend/.env
+Frontend/.env*
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

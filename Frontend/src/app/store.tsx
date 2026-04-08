@@ -18,6 +18,7 @@ import type {
   VerificationState,
   ViewportMode,
 } from '../types/domain'
+import { DEFAULT_LOCALE, normalizeStoredLocale } from '../i18n/policy'
 
 export type UiRuntimeState = {
   roleType: RoleType
@@ -44,7 +45,7 @@ const defaultRuntimeState: UiRuntimeState = {
   riskState: 'normal',
   verificationState: 'verified',
   viewportMode: 'desktop',
-  locale: 'zh-HK',
+  locale: DEFAULT_LOCALE,
   activeProjectId: 'proj-hk-001',
   chatbotStatus: 'healthy',
 }
@@ -58,11 +59,7 @@ function readPersistedLocale(): SupportedLocale | null {
   }
 
   const locale = window.localStorage.getItem(LOCALE_KEY)
-  if (locale === 'zh-HK' || locale === 'en' || locale === 'zh-CN') {
-    return locale
-  }
-
-  return null
+  return locale ? normalizeStoredLocale(locale) : null
 }
 
 function readPersistedProjectId(): string | null {
@@ -92,11 +89,13 @@ export function StoreProvider({ children }: StoreProviderProps) {
   }, [])
 
   const setLocale = useCallback((locale: SupportedLocale) => {
+    const nextLocale = normalizeStoredLocale(locale)
+
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(LOCALE_KEY, locale)
+      window.localStorage.setItem(LOCALE_KEY, nextLocale)
     }
 
-    setRuntimeStateInternal((prevState) => ({ ...prevState, locale }))
+    setRuntimeStateInternal((prevState) => ({ ...prevState, locale: nextLocale }))
   }, [])
 
   const setActiveProjectId = useCallback((activeProjectId: string) => {

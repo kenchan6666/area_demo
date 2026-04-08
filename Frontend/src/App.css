@@ -100,6 +100,7 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
   padding: 0 16px;
   border-left: 1px solid var(--b-default);
@@ -142,6 +143,14 @@
   font-size: 0.8rem;
   cursor: pointer;
   margin-top: 1px;
+}
+
+.locale-control-group {
+  min-width: 88px;
+}
+
+.locale-control-group select {
+  min-width: 72px;
 }
 
 
@@ -603,13 +612,13 @@
   color: var(--t-500);
 }
 
-.portal-card input,
+.portal-card input:not([type='checkbox']):not([type='radio']),
 .portal-card select,
 .portal-card textarea,
-.timeline-card input,
+.timeline-card input:not([type='checkbox']):not([type='radio']),
 .timeline-card select,
 .timeline-card textarea,
-.evidence-card input,
+.evidence-card input:not([type='checkbox']):not([type='radio']),
 .evidence-card select,
 .evidence-card textarea {
   width: 100%;
@@ -619,6 +628,16 @@
   background: #ffffff;
   color: var(--t-900);
   padding: 0.64rem 0.8rem;
+}
+
+.portal-card input[type='checkbox'],
+.timeline-card input[type='checkbox'],
+.evidence-card input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  flex: 0 0 auto;
 }
 
 .portal-card textarea,
@@ -1226,8 +1245,26 @@
     border-right: none;
   }
 
-  .top-nav-links,
+  .top-nav-links {
+    display: none;
+  }
+
   .top-controls {
+    display: flex;
+    margin-left: auto;
+    padding: 0 12px;
+    border-left: none;
+  }
+
+  .top-controls .control-group:not(.locale-control-group) {
+    display: none;
+  }
+
+  .top-controls .locale-control-group {
+    padding: 6px 0 6px 8px;
+  }
+
+  .top-controls .locale-control-group span {
     display: none;
   }
 
