@@ -393,7 +393,7 @@ def run_unified_pipeline_verify(
     max_side: int = PIPELINE_RESIZE_MAX_SIDE,
     device: str | None = None,
     close_doors: bool = True,
-    door_assignment_mode: str = "seed",
+    door_assignment_mode: str = "bridge",
 ) -> dict[str, Any]:
     """
     verify_mode：走統一主幹，在 valid_rooms 後停止。
@@ -1391,7 +1391,7 @@ def run_unified_pipeline_production(
     total_area: float | None = None,
     unit: str = "sqft",
     close_doors: bool = True,
-    door_assignment_mode: str = "seed",
+    door_assignment_mode: str = "bridge",
 ) -> dict[str, Any]:
     """
     production_mode：復用 verify 主幹，在 valid_rooms 之後執行 OCR 房間名、比例分配面積。

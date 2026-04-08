@@ -105,14 +105,14 @@
 - [X] T044 [P] [US2] 在 `pipeline/utils.py` 新增 `simplify_polygon_to_vector`：Douglas-Peucker 简化，自动选择容差，输出 `VectorRegionSchema` 兼容 dict
 - [X] T045 [P] [US2] 在 `pipeline/main.py` post-fix 完成后调用 `simplify_polygon_to_vector`，将 `VectorRegionSchema` 注入 `room_kw["vector_region"]`
 - [X] T046 [P] [US2] 在 `schemas.py` 新增 `VectorRegionSchema`（type/coordinates/simplification_tolerance）并挂载至 `RoomSchema.vector_region`
-- [ ] T047 [P] [US2] 新增 `Backend/tests/test_vector_region_output.py`：验证 `simplified_coords` 格式、顶点数 < 原始点数、与原始 polygon 面积误差 < 5%
+- [X] T047 [P] [US2] 新增 `Backend/tests/test_vector_region_output.py`：验证 `simplified_coords` 格式、顶点数 < 原始点数、与原始 polygon 面积误差 < 5%（已在 010-vector-edit-ortho T018 实现，15 tests passed）
 
 ### Frontend：矢量渲染 + 选中 + 编辑（已完成 2026-04-02）
 
 - [X] T048 [P] [US2] 在 `AreaCalculationPage.tsx` 新增 SVG 矢量轮廓渲染层（`VectorOverlay` 组件）：切换到「矢量边界」模式后叠加彩色填充 + 描边
 - [X] T049 [P] [US2] 在 `domain.ts` 新增 `VectorRegion`、`WallSegment`、`RoomMeasurements`、`AnalyzeUnit` 类型，并扩展 `AnalyzeRoom.vector_region` + `.measurements`
 - [X] T050 [US2] 实现点选高亮（selected state）：点击 room 区域矢量轮廓凸起/加粗 + 填充，对应侧栏展开 `RoomWallDetail`
-- [ ] T051 [US2] 实现边界顶点拖动编辑草稿态（drag handle on control points），含确认/放弃路径（FR-003）
+- [X] T051 [US2] 实现边界顶点拖动编辑草稿态（drag handle on control points），含确认/放弃路径（FR-003）（已在 010-vector-edit-ortho T009-T016 实现）
 
 ---
 
@@ -152,7 +152,7 @@
 
 - [X] T060 [P] [US3c] `RoomWallDetail` 组件（内联于 `AreaCalculationPage.tsx`）：选中 room 后侧栏下方展示 SVG 矢量轮廓示意图，基于 `vector_region.coordinates`
 - [X] T061 [P] [US3c] 在示意图上标注各墙段长度（与 FR-005 `length_unit` 一致）；共享段以橙色虚线 + 标签标识邻接房间
-- [ ] T062 [US3c] 示意图与主图同源几何（主图编辑草稿后，示意图与数值列表同步更新；FR-007）—— 依赖 T051（顶点拖动）
+- [X] T062 [US3c] 示意图与主图同源几何（主图编辑草稿后，示意图与数值列表同步更新；FR-007）（确认后写回 result state，RoomWallDetail 自动重渲染）
 - [ ] T063 [P] [US3c] 新增 `Backend/tests/test_postfix_geometry_consumption.py`：面积与墙长均消费最终 post-fix 几何，不混用修复前坐标
 
 ---

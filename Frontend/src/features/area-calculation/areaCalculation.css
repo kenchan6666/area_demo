@@ -71,6 +71,16 @@
   gap: 18px;
 }
 
+/* Vector edit panel — shown below processed image when a room is selected */
+.area-vector-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.area-vector-panel .area-image-stage {
+  min-height: 480px;
+}
+
 .area-image-card {
   display: grid;
   gap: 12px;

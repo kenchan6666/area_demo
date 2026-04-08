@@ -37,8 +37,11 @@ Backend/.paddleocr/
 Backend/data/
 Backend/backend_webapp_bundle*.zip
 
-# Backend model artifacts
+# Backend model artifacts (large binary files, not tracked in git)
 Backend/cubicasa5k/models/*.pt
+Backend/cubicasa5k/checkpoints/*.pt
 Backend/sam2_finetune/sam2_repo/checkpoints/*.pt
+Backend/sam2_b.pt
+Backend/*.pt
 !Backend/cubicasa5k/models/sam2_floorplan_best_8842.pt
 !Backend/sam2_finetune/sam2_repo/checkpoints/sam2.1_hiera_base_plus.pt

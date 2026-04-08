@@ -99,7 +99,7 @@ def apply_polygon_postfix_for_doors(
     door_boxes_xyxy: list[tuple[int, int, int, int]] | None = None,
     main_mask: np.ndarray | None = None,
     image_gray: np.ndarray | None = None,
-    door_assignment_mode: str = "seed",
+    door_assignment_mode: str = "bridge",
 ) -> tuple[list[Polygon], dict]:
     """
     Door-closing post-fix on polygons (v1):
@@ -1798,6 +1798,138 @@ _CONVEX_RATIO_THRESHOLD = 0.95
 _COLLINEAR_ANGLE_DEG = 12.0
 
 
+def _minimum_rotated_rectangle_ortho(
+    poly: "Polygon",
+    min_ratio: float = 0.92,
+    max_area_err: float = 0.15,
+) -> "Polygon | None":
+    """
+    If the polygon is close to rectangular (area / MRR.area >= min_ratio),
+    return an axis-aligned version of its minimum rotated rectangle.
+
+    Returns None if:
+    - The polygon is not close enough to rectangular (e.g. L-shape, T-shape)
+    - The axis-aligned result differs by more than max_area_err from original
+
+    This cleanly handles "slightly-rotated rectangles" that confuse per-edge snapping.
+    """
+    import math as _math
+    try:
+        mrr = poly.minimum_rotated_rectangle
+        if mrr is None or mrr.is_empty or float(mrr.area) <= 0:
+            return None
+        ratio = float(poly.area) / float(mrr.area)
+        if ratio < min_ratio:
+            return None
+
+        # Get the MRR corner points and compute its principal axis angle
+        coords = list(mrr.exterior.coords[:-1])
+        if len(coords) < 3:
+            return None
+
+        # Find the longest edge of MRR to determine orientation
+        edges = []
+        for i in range(len(coords)):
+            x0, y0 = coords[i]
+            x1, y1 = coords[(i + 1) % len(coords)]
+            dx, dy = x1 - x0, y1 - y0
+            length = _math.sqrt(dx * dx + dy * dy)
+            edges.append((length, dx, dy))
+        longest = max(edges, key=lambda e: e[0])
+        angle_rad = _math.atan2(longest[2], longest[1])
+        angle_deg = _math.degrees(angle_rad)
+
+        # Snap the angle to nearest 0/90
+        snapped = round(angle_deg / 90.0) * 90.0
+        # Rotate MRR so longest edge aligns with axis
+        from shapely.affinity import rotate as _rotate
+        aligned = _rotate(mrr, -angle_deg, origin=mrr.centroid, use_radians=False)
+
+        # Get axis-aligned bounding box of the rotated MRR
+        from shapely.geometry import box as _box
+        b = aligned.bounds  # (minx, miny, maxx, maxy)
+        rect = _box(b[0], b[1], b[2], b[3])
+
+        # Rotate back
+        result = _rotate(rect, angle_deg, origin=mrr.centroid, use_radians=False)
+
+        # For near-axis-aligned rectangles, just use the AABB directly
+        # (simpler and avoids floating-point round-trips)
+        if abs(angle_deg % 90) <= 5.0 or abs((angle_deg % 90) - 90) <= 5.0:
+            result = rect  # already axis-aligned
+
+        if result is None or result.is_empty or not result.is_valid:
+            return None
+
+        # Validate area error
+        area_err = abs(float(result.area) - float(poly.area)) / float(poly.area)
+        if area_err > max_area_err:
+            return None
+
+        return result.buffer(0)
+    except Exception:
+        return None
+
+
+def _pca_rotate_snap_restore(
+    poly: "Polygon",
+    angle_snap_deg: float = 25.0,
+    max_area_change: float = 0.22,
+) -> "Polygon":
+    """
+    PCA-guided orthogonalization for non-rectangular polygons:
+    1. Compute principal axis angle via SVD of centered coordinates
+    2. Rotate polygon to axis-aligned orientation
+    3. Apply per-edge orthogonal snapping (_orthogonalize_rectilinear)
+    4. Rotate back to original orientation
+
+    Falls back to the original polygon if any step fails or area change is too large.
+    """
+    import math as _math
+    try:
+        coords_arr = np.array(poly.exterior.coords[:-1], dtype=float)
+        if len(coords_arr) < 4:
+            return poly
+
+        centered = coords_arr - coords_arr.mean(axis=0)
+        _, _, Vt = np.linalg.svd(centered, full_matrices=False)
+        # Principal axis angle (angle of first right singular vector)
+        angle_rad = float(np.arctan2(Vt[0, 1], Vt[0, 0]))
+        angle_deg = _math.degrees(angle_rad)
+
+        # Only rotate if the tilt is meaningful (> 1°) and not too large (< 45°)
+        tilt = abs(angle_deg % 90)
+        if tilt > 45:
+            tilt = 90 - tilt
+        if tilt < 1.0:
+            # Already nearly axis-aligned; skip PCA rotation, use direct snap
+            return _orthogonalize_rectilinear(poly, angle_snap_deg, max_area_change=max_area_change)
+
+        from shapely.affinity import rotate as _rotate
+        centroid = poly.centroid
+        rotated = _rotate(poly, -angle_deg, origin=centroid, use_radians=False)
+
+        # Apply per-edge orthogonal snap
+        snapped = _orthogonalize_rectilinear(rotated, angle_snap_deg, max_area_change=max_area_change)
+        if snapped is None or snapped.is_empty:
+            return _orthogonalize_rectilinear(poly, angle_snap_deg, max_area_change=max_area_change)
+
+        # Rotate back
+        result = _rotate(snapped, angle_deg, origin=centroid, use_radians=False)
+        if result is None or result.is_empty or not result.is_valid:
+            return _orthogonalize_rectilinear(poly, angle_snap_deg, max_area_change=max_area_change)
+
+        # Validate area change
+        if float(poly.area) > 0:
+            area_change = abs(float(result.area) - float(poly.area)) / float(poly.area)
+            if area_change > max_area_change:
+                return _orthogonalize_rectilinear(poly, angle_snap_deg, max_area_change=max_area_change)
+
+        return result.buffer(0)
+    except Exception:
+        return poly
+
+
 def _orthogonalize_rectilinear(
     poly: "Polygon",
     angle_snap_deg: float = 25.0,
@@ -2004,11 +2136,32 @@ def simplify_polygon_to_vector(
     # Step 1: first D-P pass — removes large-scale noise
     simplified = _dp_safe(geom, tolerance)
 
-    # Step 2: orthogonal snapping — snap edges to H/V, rebuild vertices from intersections
-    # This removes diagonal artifacts from morphological door-closing operations
-    # while preserving legitimate right-angle room boundaries (L-shape, step shape, etc.)
+    # Step 1.5: minimum rotated rectangle substitution (new in 010-vector-edit-ortho)
+    # For near-rectangular polygons (area/MRR >= 0.92), use axis-aligned MRR directly.
+    # This cleanly handles slightly-rotated rectangles that cause area-change overflows
+    # in per-edge snapping (e.g. a rectangle rotated 5° that exceeds max_area_change=0.22).
     try:
-        ortho = _orthogonalize_rectilinear(simplified)
+        _mrr_result = _minimum_rotated_rectangle_ortho(simplified)
+        if _mrr_result is not None and not _mrr_result.is_empty and _mrr_result.is_valid:
+            raw_coords_mrr = list(_mrr_result.exterior.coords[:-1])
+            if len(raw_coords_mrr) >= _SIMPLIFY_MIN_VERTICES:
+                coords = [[round(float(x), 2), round(float(y), 2)] for x, y in raw_coords_mrr]
+                if coords[0] != coords[-1]:
+                    coords.append(coords[0])
+                return {
+                    "type": "polygon",
+                    "coordinates": coords,
+                    "simplification_tolerance": float(tolerance),
+                }
+    except Exception:
+        pass
+
+    # Step 2: PCA-guided orthogonal snapping
+    # For non-rectangular polygons, first rotate to principal axis alignment,
+    # apply per-edge snapping, then rotate back. Falls back to direct per-edge
+    # snap if PCA rotation is small or fails.
+    try:
+        ortho = _pca_rotate_snap_restore(simplified)
         if (ortho is not None
                 and not ortho.is_empty
                 and ortho.is_valid
