@@ -203,7 +203,12 @@ def clip_polygon_to_main_body_raster(
     except Exception:
         return None
     r = cv2.bitwise_and(r, main_bin)
-    if int(np.sum(r > 0)) < min_area_px:
+    _overlap_px = int(np.sum(r > 0))
+    if _overlap_px < min_area_px:
+        logger.warning(
+            "clip_polygon_to_main_body: overlap_px=%d < min_area_px=%.0f → None (poly_area=%.0f)",
+            _overlap_px, min_area_px, float(poly.area),
+        )
         return None
     contours, _ = cv2.findContours(r, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     best: Polygon | None = None
@@ -268,14 +273,48 @@ def clip_polygons_list_to_body(
     """裁切每個房間 polygon 到主體域；無效則省略。"""
     out: List[Polygon] = []
     leaked_area = 0.0
-    for poly in polygons:
+    for _clip_i, poly in enumerate(polygons):
         if poly is None or poly.is_empty:
+            logger.debug("clip_polygons_list[%d]: None/empty → dropped", _clip_i)
             continue
         clipped = clip_polygon_to_main_body_raster(poly, main_mask)
         if clipped is not None:
             if poly.area > 0 and clipped.area < poly.area * 0.999:
                 leaked_area += poly.area - clipped.area
             out.append(clipped)
+        else:
+            # First retry: lower minimum area threshold (1 px) to catch valid large polygons
+            # whose coordinates may have shifted slightly during bridge-mode operations.
+            _fallback = clip_polygon_to_main_body_raster(poly, main_mask, min_area_px=1.0)
+            if _fallback is not None:
+                logger.warning(
+                    "clip_polygons_list[%d]: clip(400px) failed but clip(1px) succeeded "
+                    "area=%.0f clipped_area=%.0f → using low-threshold clip",
+                    _clip_i, float(poly.area), float(_fallback.area),
+                )
+                if poly.area > 0 and _fallback.area < poly.area * 0.999:
+                    leaked_area += poly.area - _fallback.area
+                out.append(_fallback)
+            else:
+                _bbox = poly.bounds  # (minx, miny, maxx, maxy)
+                # Last resort: if polygon has meaningful area, keep it as-is (no clip).
+                # This prevents large known rooms from being silently destroyed.
+                if float(poly.area) > 500.0:
+                    logger.warning(
+                        "clip_polygons_list[%d]: clip returned None for large poly area=%.0f "
+                        "bounds=(%.0f,%.0f,%.0f,%.0f) main_mask_shape=%s → KEEPING ORIGINAL",
+                        _clip_i, float(poly.area),
+                        _bbox[0], _bbox[1], _bbox[2], _bbox[3],
+                        str(main_mask.shape[:2]) if main_mask is not None else "None",
+                    )
+                    out.append(poly)
+                else:
+                    logger.warning(
+                        "clip_polygons_list[%d]: clip returned None for poly area=%.0f "
+                        "bounds=(%.0f,%.0f,%.0f,%.0f) → DROPPED",
+                        _clip_i, float(poly.area),
+                        _bbox[0], _bbox[1], _bbox[2], _bbox[3],
+                    )
     meta = {
         "polygons_in": len(polygons),
         "polygons_out": len(out),

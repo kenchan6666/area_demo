@@ -129,6 +129,7 @@ async def analyze_floor_plan(
     total_area: Optional[float] = Form(None),
     unit: Optional[str] = Form("sqft"),
     close_doors: Optional[bool] = Form(True),
+    door_assignment_mode: Optional[str] = Form("seed"),
 ):
     """
     Analyze uploaded floor plan image (PNG/JPG/PDF).
@@ -185,6 +186,7 @@ async def analyze_floor_plan(
                     max_side=get_verify_mode_resize_max_side(),
                     device=(device or "").strip().lower() or None,
                     close_doors=bool(close_doors),
+                    door_assignment_mode=str(door_assignment_mode or "seed"),
                 )
             t_end = time.perf_counter()
             main_mask = out.get("main_mask")
@@ -304,6 +306,7 @@ async def analyze_floor_plan(
                 total_area=total_area,
                 unit=unit or "sqft",
                 close_doors=bool(close_doors),
+                door_assignment_mode=str(door_assignment_mode or "seed"),
             )
         t_end = time.perf_counter()
         ctx = out.get("context")

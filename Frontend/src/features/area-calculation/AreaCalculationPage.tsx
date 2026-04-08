@@ -52,6 +52,7 @@ export function AreaCalculationPage() {
   const [originalImageBase64, setOriginalImageBase64] = useState<string | null>(null)
   const [totalArea, setTotalArea] = useState<string>('')
   const [closeDoors, setCloseDoors] = useState<boolean>(true)
+  const [doorAssignmentMode, setDoorAssignmentMode] = useState<'seed' | 'bridge'>('seed')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<AnalyzeResponse | null>(null)
@@ -140,6 +141,7 @@ export function AreaCalculationPage() {
       formData.append('unit', 'sqft')
       formData.append('total_area', String(parsedArea))
       formData.append('close_doors', String(closeDoors))
+      formData.append('door_assignment_mode', closeDoors ? doorAssignmentMode : 'seed')
 
       const response = await fetch(`${API_BASE}/api/analyze`, {
         method: 'POST',
@@ -207,10 +209,48 @@ export function AreaCalculationPage() {
             />
           </label>
           <label className="area-calc-field">
-            <span>{resolveMessage('areaCalcCloseDoorLabel', locale, 'ui')}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <input type="checkbox" checked={closeDoors} onChange={(event) => setCloseDoors(event.target.checked)} />
-              <span>{closeDoors ? resolveMessage('areaCalcCloseDoorEnabled', locale, 'ui') : resolveMessage('areaCalcCloseDoorDisabled', locale, 'ui')}</span>
+            <span>关门策略</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <input type="checkbox" checked={closeDoors} onChange={(event) => setCloseDoors(event.target.checked)} />
+                <span>{closeDoors ? '启用关门' : '关闭（不处理门）'}</span>
+              </div>
+              {closeDoors && (
+                <div style={{ display: 'flex', gap: '8px', marginLeft: '4px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setDoorAssignmentMode('seed')}
+                    style={{
+                      padding: '3px 10px',
+                      fontSize: '12px',
+                      borderRadius: '4px',
+                      border: '1px solid',
+                      cursor: 'pointer',
+                      background: doorAssignmentMode === 'seed' ? '#3b82f6' : 'transparent',
+                      color: doorAssignmentMode === 'seed' ? '#fff' : 'inherit',
+                      borderColor: doorAssignmentMode === 'seed' ? '#3b82f6' : '#888',
+                    }}
+                  >
+                    种子模式
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDoorAssignmentMode('bridge')}
+                    style={{
+                      padding: '3px 10px',
+                      fontSize: '12px',
+                      borderRadius: '4px',
+                      border: '1px solid',
+                      cursor: 'pointer',
+                      background: doorAssignmentMode === 'bridge' ? '#10b981' : 'transparent',
+                      color: doorAssignmentMode === 'bridge' ? '#fff' : 'inherit',
+                      borderColor: doorAssignmentMode === 'bridge' ? '#10b981' : '#888',
+                    }}
+                  >
+                    桥接模式
+                  </button>
+                </div>
+              )}
             </div>
           </label>
           <button className="budget-cta area-calc-submit" type="submit" disabled={isSubmitting}>
