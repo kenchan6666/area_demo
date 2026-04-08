@@ -1,3 +1,5 @@
+import { useUiStore } from '../../../app/store'
+import { resolveFeatureCatalogMessage } from '../../../i18n/featureCatalog'
 import type { OwnerBudgetFixture } from '../../dashboard/ownerFixtures'
 
 type BudgetStatusCardProps = {
@@ -5,21 +7,25 @@ type BudgetStatusCardProps = {
 }
 
 export function BudgetStatusCard({ budget }: BudgetStatusCardProps) {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
   const isLocked = budget.isLocked
 
   return (
     <article className="portal-card" data-testid="owner-budget-card">
-      <h3>Budget Protection</h3>
+      <h3>{resolveFeatureCatalogMessage('budgetCardTitle', locale)}</h3>
       <p>
-        Current variance: {budget.variancePercent.toFixed(1)}% against reference baseline.
+        {resolveFeatureCatalogMessage('budgetVarianceSummary', locale).replace('{variance}', budget.variancePercent.toFixed(1))}
       </p>
       <p>{budget.lockLabel}</p>
       <div className="status-row">
         <span className={`status-pill ${budget.isLocked ? 'warning' : ''}`}>
-          {budget.isLocked ? 'Locked' : 'Editable'}
+          {budget.isLocked
+            ? resolveFeatureCatalogMessage('budgetStatusLocked', locale)
+            : resolveFeatureCatalogMessage('budgetStatusEditable', locale)}
         </span>
         <button type="button" className="budget-cta" disabled={isLocked} data-testid="edit-budget-action">
-          Edit Budget
+          {resolveFeatureCatalogMessage('budgetEditAction', locale)}
         </button>
         <button
           type="button"
@@ -27,10 +33,10 @@ export function BudgetStatusCard({ budget }: BudgetStatusCardProps) {
           disabled={isLocked}
           data-testid="sign-contract-action"
         >
-          Sign Contract
+          {resolveFeatureCatalogMessage('budgetSignContractAction', locale)}
         </button>
       </div>
-      {isLocked ? <p data-testid="budget-locked-note">Budget is locked. Unlock is required.</p> : null}
+      {isLocked ? <p data-testid="budget-locked-note">{resolveFeatureCatalogMessage('budgetLockedNote', locale)}</p> : null}
     </article>
   )
 }

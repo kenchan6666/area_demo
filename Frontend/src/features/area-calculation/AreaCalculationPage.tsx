@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useUiStore } from '../../app/store'
+import { resolveMessage } from '../../i18n/messages'
 import './areaCalculation.css'
 import type { AnalyzeResponse, PostfixPolygonMeta } from '../../types/domain'
 
@@ -43,6 +45,8 @@ function resolvePostfixMeta(result: AnalyzeResponse | null): PostfixPolygonMeta 
 
 export function AreaCalculationPage() {
   const navigate = useNavigate()
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [originalImageBase64, setOriginalImageBase64] = useState<string | null>(null)
@@ -116,13 +120,13 @@ export function AreaCalculationPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (!file) {
-      setError('请先上传平面图')
+      setError(resolveMessage('areaCalcUploadPrompt', locale, 'ui'))
       return
     }
 
     const parsedArea = Number(totalArea)
     if (!Number.isFinite(parsedArea) || parsedArea <= 0) {
-      setError('请填写合法的总面积（大于 0）')
+      setError(resolveMessage('areaCalcTotalAreaLabel', locale, 'ui'))
       return
     }
 
@@ -179,11 +183,11 @@ export function AreaCalculationPage() {
   return (
     <section className="area-calculation-page">
       <article className="portal-card area-calc-controls">
-        <h2>平面图面积计算</h2>
-        <p>上传图纸并填写总面积后，系统会显示原图、分割结果及房间面积列表。</p>
+        <h2>{resolveMessage('areaCalcTitle', locale, 'ui')}</h2>
+        <p>{resolveMessage('areaCalcIntro', locale, 'ui')}</p>
         <form className="area-calc-form" onSubmit={handleSubmit}>
           <label className="area-calc-field">
-            <span>总面积（尺）</span>
+            <span>{resolveMessage('areaCalcTotalAreaLabel', locale, 'ui')}</span>
             <input
               type="number"
               min={0.01}
@@ -191,11 +195,11 @@ export function AreaCalculationPage() {
               value={totalArea}
               onChange={(event) => setTotalArea(event.target.value)}
               required
-              placeholder="例如 1500"
+              placeholder={resolveMessage('areaCalcPlaceholder', locale, 'ui')}
             />
           </label>
           <label className="area-calc-field area-calc-upload">
-            <span>平面图文件</span>
+            <span>{resolveMessage('areaCalcFileLabel', locale, 'ui')}</span>
             <input
               type="file"
               accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf"
@@ -203,14 +207,14 @@ export function AreaCalculationPage() {
             />
           </label>
           <label className="area-calc-field">
-            <span>关门策略</span>
+            <span>{resolveMessage('areaCalcCloseDoorLabel', locale, 'ui')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <input type="checkbox" checked={closeDoors} onChange={(event) => setCloseDoors(event.target.checked)} />
-              <span>{closeDoors ? '已启用（推荐）' : '已关闭'}</span>
+              <span>{closeDoors ? resolveMessage('areaCalcCloseDoorEnabled', locale, 'ui') : resolveMessage('areaCalcCloseDoorDisabled', locale, 'ui')}</span>
             </div>
           </label>
           <button className="budget-cta area-calc-submit" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? '分析中...' : '开始分析'}
+            {isSubmitting ? resolveMessage('areaCalcAnalyzing', locale, 'ui') : resolveMessage('areaCalcStartAnalysis', locale, 'ui')}
           </button>
           <button
             type="button"
@@ -218,7 +222,7 @@ export function AreaCalculationPage() {
             onClick={handleGoBudget}
             disabled={!result || isSubmitting}
           >
-            生成報價
+            {resolveMessage('areaCalcGenerateQuote', locale, 'ui')}
           </button>
         </form>
         {error ? <p className="area-calc-error">{error}</p> : null}
@@ -227,21 +231,21 @@ export function AreaCalculationPage() {
       <div className="area-calc-grid">
         <div className="area-calc-left">
           <article className="portal-card area-image-card">
-            <h3>原图</h3>
+            <h3>{resolveMessage('areaCalcOriginalImageTitle', locale, 'ui')}</h3>
             <div className="area-image-stage">
               {previewUrl ? (
                 <img src={previewUrl} alt="原始平面图" className="area-image-base" />
               ) : originalImageUrl ? (
                 <img src={originalImageUrl} alt="已保存原图" className="area-image-base" />
               ) : (
-                <p>{result ? '未保留原图文件，请重新上传可查看原图。' : '请先上传文件'}</p>
+                <p>{result ? resolveMessage('areaCalcNoOriginalImage', locale, 'ui') : resolveMessage('areaCalcUploadPrompt', locale, 'ui')}</p>
               )}
             </div>
           </article>
 
           <article className="portal-card area-image-card">
             <div className="area-card-title-row">
-              <h3>处理后图片</h3>
+              <h3>{resolveMessage('areaCalcProcessedImageTitle', locale, 'ui')}</h3>
               {isSubmitting ? (
                 <div className="area-inline-loading" aria-label="分析处理中">
                   <div className="area-inline-loading-bar" />
@@ -253,14 +257,14 @@ export function AreaCalculationPage() {
                   className={overlayMode === 'segmentation' ? 'active' : ''}
                   onClick={() => setOverlayMode('segmentation')}
                 >
-                  分割区域
+                  {resolveMessage('areaCalcSegmentationMode', locale, 'ui')}
                 </button>
                 <button
                   type="button"
                   className={overlayMode === 'boundary' ? 'active' : ''}
                   onClick={() => setOverlayMode('boundary')}
                 >
-                  房间边界
+                  {resolveMessage('areaCalcBoundaryMode', locale, 'ui')}
                 </button>
               </div>
             </div>
@@ -271,7 +275,7 @@ export function AreaCalculationPage() {
                   {currentOverlayUrl ? <img src={currentOverlayUrl} alt="分割覆盖图" className="area-image-overlay" /> : null}
                 </>
               ) : (
-                <p>上传并分析后可查看处理结果</p>
+                <p>{resolveMessage('areaCalcResultHint', locale, 'ui')}</p>
               )}
             </div>
           </article>

@@ -220,7 +220,7 @@ export function ContractManagementPage() {
   }
 
   return (
-    <>
+    <div data-testid="contract-management-page">
       <header className="contract-head">
         <p className="contract-kicker">CONTRACT OPERATIONS</p>
         <h2 className="contract-title"><span>{resolveMessage('contractManagementTitle', runtimeState.locale, 'ui')}</span></h2>
@@ -329,6 +329,6 @@ export function ContractManagementPage() {
       <div className="cm-card">
         <LegalDisclaimer />
       </div>
-    </>
+    </div>
   )
 }

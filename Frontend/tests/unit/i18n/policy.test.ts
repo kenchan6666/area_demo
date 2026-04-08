@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_LOCALE,
   coerceSupportedLocale,
+  getLocaleOptions,
   getSupportedLocales,
   isLegalCopyLocaleValid,
   resolveDisplayLocale,
@@ -30,5 +31,17 @@ describe('i18n policy', () => {
     expect(isLegalCopyLocaleValid('zh-HK')).toBe(true)
     expect(isLegalCopyLocaleValid('en')).toBe(false)
     expect(getSupportedLocales()).toEqual(['zh-HK', 'en', 'zh-CN'])
+  })
+
+  it('normalizes locale aliases and exposes invariant selector labels', () => {
+    expect(coerceSupportedLocale('zh-hk')).toBe('zh-HK')
+    expect(coerceSupportedLocale('zh_HK')).toBe('zh-HK')
+    expect(coerceSupportedLocale('zh-cn')).toBe('zh-CN')
+
+    expect(getLocaleOptions()).toEqual([
+      { value: 'zh-HK', label: '繁', isDefault: true },
+      { value: 'en', label: 'EN', isDefault: false },
+      { value: 'zh-CN', label: '简', isDefault: false },
+    ])
   })
 })

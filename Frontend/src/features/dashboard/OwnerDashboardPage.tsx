@@ -4,6 +4,8 @@ import { QuickToolsRail } from '../../components/QuickToolsRail'
 import { RoleNavigation } from '../../components/RoleNavigation'
 import { useUiStore } from '../../app/store'
 import { PortalLayoutMobile } from '../../layouts/PortalLayout.mobile'
+import { resolveMessage } from '../../i18n/messages'
+import { getLocaleOptions } from '../../i18n/policy'
 import { endInitialLoadTrace, startInitialLoadTrace } from '../../services/performanceTelemetry'
 import { BudgetTableMobile } from '../budget/components/BudgetTable.mobile'
 import { ProgressTimelineMobile } from '../progress/components/ProgressTimeline.mobile'
@@ -16,16 +18,36 @@ import {
 } from './ownerFixtures'
 
 function OwnerTopNav() {
+  const { runtimeState, setLocale } = useUiStore()
+  const locale = runtimeState.locale
+  const localeOptions = getLocaleOptions()
+
   return (
     <>
       <div className="brand-block">
-        <p className="eyebrow">Prototype Review Build</p>
+        <p className="eyebrow">{resolveMessage('topNavPrototypeBuild', locale, 'ui')}</p>
         <h1>工程寶</h1>
       </div>
       <div className="top-controls">
         <div className="control-group">
-          <span>Journey</span>
-          <strong>Owner Dashboard</strong>
+          <span>{resolveMessage('topNavJourneyLabel', locale, 'ui')}</span>
+          <strong>{resolveMessage('topNavProjects', locale, 'ui')}</strong>
+        </div>
+        <div className="control-group locale-control-group">
+          <span>{resolveMessage('languageSelectorLabel', locale, 'ui')}</span>
+          <select
+            id="locale-selector"
+            data-testid="locale-selector"
+            aria-label={resolveMessage('languageSelectorLabel', locale, 'ui')}
+            value={locale}
+            onChange={(event) => setLocale(event.target.value as typeof locale)}
+          >
+            {localeOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </>
@@ -34,8 +56,8 @@ function OwnerTopNav() {
 
 export function OwnerDashboardPage() {
   const { runtimeState } = useUiStore()
-  const fixture = selectOwnerDashboardFixture(runtimeState.activeProjectId)
-  const risk = runtimeState.riskState === 'red' ? selectRiskFixtureByLevel('critical') : fixture.risk
+  const fixture = selectOwnerDashboardFixture(runtimeState.activeProjectId, runtimeState.locale)
+  const risk = runtimeState.riskState === 'red' ? selectRiskFixtureByLevel('critical', runtimeState.locale) : fixture.risk
   const footer =
     fixture.footer ??
     {

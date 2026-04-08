@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useUiStore } from '../../app/store'
+import { resolveMessage } from '../../i18n/messages'
 import type { CalendarMode } from './types/calendarMode'
 import { useProgressTrackingState } from './hooks/useProgressTrackingState'
 import { TimelineGeneratorForm } from './components/TimelineGeneratorForm'
@@ -15,6 +17,8 @@ import { ConstructionLogInstructions } from './components/ConstructionLogInstruc
 import './progressTracking.css'
 
 export function ProgressTrackingPage() {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
   const [startDate, setStartDate] = useState('2026-06-01')
   const [calendarMode, setCalendarMode] = useState<CalendarMode>('fixed_45')
   const {
@@ -51,8 +55,8 @@ export function ProgressTrackingPage() {
   return (
     <div className="progress-tracking-page">
       <section className="portal-card progress-page-head">
-        <h2>香港家居裝修工程進度表</h2>
-        <p>45 天、15 工序固定模板，支援每日打卡、里程碑驗收、混合付款與雙軌停滯預警。</p>
+        <h2>{resolveMessage('progressPageTitle', locale, 'ui')}</h2>
+        <p>{resolveMessage('progressPageIntro', locale, 'ui')}</p>
       </section>
 
       <TimelineGeneratorForm
@@ -70,7 +74,7 @@ export function ProgressTrackingPage() {
 
       {errors.length ? (
         <section className="portal-card progress-error-box" role="alert">
-          <h3>打卡驗證錯誤</h3>
+          <h3>{resolveMessage('progressValidationErrorsTitle', locale, 'ui')}</h3>
           <ul>
             {errors.map((error) => (
               <li key={error}>{error}</li>
@@ -82,7 +86,7 @@ export function ProgressTrackingPage() {
       {timeline ? (
         <section className="portal-card gantt-scroll-wrap" aria-label="gantt-grid">
           <h3>{timeline.chartTitle}</h3>
-          <p>{loading ? '載入中...' : '生成完成'}</p>
+          <p>{loading ? resolveMessage('progressLoadingState', locale, 'ui') : resolveMessage('progressGeneratedState', locale, 'ui')}</p>
           <div className="gantt-grid-container">
             <GanttHeader totalDays={timeline.totalCalendarDays} />
             <GanttRows workItems={timeline.workItems} dailyGrid={timeline.dailyGrid} />
@@ -106,14 +110,14 @@ export function ProgressTrackingPage() {
       <DelayReportForm onReport={reportDelay} />
 
       <section className="portal-card">
-        <h3>延誤報備狀態</h3>
+        <h3>{resolveMessage('progressDelayStatusTitle', locale, 'ui')}</h3>
         <ul className="simple-list">
           {delayEvents.map((event) => (
             <li key={event.delayEventId}>
               {event.itemCode} · {event.reason} · {event.approvalStatus}
             </li>
           ))}
-          {!delayEvents.length ? <li>目前未有延誤報備</li> : null}
+          {!delayEvents.length ? <li>{resolveMessage('progressNoDelayReports', locale, 'ui')}</li> : null}
         </ul>
       </section>
 
