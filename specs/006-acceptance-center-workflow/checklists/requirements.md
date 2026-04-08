@@ -33,3 +33,8 @@
 
 - Validation pass 1: all checklist items passed.
 - No unresolved clarification markers.
+- Implementation validation evidence (2026-04-02):
+	- `npx vitest run tests/unit/acceptance-center/*.test.ts` passed (9 tests).
+	- `npx vitest run tests/integration/acceptance-center/*.test.tsx` passed (5 tests).
+	- `npx vitest run tests/performance/acceptance-center/*.test.ts` passed (1 test).
+	- `npm run lint` passed with warnings only; no lint errors.

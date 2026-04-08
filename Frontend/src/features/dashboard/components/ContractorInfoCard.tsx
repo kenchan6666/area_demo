@@ -1,3 +1,5 @@
+import { useUiStore } from '../../../app/store'
+import { resolveFeatureCatalogMessage } from '../../../i18n/featureCatalog'
 import type { OwnerContractorFixture } from '../ownerFixtures'
 
 type ContractorInfoCardProps = {
@@ -5,32 +7,34 @@ type ContractorInfoCardProps = {
 }
 
 export function ContractorInfoCard({ contractor }: ContractorInfoCardProps) {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
   const isWarning = contractor.brStatus === 'expired' || contractor.brStatus === 'unverified'
   const isExpiring = contractor.brStatus === 'expiring'
 
   return (
     <article className="portal-card" data-testid="contractor-info-card">
-      <h3>承包商信息</h3>
+      <h3>{resolveFeatureCatalogMessage('contractorInfoTitle', locale)}</h3>
       <p data-testid="contractor-name">{contractor.name}</p>
       <p
         className={isWarning ? 'metric-critical' : ''}
         data-testid="contractor-br-status"
       >
-        {contractor.brStatus === 'valid' && 'BR 已驗證'}
-        {contractor.brStatus === 'expiring' && 'BR 即將到期'}
-        {contractor.brStatus === 'expired' && 'BR 已過期'}
-        {contractor.brStatus === 'unverified' && 'BR 未驗證'}
+        {contractor.brStatus === 'valid' && resolveFeatureCatalogMessage('contractorStatusValid', locale)}
+        {contractor.brStatus === 'expiring' && resolveFeatureCatalogMessage('contractorStatusExpiring', locale)}
+        {contractor.brStatus === 'expired' && resolveFeatureCatalogMessage('contractorStatusExpired', locale)}
+        {contractor.brStatus === 'unverified' && resolveFeatureCatalogMessage('contractorStatusUnverified', locale)}
       </p>
       {isWarning || isExpiring ? (
         <span className="status-pill warning" data-testid="contractor-warning-indicator">
-          需要留意
+          {resolveFeatureCatalogMessage('contractorNeedsAttention', locale)}
         </span>
       ) : (
         <span className="status-pill" data-testid="contractor-verified-indicator">
-          已認證
+          {resolveFeatureCatalogMessage('contractorVerified', locale)}
         </span>
       )}
-      <a href={contractor.profileLink}>查看承包商檔案</a>
+      <a href={contractor.profileLink}>{resolveFeatureCatalogMessage('contractorProfileLink', locale)}</a>
     </article>
   )
 }

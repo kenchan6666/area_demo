@@ -1,6 +1,6 @@
 # actionpro-p Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-04-02
+Auto-generated from all feature plans. Last updated: 2026-04-03
 
 ## Active Technologies
 - N/A for frontend persistence; browser memory/session state only for UI behavior (tokens remain HttpOnly cookie-managed by backend) (001-ui-portal-fullspec)
@@ -17,6 +17,11 @@ Auto-generated from all feature plans. Last updated: 2026-04-02
 - TypeScript 5.x + React 18.x + Vite、React Router、Vitest、既有前端日期處理函式庫 (005-hk-renovation-gantt)
 - TypeScript 5.9.x, React 19.x + React Router, Vite, Ant Design, Vitest, React Testing Library, Playwright (existing stack) (006-acceptance-center-workflow)
 - Mock in-memory fixtures in frontend service layer for this phase (no backend persistence changes) (006-acceptance-center-workflow)
+- TypeScript 5.9.x, React 19.x + React Router, Ant Design, i18next, Vitest, React Testing Library (007-milestone-payment-control)
+- Mock fixtures + in-memory feature store; no backend persistence changes in this phase (007-milestone-payment-control)
+- Mock fixtures + in-memory feature state for this phase; no backend persistence changes (008-profile-center)
+- TypeScript 5.9.x, React 19.x + React Router 7, Ant Design 5, i18next, react-i18next, Vitest, React Testing Library (009-all-pages-i18n)
+- Browser localStorage for locale preference (`owner.locale`) + versioned translation catalogs and compliance-copy inventory in frontend source files (009-all-pages-i18n)
 
 - TypeScript 5.9.x, React 19.x + React, Ant Design, Ant Design Pro layout patterns, ECharts 5.x, Fabric.js, React Router, i18n support libraries, JWT cookie-based auth integration (001-ui-portal-fullspec)
 
@@ -36,9 +41,9 @@ npm test && npm run lint
 TypeScript 5.9.x, React 19.x: Follow standard conventions
 
 ## Recent Changes
-- 006-acceptance-center-workflow: Added TypeScript 5.9.x, React 19.x + React Router, Vite, Ant Design, Vitest, React Testing Library, Playwright (existing stack)
-- 005-hk-renovation-gantt: Added TypeScript 5.x + React 18.x + Vite、React Router、Vitest、既有前端日期處理函式庫
-- 005-hk-renovation-gantt: Added TypeScript 5.x + React 18.x + Vite、React Router（既有路由）、Vitest（unit/integration）、前端日期處理函式庫（沿用專案現況）
+- 009-all-pages-i18n: Added TypeScript 5.9.x, React 19.x + React Router 7, Ant Design 5, i18next, react-i18next, Vitest, React Testing Library
+- 008-profile-center: Added TypeScript 5.9.x, React 19.x + React Router, Ant Design, i18next, Vitest, React Testing Library
+- 007-milestone-payment-control: Added TypeScript 5.9.x, React 19.x + React Router, Ant Design, i18next, Vitest, React Testing Library
 
 
 <!-- MANUAL ADDITIONS START -->

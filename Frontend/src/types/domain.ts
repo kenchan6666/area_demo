@@ -6,6 +6,14 @@ export type ScopeType = 'assigned_project' | 'organization' | 'regional' | 'plat
 
 export type SupportedLocale = 'zh-HK' | 'en' | 'zh-CN'
 
+export type LocaleSelectorLabel = '繁' | 'EN' | '简'
+
+export type LocaleSelectorOption = {
+  value: SupportedLocale
+  label: LocaleSelectorLabel
+  isDefault: boolean
+}
+
 export type RiskState = 'normal' | 'orange' | 'red'
 
 export type VerificationState = 'pending' | 'verified' | 'rejected'

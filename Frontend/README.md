@@ -17,6 +17,21 @@ The `/contracts` route now includes a mock-first Contract Management workspace f
 - telemetry events for key user outcomes
 - performance assertions for workspace load and risk scan response
 
+## Acceptance Center Feature
+
+The `/acceptance` route now includes a mock-first Acceptance Center workspace for:
+
+- room-by-room and trade-by-trade final inspection checklist
+- defect creation with required media evidence
+- defect status transitions (`open`, `in_repair`, `pending_recheck`, `closed`)
+- acceptance decision flow (`accepted`, `accepted_with_defects`, `rejected`)
+- major-defect gating and waiver handling
+- final payment and retention release evaluation gates
+- two-step manual override approvals (owner + admin finance)
+- closeout package generation and export (`pdf`, `project_archive`)
+- warranty handover capture and reminder generation
+- immutable history enforcement after final sign-off
+
 ## Scripts
 
 - `npm run dev`: start Vite dev server

@@ -1,11 +1,17 @@
+import { useUiStore } from '../../../app/store'
+import { resolveMessage } from '../../../i18n/messages'
+
 export function ConstructionLogInstructions() {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
+
   return (
     <section className="portal-card">
-      <h3>施工日誌填寫指引</h3>
+      <h3>{resolveMessage('constructionLogTitle', locale, 'ui')}</h3>
       <ol>
-        <li>每日 18:00 前提交至少一筆打卡。</li>
-        <li>每筆打卡需包含完成百分比、照片/影片、更新時間。</li>
-        <li>若工序延誤，需於同日提交延誤報備並補充說明。</li>
+        <li>{resolveMessage('constructionLogStep1', locale, 'ui')}</li>
+        <li>{resolveMessage('constructionLogStep2', locale, 'ui')}</li>
+        <li>{resolveMessage('constructionLogStep3', locale, 'ui')}</li>
       </ol>
     </section>
   )

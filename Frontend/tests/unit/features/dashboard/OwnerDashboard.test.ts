@@ -44,8 +44,8 @@ describe('OwnerDashboardPage', () => {
     renderDashboard()
 
     expect(screen.getByRole('heading', { name: /owner\s+menu/i })).toBeInTheDocument()
-    expect(screen.getByText('Budget Protection')).toBeInTheDocument()
-    expect(screen.getByText('Gantt Progress Snapshot')).toBeInTheDocument()
+    expect(screen.getByText('預算保障')).toBeInTheDocument()
+    expect(screen.getByText('工程進度快照')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'AI驗收' })).toBeInTheDocument()
   })
 
@@ -79,6 +79,6 @@ describe('OwnerDashboardPage', () => {
     renderDashboard()
 
     expect(screen.getByText(/泥水及收口階段/i)).toBeInTheDocument()
-    expect(screen.getByText(/Current variance: 22.4%/i)).toBeInTheDocument()
+    expect(screen.getByText(/目前偏差：較基準高出 22\.4%/i)).toBeInTheDocument()
   })
 })

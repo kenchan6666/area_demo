@@ -1,4 +1,5 @@
-import type { ChatbotServiceStatus, OwnerNavigationItem, Project } from '../../types/domain'
+import type { ChatbotServiceStatus, OwnerNavigationItem, Project, SupportedLocale } from '../../types/domain'
+import { resolveFeatureCatalogMessage } from '../../i18n/featureCatalog'
 
 export type OwnerRiskLevel = 'safe' | 'warning' | 'critical'
 
@@ -52,13 +53,27 @@ export type OwnerDashboardFixture = {
   quickTools: QuickToolFixture[]
 }
 
-const QUICK_TOOLS: QuickToolFixture[] = [
-  { key: 'floor_plan', label: '平面圖', routeOrAction: '/floor-plan' },
-  { key: 'budget_lock', label: '預算鎖', routeOrAction: 'budget_lock' },
-  { key: 'ai_acceptance', label: 'AI驗收', routeOrAction: '/acceptance' },
-  { key: 'contract_generate', label: '合同生成', routeOrAction: '/contracts' },
-  { key: 'evidence_export', label: '證據導出', routeOrAction: '/evidence' },
-]
+function localizeLabel(locale: SupportedLocale, zhHK: string, en: string, zhCN: string) {
+  if (locale === 'en') {
+    return en
+  }
+
+  if (locale === 'zh-CN') {
+    return zhCN
+  }
+
+  return zhHK
+}
+
+function getQuickTools(locale: SupportedLocale): QuickToolFixture[] {
+  return [
+    { key: 'floor_plan', label: localizeLabel(locale, '平面圖', 'Floor Plan', '平面图'), routeOrAction: '/floor-plan' },
+    { key: 'budget_lock', label: localizeLabel(locale, '預算鎖', 'Budget Lock', '预算锁'), routeOrAction: 'budget_lock' },
+    { key: 'ai_acceptance', label: localizeLabel(locale, 'AI驗收', 'AI Acceptance', 'AI验收'), routeOrAction: '/acceptance' },
+    { key: 'contract_generate', label: localizeLabel(locale, '合同生成', 'Generate Contract', '合同生成'), routeOrAction: '/contracts' },
+    { key: 'evidence_export', label: localizeLabel(locale, '證據導出', 'Evidence Export', '证据导出'), routeOrAction: '/evidence' },
+  ]
+}
 
 const OWNER_PROJECTS: Project[] = [
   {
@@ -171,15 +186,36 @@ const PROJECT_VARIANTS: Record<
   },
 }
 
-export function selectOwnerDashboardFixture(activeProjectId = 'proj-hk-001'): OwnerDashboardFixture {
+export function selectOwnerDashboardFixture(activeProjectId = 'proj-hk-001', locale: SupportedLocale = 'zh-HK'): OwnerDashboardFixture {
   const selectedProjectVariant = PROJECT_VARIANTS[activeProjectId] ?? PROJECT_VARIANTS['proj-hk-001']
+
+  const budget = {
+    ...selectedProjectVariant.budget,
+    lockLabel: selectedProjectVariant.budget.isLocked
+      ? resolveFeatureCatalogMessage('budgetLockedPending', locale)
+      : resolveFeatureCatalogMessage('budgetEditableState', locale),
+  }
+
+  const progress = {
+    ...selectedProjectVariant.progress,
+    phaseLabel:
+      activeProjectId === 'proj-hk-001'
+        ? resolveFeatureCatalogMessage('progressPhaseMasonryFinishing', locale)
+        : resolveFeatureCatalogMessage('progressPhasePlanningQuotation', locale),
+    milestoneLabel:
+      activeProjectId === 'proj-hk-001'
+        ? resolveFeatureCatalogMessage('progressMilestoneOwnerConfirm', locale)
+        : resolveFeatureCatalogMessage('progressMilestoneAwaitQuote', locale),
+  }
 
   return {
     projects: OWNER_PROJECTS,
     navbarLinks: NAVBAR_LINKS,
     sidebarLinks: SIDEBAR_LINKS,
     ...selectedProjectVariant,
-    quickTools: QUICK_TOOLS,
+    budget,
+    progress,
+    quickTools: getQuickTools(locale),
   }
 }
 
@@ -191,22 +227,22 @@ export function selectVisibleSidebarLinks() {
   return SIDEBAR_LINKS.filter((link) => link.visibility === 'visible')
 }
 
-export function selectRiskFixtureByLevel(level: OwnerRiskLevel): OwnerDashboardRiskFixture {
+export function selectRiskFixtureByLevel(level: OwnerRiskLevel, locale: SupportedLocale = 'zh-HK'): OwnerDashboardRiskFixture {
   const riskByLevel: Record<OwnerRiskLevel, OwnerDashboardRiskFixture> = {
     safe: {
       level: 'safe',
-      title: 'Green Risk State',
-      message: 'All tracked metrics are within expected renovation baseline.',
+      title: localizeLabel(locale, '綠色風險狀態', 'Green Risk State', '绿色风险状态'),
+      message: localizeLabel(locale, '所有追蹤指標均維持於預期裝修基線內。', 'All tracked metrics are within the expected renovation baseline.', '所有追踪指标均维持在预期装修基线内。'),
     },
     warning: {
       level: 'warning',
-      title: 'Orange Risk State',
-      message: 'Schedule drift detected. Confirmation and mitigation are required.',
+      title: localizeLabel(locale, '橙色風險狀態', 'Orange Risk State', '橙色风险状态'),
+      message: localizeLabel(locale, '工期出現偏差，需確認並採取緩解措施。', 'Schedule drift detected. Confirmation and mitigation are required.', '工期出现偏差，需确认并采取缓解措施。'),
     },
     critical: {
       level: 'critical',
-       title: '項目風險預警',
-       message: '預算和工期已超出門檻，需要即時處理。',
+      title: localizeLabel(locale, '項目風險預警', 'Project Risk Alert', '项目风险预警'),
+      message: localizeLabel(locale, '預算和工期已超出門檻，需要即時處理。', 'Budget and schedule thresholds have been exceeded and need immediate action.', '预算和工期已超出门槛，需要立即处理。'),
     },
   }
 
