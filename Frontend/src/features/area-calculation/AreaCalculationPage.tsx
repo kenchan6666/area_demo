@@ -12,6 +12,8 @@ const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 const ROOM_COLORS = ['#ff6464', '#64c8ff', '#64ff96', '#ffc864', '#c864ff', '#ffff64', '#64ffff', '#ff96c8']
 const LATEST_ANALYSIS_KEY = 'latest-analysis-result'
 const ACTIVE_ANALYSIS_KEY = 'active-budget-analysis'
+const EDITOR_STATE_KEY = 'area-editor-state'   // overlayMode + useSvgOverlay
+const EDIT_DRAFTS_KEY  = 'area-edit-drafts'    // Map<roomIdx, EditDraft>
 
 const UNIT_LABELS: Record<AnalyzeUnit, string> = {
   sqft: 'sq ft',
@@ -280,17 +282,37 @@ export function AreaCalculationPage() {
   const hasResult = result?.rooms?.length
   const postfixMeta = useMemo(() => resolvePostfixMeta(result), [result])
 
+  // Restore all persisted state on mount
   useEffect(() => {
+    // 1. Analysis result (includes confirmed vector edits, added/deleted rooms)
     const cached = localStorage.getItem(LATEST_ANALYSIS_KEY)
-    if (!cached) {
-      return
+    if (cached) {
+      try {
+        const parsed = JSON.parse(cached) as AnalyzeResponse
+        setResult(parsed)
+        setTotalArea(String(parsed.total_area_input ?? ''))
+      } catch { /* ignore */ }
     }
-    try {
-      const parsed = JSON.parse(cached) as AnalyzeResponse
-      setResult(parsed)
-      setTotalArea(String(parsed.total_area_input ?? ''))
-    } catch {
-      // ignore invalid cache
+
+    // 2. Editor display state
+    const editorState = localStorage.getItem(EDITOR_STATE_KEY)
+    if (editorState) {
+      try {
+        const { useSvgOverlay: svg, overlayMode: mode } = JSON.parse(editorState)
+        if (typeof svg === 'boolean') setUseSvgOverlay(svg)
+        if (mode === 'segmentation' || mode === 'boundary' || mode === 'vector') setOverlayMode(mode)
+      } catch { /* ignore */ }
+    }
+
+    // 3. Unconfirmed edit drafts (Map serialized as entry array)
+    const draftsRaw = localStorage.getItem(EDIT_DRAFTS_KEY)
+    if (draftsRaw) {
+      try {
+        const entries = JSON.parse(draftsRaw) as [number, EditDraft][]
+        if (Array.isArray(entries) && entries.length > 0) {
+          setEditDrafts(new Map(entries))
+        }
+      } catch { /* ignore */ }
     }
   }, [])
 
@@ -301,6 +323,29 @@ export function AreaCalculationPage() {
       }
     }
   }, [previewUrl])
+
+  // Auto-persist result whenever it changes (covers confirmed edits, add/delete room)
+  useEffect(() => {
+    if (!result) return
+    try {
+      localStorage.setItem(LATEST_ANALYSIS_KEY, JSON.stringify(result))
+    } catch { /* quota exceeded – ignore */ }
+  }, [result])
+
+  // Auto-persist overlay display state
+  useEffect(() => {
+    try {
+      localStorage.setItem(EDITOR_STATE_KEY, JSON.stringify({ useSvgOverlay, overlayMode }))
+    } catch { /* ignore */ }
+  }, [useSvgOverlay, overlayMode])
+
+  // Auto-persist edit drafts (Map → JSON-serializable entry array)
+  useEffect(() => {
+    try {
+      const entries = Array.from(editDrafts.entries())
+      localStorage.setItem(EDIT_DRAFTS_KEY, JSON.stringify(entries))
+    } catch { /* ignore */ }
+  }, [editDrafts])
 
   const handleFileChange = (nextFile: File | null) => {
     setFile(nextFile)
@@ -370,6 +415,9 @@ export function AreaCalculationPage() {
       setEditDrafts(new Map())
       setSelectedRoomIndex(null)
       setResult(payloadWithOriginal)
+      // Clear stale editor state from previous analysis
+      localStorage.removeItem(EDITOR_STATE_KEY)
+      localStorage.removeItem(EDIT_DRAFTS_KEY)
       localStorage.setItem(LATEST_ANALYSIS_KEY, JSON.stringify(payloadWithOriginal))
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : '分析失败，请稍后再试'
