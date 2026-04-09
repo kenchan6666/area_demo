@@ -350,3 +350,30 @@ export type BudgetEstimateResponse = {
     work_distribution: Array<{ work_type: string; amount: number; share: number }>
   }
 }
+
+export type SelectionToBudgetRow = {
+  option_id: string
+  module_id: string
+  module_name: string
+  item_name: string
+  unit: string
+  unit_price: number
+  quantity: number
+  tier: 'low' | 'medium' | 'high'
+  amount: number
+}
+
+export type SelectionToBudgetPayload = {
+  analysis_id: string
+  total_area: {
+    value: number
+    unit: 'sqft' | 'ping' | 'm2'
+  }
+  rows: SelectionToBudgetRow[]
+  summary: {
+    selected_count: number
+    effective_selected_count: number
+    total_amount: number
+    can_enter_budget: boolean
+  }
+}

@@ -1,0 +1,156 @@
+.renovation-selection-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.ren-module-card {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ren-module-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ren-module-header h3 {
+  margin: 0;
+}
+
+.ren-module-body {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.ren-option-row {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.ren-option-row.selected {
+  border-color: rgba(89, 170, 255, 0.7);
+  background: rgba(89, 170, 255, 0.08);
+}
+
+.ren-option-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ren-checkbox-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.ren-unit-tag {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.ren-option-pricing {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.ren-option-pricing label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ren-option-pricing input {
+  width: 88px;
+}
+
+.ren-module-source {
+  opacity: 0.7;
+  font-size: 0.85rem;
+}
+
+.ren-tier-selector {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.ren-tier-selector button {
+  min-width: 42px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: transparent;
+  color: inherit;
+  padding: 0.2rem 0.45rem;
+  cursor: pointer;
+}
+
+.ren-tier-selector button.active {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.ren-tier-selector button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ren-row-error {
+  color: #f87171;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.ren-summary-grid {
+  margin-top: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.ren-summary-grid div {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 0.6rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ren-summary-grid span {
+  opacity: 0.75;
+  font-size: 0.85rem;
+}
+
+.ren-summary-grid strong {
+  font-size: 1.1rem;
+}
+
+.ren-footer-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.ren-warning,
+.ren-block-reason {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #f59e0b;
+}
+
+@media (max-width: 900px) {
+  .ren-option-pricing {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ren-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -31,6 +31,7 @@ export type NavigationItem = {
 const ownerRoutes = [
   { targetKey: '/dashboard' },
   { targetKey: '/area-calculation' },
+  { targetKey: '/renovation-selection' },
   { targetKey: '/budget' },
   { targetKey: '/progress' },
   { targetKey: '/contracts' },
@@ -48,6 +49,8 @@ function resolveOwnerRouteLabel(targetKey: string, locale: SupportedLocale) {
       return resolveMessage('topNavProjects', locale, 'ui')
     case '/area-calculation':
       return resolveMessage('sideNavAreaCalc', locale, 'ui')
+    case '/renovation-selection':
+      return resolveMessage('sideNavRenovationSelect', locale, 'ui')
     case '/budget':
       return resolveMessage('sideNavBudget', locale, 'ui')
     case '/progress':

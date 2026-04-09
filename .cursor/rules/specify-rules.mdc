@@ -5,9 +5,11 @@ alwaysApply: true
 ---
 # actionpro-p Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-04-08
+Auto-generated from all feature plans. Last updated: 2026-04-09
 
 ## Active Technologies
+- TypeScript 5.9 + React 19（Frontend）；Python 3.12（Backend，当前阶段不改行为） + React Router、Vite、Vitest、FastAPI（现有） (011-renovation-selection-page)
+- 前端 `localStorage`（页面间状态持久化）；现有后端存储不新增 (011-renovation-selection-page)
 
 - Python 3.12+ (backend), TypeScript + React 18 (frontend) + Shapely（MRR、PCA 旋转）, NumPy（SVD），SVG pointer events（前端拖拽，无第三方库） (010-vector-edit-ortho)
 
@@ -27,6 +29,8 @@ cd src; pytest; ruff check .
 Python 3.12+ (backend), TypeScript + React 18 (frontend): Follow standard conventions
 
 ## Recent Changes
+- 011-renovation-selection-page: Added TypeScript 5.9 + React 19（Frontend）；Python 3.12（Backend，当前阶段不改行为） + React Router、Vite、Vitest、FastAPI（现有）
+- 011-renovation-selection-page: Added TypeScript 5.9 + React 19（Frontend）；Python 3.12（Backend，当前阶段不改行为） + React Router、Vite、Vitest、FastAPI（现有）
 
 - 010-vector-edit-ortho: Added Python 3.12+ (backend), TypeScript + React 18 (frontend) + Shapely（MRR、PCA 旋转）, NumPy（SVD），SVG pointer events（前端拖拽，无第三方库）
 

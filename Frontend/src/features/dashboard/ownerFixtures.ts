@@ -103,6 +103,7 @@ const NAVBAR_LINKS: OwnerNavigationItem[] = [
 const SIDEBAR_LINKS: OwnerNavigationItem[] = [
   { navKey: 'my-projects', label: '我的項目', route: '/dashboard', visibility: 'visible', accessOnDirectRoute: 'allowed', area: 'sidebar' },
   { navKey: 'area-calculation', label: '面積計算', route: '/area-calculation', visibility: 'visible', accessOnDirectRoute: 'allowed', area: 'sidebar' },
+  { navKey: 'renovation-selection', label: '選擇裝修', route: '/renovation-selection', visibility: 'visible', accessOnDirectRoute: 'allowed', area: 'sidebar' },
   { navKey: 'budget', label: '預算報價', route: '/budget', visibility: 'visible', accessOnDirectRoute: 'allowed', area: 'sidebar' },
   { navKey: 'progress', label: '進度跟蹤', route: '/progress', visibility: 'visible', accessOnDirectRoute: 'allowed', area: 'sidebar' },
   { navKey: 'contracts', label: '合同管理', route: '/contracts', visibility: 'visible', accessOnDirectRoute: 'allowed', area: 'sidebar' },

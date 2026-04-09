@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom'
 import { useUiStore } from '../app/store'
 import { RoleNavigation } from '../components/RoleNavigation'
 import { BudgetQuotePage } from '../features/budget/BudgetQuotePage'
+import { RenovationSelectionPage } from '../features/renovation-selection/RenovationSelectionPage'
 import { AreaCalculationPage } from '../features/area-calculation/AreaCalculationPage'
 import { EvidencePage } from '../features/evidence/EvidencePage'
 import { ForbiddenPage } from '../features/access-control/ForbiddenPage'
@@ -84,6 +85,8 @@ function localizeShellTitle(title: string, locale: SupportedLocale) {
       return resolveMessage('sideNavEvidence', locale, 'ui')
     case 'Area Calculation':
       return resolveMessage('sideNavAreaCalc', locale, 'ui')
+    case 'Renovation Selection':
+      return resolveMessage('sideNavRenovationSelect', locale, 'ui')
     case 'Progress Tracking':
       return resolveMessage('sideNavProgress', locale, 'ui')
     case 'Budget Control':
@@ -334,6 +337,18 @@ export function AppRoutes() {
           element={
             <RouteGuard targetKey="/floor-plan">
               <PlaceholderPage title="Floor Plan" />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/renovation-selection"
+          element={
+            <RouteGuard targetKey="/renovation-selection">
+              <RouteShell
+                label="Renovation Selection"
+                telemetryKey="owner_dashboard"
+                content={<RenovationSelectionPage />}
+              />
             </RouteGuard>
           }
         />

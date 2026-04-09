@@ -72,6 +72,11 @@ const messages = {
       en: 'Budget & Quotation',
       'zh-CN': '预算报价',
     },
+    sideNavRenovationSelect: {
+      'zh-HK': '選擇裝修',
+      en: 'Select Renovation',
+      'zh-CN': '选择装修',
+    },
     sideNavProgress: {
       'zh-HK': '進度跟蹤',
       en: 'Progress Tracking',
@@ -218,9 +223,9 @@ const messages = {
       'zh-CN': '分析中…',
     },
     areaCalcGenerateQuote: {
-      'zh-HK': '生成報價',
-      en: 'Generate Quote',
-      'zh-CN': '生成报价',
+      'zh-HK': '選擇裝修',
+      en: 'Select Renovation',
+      'zh-CN': '选择装修',
     },
     areaCalcOriginalImageTitle: {
       'zh-HK': '原圖',

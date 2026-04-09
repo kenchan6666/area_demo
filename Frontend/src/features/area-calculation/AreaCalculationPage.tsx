@@ -548,7 +548,7 @@ export function AreaCalculationPage() {
       return
     }
     localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(result))
-    navigate('/budget', { state: { analysis: result } })
+    navigate('/renovation-selection', { state: { analysis: result } })
   }
 
   const computedTotalSqft = result?.total_area_sqft ?? 0
