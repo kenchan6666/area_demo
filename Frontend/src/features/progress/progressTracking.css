@@ -115,3 +115,593 @@
     width: 140px;
   }
 }
+
+/* ============================================================
+   016-timeline-node-detail: 节点颜色
+   ============================================================ */
+
+.day-progress-cell.node-pending {
+  background: #fee2e2;
+  color: #991b1b;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.day-progress-cell.node-pending:hover {
+  background: #fca5a5;
+}
+
+.day-progress-cell.node-completed {
+  background: #dcfce7;
+  color: #166534;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.day-progress-cell.node-completed:hover {
+  background: #86efac;
+}
+
+/* ============================================================
+   016-timeline-node-detail: Drawer 容器（已注釋，保留備用）
+   ============================================================
+
+.node-detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 200;
+}
+
+.node-detail-overlay--visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.node-detail-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 92vw);
+  background: #fff;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 201;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.node-detail-drawer--open {
+  transform: translateX(0);
+}
+
+.node-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+
+.node-drawer-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.node-drawer-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: #6b7280;
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-drawer-close:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.node-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+@media (max-width: 768px) {
+  .node-detail-drawer {
+    width: 100vw;
+    height: 100dvh;
+    top: 0;
+    bottom: auto;
+  }
+}
+============================================================ */
+
+/* ============================================================
+   016-timeline-node-detail: 浮層小頁面（fixed 覆蓋，不改 chart 結構）
+   ============================================================ */
+
+@keyframes popup-slide-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 卡片主體：fixed 定位，覆蓋在 chart 上 */
+.node-inline-popup {
+  position: fixed;
+  z-index: 300;
+  width: 400px;
+  max-width: calc(100vw - 16px);
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  animation: popup-slide-in 0.18s ease;
+}
+
+/* 側邊箭頭：默認指向左側（popup 在節點右側） */
+.node-inline-popup__arrow {
+  position: absolute;
+  top: 52px;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  transform: rotate(45deg);
+}
+
+/* popup 在右側 → 箭頭在左邊緣，指向左（即指向節點） */
+.node-inline-popup--arrow-left .node-inline-popup__arrow {
+  left: -6px;
+  border-right: none;
+  border-top: none;
+}
+
+/* popup 在左側 → 箭頭在右邊緣，指向右（即指向節點） */
+.node-inline-popup--arrow-right .node-inline-popup__arrow {
+  right: -6px;
+  border-left: none;
+  border-bottom: none;
+}
+
+/* 卡片頭部 */
+.node-inline-popup__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #f8fafc;
+  border-radius: 12px 12px 0 0;
+}
+
+.node-inline-popup__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.node-inline-popup__close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  line-height: 1;
+  min-width: 28px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s, color 0.12s;
+}
+
+.node-inline-popup__close:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* 卡片內容區 */
+.node-inline-popup__body {
+  padding: 12px 14px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+/* 縮小 node-detail-panel 在彈窗中的間距 */
+.node-inline-popup__body .node-detail-panel {
+  gap: 12px;
+}
+
+.node-inline-popup__body .node-panel-section {
+  padding-top: 10px;
+}
+
+.node-inline-popup__body .node-panel-section-title {
+  font-size: 0.75rem;
+  margin-bottom: 6px;
+}
+
+.node-inline-popup__loading,
+.node-inline-popup__error {
+  padding: 16px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.node-inline-popup__error {
+  color: #dc2626;
+}
+
+/* 載入中狀態的整體卡片 */
+.node-inline-popup--loading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+/* ============================================================
+   016-timeline-node-detail: 面板内容
+   ============================================================ */
+
+.node-detail-panel {
+  display: grid;
+  gap: 20px;
+}
+
+.node-panel-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.node-panel-item-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.node-panel-date {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.node-panel-section {
+  border-top: 1px solid #f3f4f6;
+  padding-top: 14px;
+}
+
+.node-panel-section-title {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #9ca3af;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.node-panel-error {
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.875rem;
+}
+
+.node-panel-loading,
+.node-panel-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 20px;
+  color: #6b7280;
+}
+
+/* ============================================================
+   016-timeline-node-detail: 提示编辑
+   ============================================================ */
+
+.prompt-display {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px dashed #d1d5db;
+  background: #f9fafb;
+  font-size: 0.9rem;
+  color: #374151;
+  transition: background 0.15s;
+}
+
+.prompt-display:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.prompt-edit-hint {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  opacity: 0.5;
+}
+
+.prompt-edit-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.prompt-edit-textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.prompt-edit-textarea:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.prompt-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ============================================================
+   016-timeline-node-detail: 完成状态切换
+   ============================================================ */
+
+.status-toggle-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.status-toggle-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.status-toggle-btn--pending {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-toggle-btn--pending:hover {
+  background: #fca5a5;
+}
+
+.status-toggle-btn--completed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-toggle-btn--completed:hover {
+  background: #86efac;
+}
+
+.status-toggle-btn--loading {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.status-toggle-time {
+  font-size: 0.82rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.status-toggle-time--empty {
+  font-style: italic;
+}
+
+/* ============================================================
+   016-timeline-node-detail: 照片网格
+   ============================================================ */
+
+.photo-section {
+  display: grid;
+  gap: 10px;
+}
+
+.photo-empty {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  font-style: italic;
+  margin: 0;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.photo-thumb-wrap {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: #f3f4f6;
+}
+
+.photo-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+  display: block;
+  transition: opacity 0.15s;
+}
+
+.photo-thumb:hover {
+  opacity: 0.85;
+}
+
+.photo-thumb__delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.photo-thumb__delete:hover {
+  background: rgba(220, 38, 38, 0.85);
+}
+
+.photo-upload-btn {
+  width: 100%;
+  padding: 10px;
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  background: none;
+  color: #6b7280;
+  font-size: 0.875rem;
+  cursor: pointer;
+  min-height: 44px;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.photo-upload-btn:hover {
+  border-color: #6366f1;
+  color: #6366f1;
+}
+
+.photo-upload-btn--loading {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.photo-limit-notice {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  text-align: center;
+  margin: 0;
+}
+
+.photo-fullscreen {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+
+.photo-fullscreen__img {
+  max-width: 95vw;
+  max-height: 95vh;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.photo-fullscreen__close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================
+   016-timeline-node-detail: 通用小按钮
+   ============================================================ */
+
+.btn-primary {
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover {
+  background: #4f46e5;
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: none;
+  color: #6b7280;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.btn-ghost:hover {
+  background: #f3f4f6;
+}
+
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 0.875rem;
+}

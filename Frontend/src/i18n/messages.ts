@@ -997,6 +997,1464 @@ const messages = {
       en: '© Hong Kong Reno Platform',
       'zh-CN': '© Hong Kong Reno Platform',
     },
+    // ── Area calculation – additional untranslated strings ───────────────
+    areaCalcVectorBoundary: {
+      'zh-HK': '矢量邊界',
+      en: 'Vector Boundary',
+      'zh-CN': '矢量边界',
+    },
+    areaCalcVectorTag: {
+      'zh-HK': '矢量',
+      en: 'Vector',
+      'zh-CN': '矢量',
+    },
+    areaCalcAddRoom: {
+      'zh-HK': '＋ 新增房間',
+      en: '＋ Add Room',
+      'zh-CN': '＋ 新增房间',
+    },
+    areaCalcCancelDraw: {
+      'zh-HK': '✕ 取消繪製',
+      en: '✕ Cancel Draw',
+      'zh-CN': '✕ 取消绘制',
+    },
+    areaCalcInvalidShape: {
+      'zh-HK': '形狀無效（自相交）',
+      en: 'Invalid shape (self-intersecting)',
+      'zh-CN': '形状无效（自相交）',
+    },
+    areaCalcConfirmSave: {
+      'zh-HK': '確認並保存',
+      en: 'Confirm & Save',
+      'zh-CN': '确认并保存',
+    },
+    areaCalcDiscard: {
+      'zh-HK': '放棄',
+      en: 'Discard',
+      'zh-CN': '放弃',
+    },
+    areaCalcDragHint: {
+      'zh-HK': '拖動控制點調整邊界，鬆開後自動吸附',
+      en: 'Drag control points to adjust boundary; auto-snaps on release',
+      'zh-CN': '拖动控制点调整边界，松开后自动吸附',
+    },
+    areaCalcDeleteRoomTitle: {
+      'zh-HK': '刪除此房間',
+      en: 'Delete this room',
+      'zh-CN': '删除此房间',
+    },
+    areaCalcDeleteRoom: {
+      'zh-HK': '刪除房間',
+      en: 'Delete Room',
+      'zh-CN': '删除房间',
+    },
+    areaCalcAnalysisResults: {
+      'zh-HK': '分析結果',
+      en: 'Analysis Results',
+      'zh-CN': '分析结果',
+    },
+    areaCalcLoginPrompt: {
+      'zh-HK': '後可自動保存分析記錄',
+      en: ' to auto-save analysis records',
+      'zh-CN': '后可自动保存分析记录',
+    },
+    areaCalcLoginLink: {
+      'zh-HK': '登錄',
+      en: 'Sign in',
+      'zh-CN': '登录',
+    },
+    areaCalcAreaRatioLabel: {
+      'zh-HK': '比例分配：',
+      en: 'Area ratio: ',
+      'zh-CN': '比例分配：',
+    },
+    areaCalcTotalAreaInput: {
+      'zh-HK': '總面積（輸入）',
+      en: 'Total Area (input)',
+      'zh-CN': '总面积（输入）',
+    },
+    areaCalcComputedTotal: {
+      'zh-HK': '計算總面積',
+      en: 'Computed Total Area',
+      'zh-CN': '计算总面积',
+    },
+    areaCalcOcrLabels: {
+      'zh-HK': 'OCR 標籤',
+      en: 'OCR Labels',
+      'zh-CN': 'OCR 标签',
+    },
+    areaCalcDoorStrategyResult: {
+      'zh-HK': '關門策略：',
+      en: 'Door strategy: ',
+      'zh-CN': '关门策略：',
+    },
+    areaCalcDoorFixedRooms: {
+      'zh-HK': '（修復房間數 {n}）',
+      en: '(fixed rooms: {n})',
+      'zh-CN': '（修复房间数 {n}）',
+    },
+    areaCalcDoorClosureEnabled: {
+      'zh-HK': '啟用',
+      en: 'enabled',
+      'zh-CN': '启用',
+    },
+    areaCalcDoorClosureDisabled: {
+      'zh-HK': '關閉',
+      en: 'disabled',
+      'zh-CN': '关闭',
+    },
+    areaCalcDoorClosureSwitch: {
+      'zh-HK': '關門開關：',
+      en: 'Door closure: ',
+      'zh-CN': '关门开关：',
+    },
+    areaCalcDoorBridgedCount: {
+      'zh-HK': '，橋接動作數 {n}',
+      en: ', bridged actions: {n}',
+      'zh-CN': '，桥接动作数 {n}',
+    },
+    areaCalcDoorYoloCount: {
+      'zh-HK': '，YOLO門數 {n}',
+      en: ', YOLO doors: {n}',
+      'zh-CN': '，YOLO门数 {n}',
+    },
+    areaCalcDoorEffectiveClosed: {
+      'zh-HK': '，有效關門數 {n}',
+      en: ', effective closed: {n}',
+      'zh-CN': '，有效关门数 {n}',
+    },
+    areaCalcExporting: {
+      'zh-HK': '導出中…',
+      en: 'Exporting…',
+      'zh-CN': '导出中…',
+    },
+    areaCalcNoResult: {
+      'zh-HK': '暫無結果。上傳圖紙並點擊「開始分析」後會顯示房間列表。',
+      en: 'No results yet. Upload a floor plan and click "Start Analysis" to see the room list.',
+      'zh-CN': '暂无结果。上传图纸并点击「开始分析」后会显示房间列表。',
+    },
+    areaCalcStartHint: {
+      'zh-HK': '請先上傳圖紙並填寫總面積（呎）後開始分析。',
+      en: 'Upload a floor plan and enter the total area (sq ft) to begin.',
+      'zh-CN': '请先上传图纸并填写总面积（尺）后开始分析。',
+    },
+    areaCalcWallDiagram: {
+      'zh-HK': '{name} 牆段示意圖',
+      en: '{name} Wall Diagram',
+      'zh-CN': '{name} 墙段示意图',
+    },
+    areaCalcSharedWallNote: {
+      'zh-HK': '橙色虛線 = 與鄰房共享牆段',
+      en: 'Orange dashed = shared wall with adjacent room',
+      'zh-CN': '橙色虚线 = 与邻房共享墙段',
+    },
+    areaCalcAreaReal: {
+      'zh-HK': '面積',
+      en: 'Area',
+      'zh-CN': '面积',
+    },
+    areaCalcWallSegCount: {
+      'zh-HK': '段牆',
+      en: 'wall segments',
+      'zh-CN': '段墙',
+    },
+    areaCalcAnalyzing: {
+      'zh-HK': '分析中…',
+      en: 'Analyzing…',
+      'zh-CN': '分析中…',
+    },
+    areaCalcAnalyzingAria: {
+      'zh-HK': '分析處理中',
+      en: 'Analyzing',
+      'zh-CN': '分析处理中',
+    },
+    areaCalcOriginalImageAlt: {
+      'zh-HK': '原始平面圖',
+      en: 'Original floor plan',
+      'zh-CN': '原始平面图',
+    },
+    areaCalcSavedImageAlt: {
+      'zh-HK': '已保存原圖',
+      en: 'Saved original image',
+      'zh-CN': '已保存原图',
+    },
+    areaCalcOverlayAlt: {
+      'zh-HK': '分割覆蓋圖',
+      en: 'Segmentation overlay',
+      'zh-CN': '分割覆盖图',
+    },
+    areaCalcBaseImageAlt: {
+      'zh-HK': '平面圖底圖',
+      en: 'Floor plan base image',
+      'zh-CN': '平面图底图',
+    },
+    areaCalcAnalysisError: {
+      'zh-HK': '分析失敗，請稍後再試',
+      en: 'Analysis failed. Please try again later.',
+      'zh-CN': '分析失败，请稍后再试',
+    },
+    areaCalcExportFailed: {
+      'zh-HK': '導出失敗',
+      en: 'Export failed',
+      'zh-CN': '导出失败',
+    },
+    // ── Auth pages ───────────────────────────────────────────────────────
+    authAppName: {
+      'zh-HK': '工程報價',
+      en: 'Construction Quote',
+      'zh-CN': '工程报价',
+    },
+    authLoginHeading: {
+      'zh-HK': '歡迎回來',
+      en: 'Welcome Back',
+      'zh-CN': '欢迎回来',
+    },
+    authLoginSubheading: {
+      'zh-HK': '登錄以查看您的分析記錄與報價歷史',
+      en: 'Sign in to access your analysis records and quote history',
+      'zh-CN': '登录以访问您的分析记录与报价历史',
+    },
+    authUsernameLabel: {
+      'zh-HK': '用戶名',
+      en: 'Username',
+      'zh-CN': '用户名',
+    },
+    authUsernamePlaceholder: {
+      'zh-HK': '輸入用戶名',
+      en: 'Enter username',
+      'zh-CN': '输入用户名',
+    },
+    authPasswordLabel: {
+      'zh-HK': '密碼',
+      en: 'Password',
+      'zh-CN': '密码',
+    },
+    authPasswordPlaceholder: {
+      'zh-HK': '輸入密碼',
+      en: 'Enter password',
+      'zh-CN': '输入密码',
+    },
+    authShowPassword: {
+      'zh-HK': '顯示密碼',
+      en: 'Show password',
+      'zh-CN': '显示密码',
+    },
+    authHidePassword: {
+      'zh-HK': '隱藏密碼',
+      en: 'Hide password',
+      'zh-CN': '隐藏密码',
+    },
+    authLoginBtn: {
+      'zh-HK': '登錄',
+      en: 'Sign In',
+      'zh-CN': '登录',
+    },
+    authNoAccount: {
+      'zh-HK': '還沒有賬號？',
+      en: "Don't have an account?",
+      'zh-CN': '还没有账号？',
+    },
+    authRegisterLink: {
+      'zh-HK': '免費註冊',
+      en: 'Register for free',
+      'zh-CN': '免费注册',
+    },
+    authLoginError: {
+      'zh-HK': '用戶名或密碼不正確',
+      en: 'Incorrect username or password',
+      'zh-CN': '用户名或密码不正确',
+    },
+    authLoginRateLimited: {
+      'zh-HK': '登錄失敗次數過多，賬號已暫時鎖定',
+      en: 'Too many failed attempts. Account temporarily locked.',
+      'zh-CN': '登录失败次数过多，账号已暂时锁定',
+    },
+    authRegisterHeading: {
+      'zh-HK': '創建賬號',
+      en: 'Create Account',
+      'zh-CN': '创建账号',
+    },
+    authRegisterSubheading: {
+      'zh-HK': '設置用戶名和密碼，即可立即開始使用',
+      en: 'Set a username and password to get started immediately',
+      'zh-CN': '设置用户名和密码，即可立即开始使用',
+    },
+    authDisplayNameLabel: {
+      'zh-HK': '顯示名稱',
+      en: 'Display Name',
+      'zh-CN': '显示名称',
+    },
+    authDisplayNamePlaceholder: {
+      'zh-HK': '例如：李明',
+      en: 'e.g. John Smith',
+      'zh-CN': '例如：李明',
+    },
+    authUsernameHint: {
+      'zh-HK': '（用於登錄，字母/數字/下劃線）',
+      en: '(for login, letters/numbers/underscore)',
+      'zh-CN': '（用于登录，字母/数字/下划线）',
+    },
+    authUsernamePlaceholderReg: {
+      'zh-HK': '例如：liming_2024',
+      en: 'e.g. jsmith_2024',
+      'zh-CN': '例如：liming_2024',
+    },
+    authPasswordPlaceholderReg: {
+      'zh-HK': '至少 6 個字符',
+      en: 'At least 6 characters',
+      'zh-CN': '至少 6 个字符',
+    },
+    authPwStrengthLabel: {
+      'zh-HK': '密碼強度：',
+      en: 'Password strength:',
+      'zh-CN': '密码强度：',
+    },
+    authPwWeak: {
+      'zh-HK': '弱',
+      en: 'Weak',
+      'zh-CN': '弱',
+    },
+    authPwFair: {
+      'zh-HK': '一般',
+      en: 'Fair',
+      'zh-CN': '一般',
+    },
+    authPwStrong: {
+      'zh-HK': '強',
+      en: 'Strong',
+      'zh-CN': '强',
+    },
+    authRegisterBtn: {
+      'zh-HK': '立即註冊',
+      en: 'Register Now',
+      'zh-CN': '立即注册',
+    },
+    authHasAccount: {
+      'zh-HK': '已有賬號？',
+      en: 'Already have an account?',
+      'zh-CN': '已有账号？',
+    },
+    authLoginLink: {
+      'zh-HK': '立即登錄',
+      en: 'Sign In',
+      'zh-CN': '立即登录',
+    },
+    authRegisterErrorMinLength: {
+      'zh-HK': '密碼不能少於 6 個字符',
+      en: 'Password must be at least 6 characters',
+      'zh-CN': '密码不能少于 6 个字符',
+    },
+    authRegisterErrorConflict: {
+      'zh-HK': '該用戶名已被注冊，請換一個',
+      en: 'Username already taken, please choose another',
+      'zh-CN': '该用户名已被注册，请换一个',
+    },
+    authRegisterErrorFormat: {
+      'zh-HK': '用戶名格式不正確，僅支持字母、數字、下劃線或中文',
+      en: 'Invalid username format. Only letters, numbers, underscores or Chinese characters allowed.',
+      'zh-CN': '用户名格式不正确，仅支持字母、数字、下划线或中文',
+    },
+    authRegisterErrorGeneric: {
+      'zh-HK': '注冊失敗，請稍後再試',
+      en: 'Registration failed. Please try again later.',
+      'zh-CN': '注册失败，请稍后再试',
+    },
+    authForgotHeading: {
+      'zh-HK': '找回密碼',
+      en: 'Forgot Password',
+      'zh-CN': '找回密码',
+    },
+    authForgotSubheading: {
+      'zh-HK': '輸入您的注冊郵箱，我們將發送重置密碼鏈接',
+      en: 'Enter your registered email and we will send a password reset link',
+      'zh-CN': '输入您的注册邮箱，我们将发送重置密码链接',
+    },
+    authEmailLabel: {
+      'zh-HK': '電子郵箱',
+      en: 'Email Address',
+      'zh-CN': '电子邮箱',
+    },
+    authSendResetBtn: {
+      'zh-HK': '發送重置鏈接',
+      en: 'Send Reset Link',
+      'zh-CN': '发送重置链接',
+    },
+    authForgotSuccess: {
+      'zh-HK': '重置郵件已發送！請查收郵箱（包括垃圾郵件），鏈接有效期 1 小時。',
+      en: 'Reset email sent! Check your inbox (including spam). Link expires in 1 hour.',
+      'zh-CN': '重置邮件已发送！请检查邮箱（包括垃圾邮件），链接有效期 1 小时。',
+    },
+    authForgotError: {
+      'zh-HK': '發送失敗，請稍後再試',
+      en: 'Failed to send. Please try again later.',
+      'zh-CN': '发送失败，请稍后再试',
+    },
+    authBackToLogin: {
+      'zh-HK': '← 返回登錄',
+      en: '← Back to Sign In',
+      'zh-CN': '← 返回登录',
+    },
+    authResetHeading: {
+      'zh-HK': '設置新密碼',
+      en: 'Set New Password',
+      'zh-CN': '设置新密码',
+    },
+    authResetSubheading: {
+      'zh-HK': '請輸入您的新密碼，設置成功後將跳轉至登錄頁',
+      en: 'Enter your new password. You will be redirected to sign in after.',
+      'zh-CN': '请输入您的新密码，设置成功后将跳转至登录页',
+    },
+    authNewPasswordLabel: {
+      'zh-HK': '新密碼',
+      en: 'New Password',
+      'zh-CN': '新密码',
+    },
+    authNewPasswordPlaceholder: {
+      'zh-HK': '至少 8 個字符',
+      en: 'At least 8 characters',
+      'zh-CN': '至少 8 个字符',
+    },
+    authResetMinLength: {
+      'zh-HK': '密碼不能少於 8 個字符',
+      en: 'Password must be at least 8 characters',
+      'zh-CN': '密码不能少于 8 个字符',
+    },
+    authResetSuccess: {
+      'zh-HK': '密碼已重置成功！即將跳轉到登錄頁…',
+      en: 'Password reset successfully! Redirecting to sign in…',
+      'zh-CN': '密码已重置成功！即将跳转到登录页…',
+    },
+    authResetError: {
+      'zh-HK': '重置失敗，鏈接可能已過期',
+      en: 'Reset failed. The link may have expired.',
+      'zh-CN': '重置失败，链接可能已过期',
+    },
+    authSavePasswordBtn: {
+      'zh-HK': '保存新密碼',
+      en: 'Save New Password',
+      'zh-CN': '保存新密码',
+    },
+    authInvalidLink: {
+      'zh-HK': '鏈接無效',
+      en: 'Invalid Link',
+      'zh-CN': '链接无效',
+    },
+    authInvalidLinkSub: {
+      'zh-HK': '請重新申請密碼重置',
+      en: 'Please request a new password reset',
+      'zh-CN': '请重新申请密码重置',
+    },
+    authReapply: {
+      'zh-HK': '重新申請',
+      en: 'Request Again',
+      'zh-CN': '重新申请',
+    },
+    authVerifyingHeading: {
+      'zh-HK': '正在驗證賬號…',
+      en: 'Verifying account…',
+      'zh-CN': '正在验证账号…',
+    },
+    authVerifyingSubheading: {
+      'zh-HK': '請稍候，正在完成郵箱驗證',
+      en: 'Please wait while we verify your email',
+      'zh-CN': '请稍候，正在完成邮箱验证',
+    },
+    authVerifyInvalidLink: {
+      'zh-HK': '鏈接無效',
+      en: 'Invalid Link',
+      'zh-CN': '链接无效',
+    },
+    authVerifyInvalidLinkSub: {
+      'zh-HK': '驗證鏈接缺少必要參數，請重新檢查郵件中的鏈接',
+      en: 'The verification link is missing required parameters. Please check the link in your email.',
+      'zh-CN': '验证链接缺少必要参数，请重新检查邮件中的链接',
+    },
+    // ── History page ─────────────────────────────────────────────────────
+    historyTitle: {
+      'zh-HK': '歷史記錄',
+      en: 'History',
+      'zh-CN': '历史记录',
+    },
+    historySubtitle: {
+      'zh-HK': '您的面積分析與裝修報價歷史，登錄狀態下自動保存',
+      en: 'Your area analysis and renovation quote history, auto-saved when signed in',
+      'zh-CN': '您的面积分析与装修报价历史，登录状态下自动保存',
+    },
+    historyTabArea: {
+      'zh-HK': '🏠 面積分析',
+      en: '🏠 Area Analysis',
+      'zh-CN': '🏠 面积分析',
+    },
+    historyTabQuote: {
+      'zh-HK': '📊 裝修報價',
+      en: '📊 Renovation Quote',
+      'zh-CN': '📊 装修报价',
+    },
+    historyExportAll: {
+      'zh-HK': '↓ 全部導出 CSV',
+      en: '↓ Export All CSV',
+      'zh-CN': '↓ 全部导出 CSV',
+    },
+    historyExportAllTitle: {
+      'zh-HK': '導出全部面積記錄匯總',
+      en: 'Export all area records summary',
+      'zh-CN': '导出全部面积记录汇总',
+    },
+    historyExportQuoteTitle: {
+      'zh-HK': '導出全部報價記錄匯總',
+      en: 'Export all quote records summary',
+      'zh-CN': '导出全部报价记录汇总',
+    },
+    historyLoading: {
+      'zh-HK': '加載中…',
+      en: 'Loading…',
+      'zh-CN': '加载中…',
+    },
+    historyLoadError: {
+      'zh-HK': '加載失敗',
+      en: 'Failed to load',
+      'zh-CN': '加载失败',
+    },
+    historyRetry: {
+      'zh-HK': '重試',
+      en: 'Retry',
+      'zh-CN': '重试',
+    },
+    historyEmptyArea: {
+      'zh-HK': '暫無面積分析記錄',
+      en: 'No area analysis records yet',
+      'zh-CN': '暂无面积分析记录',
+    },
+    historyEmptyAreaSub: {
+      'zh-HK': '上傳平面圖並分析後會自動保存到這裡',
+      en: 'Records will be saved here after you upload and analyze a floor plan',
+      'zh-CN': '上传平面图并分析后会自动保存到这里',
+    },
+    historyGoAnalyze: {
+      'zh-HK': '去分析',
+      en: 'Go Analyze',
+      'zh-CN': '去分析',
+    },
+    historyEmptyQuote: {
+      'zh-HK': '暫無裝修報價記錄',
+      en: 'No renovation quote records yet',
+      'zh-CN': '暂无装修报价记录',
+    },
+    historyEmptyQuoteSub: {
+      'zh-HK': '生成報價後會自動保存到這裡',
+      en: 'Records will be saved here after you generate a quote',
+      'zh-CN': '生成报价后会自动保存到这里',
+    },
+    historyGoQuote: {
+      'zh-HK': '去報價',
+      en: 'Go Quote',
+      'zh-CN': '去报价',
+    },
+    historyDefaultFileName: {
+      'zh-HK': '平面圖分析',
+      en: 'Floor Plan Analysis',
+      'zh-CN': '平面图分析',
+    },
+    historyRoomCount: {
+      'zh-HK': '房間',
+      en: 'Rooms',
+      'zh-CN': '房间',
+    },
+    historyItemCount: {
+      'zh-HK': '項目',
+      en: 'Items',
+      'zh-CN': '项目',
+    },
+    historyExpand: {
+      'zh-HK': '展開',
+      en: 'Expand',
+      'zh-CN': '展开',
+    },
+    historyCollapse: {
+      'zh-HK': '收起',
+      en: 'Collapse',
+      'zh-CN': '收起',
+    },
+    historyOpenInAreaCalc: {
+      'zh-HK': '📐 在面積計算中打開',
+      en: '📐 Open in Area Calculation',
+      'zh-CN': '📐 在面积计算中打开',
+    },
+    historyOpenInAreaCalcLoading: {
+      'zh-HK': '加載中…',
+      en: 'Loading…',
+      'zh-CN': '加载中…',
+    },
+    historyOpenInAreaCalcTitle: {
+      'zh-HK': '載入此記錄到面積計算頁面',
+      en: 'Load this record into the area calculation page',
+      'zh-CN': '载入此记录到面积计算页面',
+    },
+    historyExportCsv: {
+      'zh-HK': '↓ 導出 CSV',
+      en: '↓ Export CSV',
+      'zh-CN': '↓ 导出 CSV',
+    },
+    historyExportCsvTitle: {
+      'zh-HK': '下載此記錄的 CSV',
+      en: 'Download CSV for this record',
+      'zh-CN': '下载此记录的 CSV',
+    },
+    historyExportQuoteCsvTitle: {
+      'zh-HK': '下載此報價的 CSV',
+      en: 'Download CSV for this quote',
+      'zh-CN': '下载此报价的 CSV',
+    },
+    historyQuoteRecordTitle: {
+      'zh-HK': '裝修報價記錄',
+      en: 'Renovation Quote Record',
+      'zh-CN': '装修报价记录',
+    },
+    historyTableRoom: {
+      'zh-HK': '房間',
+      en: 'Room',
+      'zh-CN': '房间',
+    },
+    historyTableType: {
+      'zh-HK': '工種',
+      en: 'Trade',
+      'zh-CN': '工种',
+    },
+    historyTableQty: {
+      'zh-HK': '數量',
+      en: 'Qty',
+      'zh-CN': '数量',
+    },
+    historyTableSubLow: {
+      'zh-HK': '小計下限',
+      en: 'Subtotal Low',
+      'zh-CN': '小计下限',
+    },
+    historyTableSubHigh: {
+      'zh-HK': '小計上限',
+      en: 'Subtotal High',
+      'zh-CN': '小计上限',
+    },
+    historyAreaTableRoom: {
+      'zh-HK': '房間',
+      en: 'Room',
+      'zh-CN': '房间',
+    },
+    historyAreaTableRatio: {
+      'zh-HK': '佔比',
+      en: 'Ratio',
+      'zh-CN': '占比',
+    },
+    // ── Contractor profile page ───────────────────────────────────────────
+    contractorProfileTitle: {
+      'zh-HK': '承包商檔案',
+      en: 'Contractor Profile',
+      'zh-CN': '承包商档案',
+    },
+    contractorCreditLevel: {
+      'zh-HK': '信用等級：A',
+      en: 'Credit level: A',
+      'zh-CN': '信用等级：A',
+    },
+    contractorBrStatus: {
+      'zh-HK': 'BR 驗證：已驗證',
+      en: 'BR verification: Verified',
+      'zh-CN': 'BR 验证：已验证',
+    },
+    contractorCompletionMetrics: {
+      'zh-HK': '完工指標：92% 準時交付',
+      en: 'Completion metrics: 92% on-time delivery',
+      'zh-CN': '完工指标：92% 准时交付',
+    },
+    contractorRiskReview: {
+      'zh-HK': '風險審查：延誤里程碑需跟進。',
+      en: 'Risk review: Follow-up required for delayed milestone.',
+      'zh-CN': '风险审查：延误里程碑需跟进。',
+    },
+    // ── Progress check-in page ────────────────────────────────────────────
+    progressCheckInTitle: {
+      'zh-HK': '進度打卡',
+      en: 'Progress Check-In',
+      'zh-CN': '进度打卡',
+    },
+    progressCheckInProject: {
+      'zh-HK': '項目：',
+      en: 'Project: ',
+      'zh-CN': '项目：',
+    },
+    progressCheckInStageUpload: {
+      'zh-HK': '階段上傳',
+      en: 'Stage Upload',
+      'zh-CN': '阶段上传',
+    },
+    progressCheckInUploadedAssets: {
+      'zh-HK': '已上傳資產：',
+      en: 'Uploaded assets: ',
+      'zh-CN': '已上传资产：',
+    },
+    progressCheckInDelayIndicator: {
+      'zh-HK': '延誤指示：在第 3 天和第 7 天監控閾值。',
+      en: 'Delay indicator: monitor thresholds at 3 and 7 days.',
+      'zh-CN': '延误指示：在第 3 天和第 7 天监控阈值。',
+    },
+    progressCheckInAcceptance: {
+      'zh-HK': '驗收：',
+      en: 'Acceptance: ',
+      'zh-CN': '验收：',
+    },
+    progressCheckInAdmissibility: {
+      'zh-HK': '可採納性提示：爭議導出需要證據標記。',
+      en: 'Admissibility cue: evidence marker required for dispute exports.',
+      'zh-CN': '可采纳性提示：争议导出需要证据标记。',
+    },
+    // ── Admin profile console page ────────────────────────────────────────
+    adminConsoleTitle: {
+      'zh-HK': '個人資料審核控制台',
+      en: 'Profile Review Console',
+      'zh-CN': '个人资料审核控制台',
+    },
+    adminConsoleSelectedUser: {
+      'zh-HK': '已選用戶：',
+      en: 'Selected user: ',
+      'zh-CN': '已选用户：',
+    },
+    adminConsoleSearchLabel: {
+      'zh-HK': '管理員用戶搜索',
+      en: 'Admin User Search',
+      'zh-CN': '管理员用户搜索',
+    },
+    adminConsoleResultCount: {
+      'zh-HK': '目錄結果：',
+      en: 'Directory results: ',
+      'zh-CN': '目录结果：',
+    },
+    adminConsoleMsgOverrideRequested: {
+      'zh-HK': '信任覆蓋已請求。',
+      en: 'Trust override requested.',
+      'zh-CN': '信任覆盖已请求。',
+    },
+    adminConsoleMsgOverrideConfirmed: {
+      'zh-HK': '信任覆蓋已確認。',
+      en: 'Trust override confirmed.',
+      'zh-CN': '信任覆盖已确认。',
+    },
+    adminConsoleMsgNoOverride: {
+      'zh-HK': '無可用的覆蓋請求。',
+      en: 'No override request available.',
+      'zh-CN': '无可用的覆盖请求。',
+    },
+    adminConsoleMsgSuspended: {
+      'zh-HK': '已選用戶已暫停。',
+      en: 'Selected user suspended.',
+      'zh-CN': '已选用户已暂停。',
+    },
+    adminConsoleMsgActivated: {
+      'zh-HK': '已選用戶已啟用。',
+      en: 'Selected user activated.',
+      'zh-CN': '已选用户已启用。',
+    },
+    adminConsoleMsgNoteAdded: {
+      'zh-HK': '管理員備注已添加。',
+      en: 'Admin note added.',
+      'zh-CN': '管理员备注已添加。',
+    },
+
+    // ── Header / navigation ──────────────────────────────────────────────────
+    topNavSignOut: {
+      'zh-HK': '退出',
+      en: 'Sign Out',
+      'zh-CN': '退出',
+    },
+    sideNavHistory: {
+      'zh-HK': '歷史記錄',
+      en: 'History',
+      'zh-CN': '历史记录',
+    },
+
+    // ── Mobile portal layout ─────────────────────────────────────────────────
+    mobileMenuToggle: {
+      'zh-HK': '選單',
+      en: 'Menu',
+      'zh-CN': '菜单',
+    },
+    sessionWarningSoon: {
+      'zh-HK': '工作階段即將因閒置到期，請重新驗證以繼續受保護操作。',
+      en: 'Session will expire soon due to inactivity. Re-authenticate to continue protected actions.',
+      'zh-CN': '会话即将因闲置超时，请重新验证以继续受保护操作。',
+    },
+    sessionWarningReauth: {
+      'zh-HK': '重新驗證',
+      en: 'Re-authenticate',
+      'zh-CN': '重新验证',
+    },
+    sessionExpiredBanner: {
+      'zh-HK': '工作階段因閒置 30 分鐘已到期，受保護操作已被阻擋。',
+      en: 'Session expired after 30 minutes of inactivity. Protected actions are blocked.',
+      'zh-CN': '会话因闲置 30 分钟已到期，受保护操作已被阻止。',
+    },
+    sessionExpiredSignIn: {
+      'zh-HK': '重新登入',
+      en: 'Sign in again',
+      'zh-CN': '重新登录',
+    },
+    mobileCloseNav: {
+      'zh-HK': '關閉導航抽屜',
+      en: 'Close navigation drawer',
+      'zh-CN': '关闭导航抽屉',
+    },
+
+    // ── Renovation selection – tier / row labels ────────────────────────────
+    renSelTierHigh: {
+      'zh-HK': '高',
+      en: 'High',
+      'zh-CN': '高',
+    },
+    renSelTierMedium: {
+      'zh-HK': '中',
+      en: 'Mid',
+      'zh-CN': '中',
+    },
+    renSelTierLow: {
+      'zh-HK': '低',
+      en: 'Low',
+      'zh-CN': '低',
+    },
+    renSelLabelUnitPrice: {
+      'zh-HK': '單價',
+      en: 'Unit Price',
+      'zh-CN': '单价',
+    },
+    renSelLabelQuantity: {
+      'zh-HK': '數量',
+      en: 'Qty',
+      'zh-CN': '数量',
+    },
+    renSelLabelSubtotal: {
+      'zh-HK': '合計',
+      en: 'Subtotal',
+      'zh-CN': '合计',
+    },
+    renSelFillIn: {
+      'zh-HK': '請填寫',
+      en: 'Enter',
+      'zh-CN': '请填写',
+    },
+    renSelItemCount: {
+      'zh-HK': '項',
+      en: 'items',
+      'zh-CN': '项',
+    },
+
+    // ── Renovation selection page ────────────────────────────────────────────
+    renSelPageTitle: {
+      'zh-HK': '選擇裝修',
+      en: 'Select Renovation',
+      'zh-CN': '选择装修',
+    },
+    renSelNoAnalysis: {
+      'zh-HK': '未找到面積分析結果，請先回到面積計算頁面。',
+      en: 'No area analysis found. Please return to the area calculation page first.',
+      'zh-CN': '未找到面积分析结果，请先回到面积计算页面。',
+    },
+    renSelBackToArea: {
+      'zh-HK': '返回面積計算',
+      en: 'Back to Area Calculation',
+      'zh-CN': '返回面积计算',
+    },
+    renSelSummaryHint: {
+      'zh-HK': '選擇需要裝修的項目，檔位僅記錄偏好，不影響當前價格。',
+      en: 'Select items to renovate. Tier preference is recorded but does not affect current pricing.',
+      'zh-CN': '选择需要装修的项目，档位仅记录偏好，不影响当前价格。',
+    },
+    renSelChecked: {
+      'zh-HK': '已勾選',
+      en: 'Selected',
+      'zh-CN': '已勾选',
+    },
+    renSelPricedItems: {
+      'zh-HK': '計價項',
+      en: 'Priced Items',
+      'zh-CN': '计价项',
+    },
+    renSelTotal: {
+      'zh-HK': '合計',
+      en: 'Total',
+      'zh-CN': '合计',
+    },
+    renSelPendingRooms: {
+      'zh-HK': '待確認房間：',
+      en: 'Unresolved rooms: ',
+      'zh-CN': '待确认房间：',
+    },
+    renSelGoToBudget: {
+      'zh-HK': '進入預算報價',
+      en: 'Go to Budget Quotation',
+      'zh-CN': '进入预算报价',
+    },
+    renSelBlockReason: {
+      'zh-HK': '需至少一項已勾選且數量大於 0 的項目才可進入報價頁。',
+      en: 'At least one selected item with a quantity greater than 0 is required to proceed.',
+      'zh-CN': '需至少一项已勾选且数量大于 0 的项目才可进入报价页。',
+    },
+    renSelModuleDirectCost: {
+      'zh-HK': '直接費用',
+      en: 'Direct Costs',
+      'zh-CN': '直接费用',
+    },
+    renSelModuleWater: {
+      'zh-HK': '水工程',
+      en: 'Plumbing',
+      'zh-CN': '水工程',
+    },
+    renSelModuleElectric: {
+      'zh-HK': '電工程',
+      en: 'Electrical',
+      'zh-CN': '电工程',
+    },
+    renSelRoomLivingDining: {
+      'zh-HK': '客廳餐廳',
+      en: 'Living & Dining',
+      'zh-CN': '客厅餐厅',
+    },
+    renSelRoomMasterBed: {
+      'zh-HK': '主臥',
+      en: 'Master Bedroom',
+      'zh-CN': '主卧',
+    },
+    renSelRoomSecondaryBed: {
+      'zh-HK': '次臥',
+      en: 'Secondary Bedroom',
+      'zh-CN': '次卧',
+    },
+    renSelRoomKitchen: {
+      'zh-HK': '廚房',
+      en: 'Kitchen',
+      'zh-CN': '厨房',
+    },
+    renSelRoomBathroom: {
+      'zh-HK': '衛生間',
+      en: 'Bathroom',
+      'zh-CN': '卫生间',
+    },
+    renSelRoomBalcony: {
+      'zh-HK': '陽台',
+      en: 'Balcony',
+      'zh-CN': '阳台',
+    },
+    renSelRoomPending: {
+      'zh-HK': '待確認映射',
+      en: 'Pending Mapping',
+      'zh-CN': '待确认映射',
+    },
+
+    // ── Progress tracking page ───────────────────────────────────────────────
+    progressCheckInTitle: {
+      'zh-HK': '每日打卡',
+      en: 'Daily Check-In',
+      'zh-CN': '每日打卡',
+    },
+    progressCheckInItemCode: {
+      'zh-HK': '工序代碼',
+      en: 'Work Item Code',
+      'zh-CN': '工序代码',
+    },
+    progressCheckInPercent: {
+      'zh-HK': '完成百分比',
+      en: 'Completion %',
+      'zh-CN': '完成百分比',
+    },
+    progressCheckInMedia: {
+      'zh-HK': '影像連結',
+      en: 'Media URL',
+      'zh-CN': '影像链接',
+    },
+    progressCheckInUpdatedAt: {
+      'zh-HK': '更新時間',
+      en: 'Updated At',
+      'zh-CN': '更新时间',
+    },
+    progressCheckInCommentLabel: {
+      'zh-HK': '備註',
+      en: 'Comment',
+      'zh-CN': '备注',
+    },
+    progressCheckInSubmit: {
+      'zh-HK': '提交打卡',
+      en: 'Submit Check-In',
+      'zh-CN': '提交打卡',
+    },
+    progressAlertTitle: {
+      'zh-HK': '停滯預警',
+      en: 'Stall Alerts',
+      'zh-CN': '停滞预警',
+    },
+    progressAlertSeverity: {
+      'zh-HK': '嚴重度',
+      en: 'Severity',
+      'zh-CN': '严重度',
+    },
+    progressAlertNone: {
+      'zh-HK': '目前未觸發預警',
+      en: 'No active alerts',
+      'zh-CN': '目前未触发预警',
+    },
+    progressAlertSevHigh: {
+      'zh-HK': '高',
+      en: 'High',
+      'zh-CN': '高',
+    },
+    progressAlertSevMid: {
+      'zh-HK': '中',
+      en: 'Medium',
+      'zh-CN': '中',
+    },
+    progressDelayTitle: {
+      'zh-HK': '延誤報備',
+      en: 'Delay Report',
+      'zh-CN': '延误报备',
+    },
+    progressDelayReason: {
+      'zh-HK': '原因',
+      en: 'Reason',
+      'zh-CN': '原因',
+    },
+    progressDelaySubmit: {
+      'zh-HK': '提交報備',
+      en: 'Submit Report',
+      'zh-CN': '提交报备',
+    },
+    progressAcceptanceTitle: {
+      'zh-HK': 'AI 驗收流程',
+      en: 'AI Acceptance Workflow',
+      'zh-CN': 'AI 验收流程',
+    },
+    progressAcceptanceProject: {
+      'zh-HK': '項目：',
+      en: 'Project: ',
+      'zh-CN': '项目：',
+    },
+    progressAcceptanceUpload: {
+      'zh-HK': '上傳進度照片',
+      en: 'Upload progress photos',
+      'zh-CN': '上传进度照片',
+    },
+    progressAcceptanceUploaded: {
+      'zh-HK': '已上傳文件：',
+      en: 'Uploaded files: ',
+      'zh-CN': '已上传文件：',
+    },
+    progressAcceptanceDefectMarked: {
+      'zh-HK': '已標記缺陷',
+      en: 'Defect marked',
+      'zh-CN': '已标记缺陷',
+    },
+    progressAcceptanceMarkDefect: {
+      'zh-HK': '標記缺陷',
+      en: 'Mark defect',
+      'zh-CN': '标记缺陷',
+    },
+    progressAcceptanceConfirm: {
+      'zh-HK': '確認驗收',
+      en: 'Confirm acceptance',
+      'zh-CN': '确认验收',
+    },
+    progressAcceptanceStatus: {
+      'zh-HK': '狀態：',
+      en: 'Status: ',
+      'zh-CN': '状态：',
+    },
+    progressPaymentTitle: {
+      'zh-HK': '混合付款摘要',
+      en: 'Payment Plan Summary',
+      'zh-CN': '混合付款摘要',
+    },
+    progressPaymentDeposit: {
+      'zh-HK': '預付款：',
+      en: 'Deposit: ',
+      'zh-CN': '预付款：',
+    },
+    progressTimelineGenTitle: {
+      'zh-HK': '生成標準工程進度表',
+      en: 'Generate Standard Schedule',
+      'zh-CN': '生成标准工程进度表',
+    },
+    progressTimelineGenStart: {
+      'zh-HK': '開工日期',
+      en: 'Start Date',
+      'zh-CN': '开工日期',
+    },
+    progressTimelineGenMode: {
+      'zh-HK': '工期模式',
+      en: 'Calendar Mode',
+      'zh-CN': '工期模式',
+    },
+    progressTimelineGenFixed: {
+      'zh-HK': '固定 45 天',
+      en: 'Fixed 45 Days',
+      'zh-CN': '固定 45 天',
+    },
+    progressTimelineGenExtend: {
+      'zh-HK': '假期順延',
+      en: 'Holiday Extension',
+      'zh-CN': '假期顺延',
+    },
+    progressTimelineGenBtn: {
+      'zh-HK': '生成時間軸',
+      en: 'Generate Timeline',
+      'zh-CN': '生成时间轴',
+    },
+    progressCheckInHistoryTitle: {
+      'zh-HK': '打卡紀錄',
+      en: 'Check-In History',
+      'zh-CN': '打卡记录',
+    },
+    progressCheckInHistoryEmpty: {
+      'zh-HK': '暫無打卡紀錄',
+      en: 'No check-ins yet',
+      'zh-CN': '暂无打卡记录',
+    },
+    progressGanttWorkItem: {
+      'zh-HK': '工序',
+      en: 'Work Item',
+      'zh-CN': '工序',
+    },
+    progressCellCompleted: {
+      'zh-HK': '已完成',
+      en: 'Completed',
+      'zh-CN': '已完成',
+    },
+    progressCellPending: {
+      'zh-HK': '未完成',
+      en: 'Pending',
+      'zh-CN': '未完成',
+    },
+    progressCellNonWorkDay: {
+      'zh-HK': '非施工日',
+      en: 'Non-work day',
+      'zh-CN': '非施工日',
+    },
+    progressTimelineMobileTitle: {
+      'zh-HK': '進度時間軸',
+      en: 'Progress Timeline',
+      'zh-CN': '进度时间轴',
+    },
+    progressAcceptanceMilestoneTitle: {
+      'zh-HK': '驗收里程碑',
+      en: 'Acceptance Milestones',
+      'zh-CN': '验收里程碑',
+    },
+    progressAcceptanceMilestoneLinked: {
+      'zh-HK': '綁定工序：',
+      en: 'Linked Items: ',
+      'zh-CN': '绑定工序：',
+    },
+    progressWorkItemNA: {
+      'zh-HK': '不適用/N/A',
+      en: 'N/A',
+      'zh-CN': '不适用/N/A',
+    },
+    progressWorkItemDays: {
+      'zh-HK': '天',
+      en: 'days',
+      'zh-CN': '天',
+    },
+    progressTimelinePayloadTitle: {
+      'zh-HK': '時間軸匯入 Payload（Mock）',
+      en: 'Timeline Import Payload (Mock)',
+      'zh-CN': '时间轴导入 Payload（Mock）',
+    },
+    progressNodeTaskHint: {
+      'zh-HK': '任務提示',
+      en: 'Task Prompt',
+      'zh-CN': '任务提示',
+    },
+    progressNodeSaving: {
+      'zh-HK': '保存中…',
+      en: 'Saving…',
+      'zh-CN': '保存中…',
+    },
+    progressNodeSave: {
+      'zh-HK': '保存',
+      en: 'Save',
+      'zh-CN': '保存',
+    },
+    progressNodeCancel: {
+      'zh-HK': '取消',
+      en: 'Cancel',
+      'zh-CN': '取消',
+    },
+    progressNodeEditTitle: {
+      'zh-HK': '點擊編輯',
+      en: 'Click to edit',
+      'zh-CN': '点击编辑',
+    },
+    progressNodeDetailTitle: {
+      'zh-HK': '節點詳情',
+      en: 'Node Details',
+      'zh-CN': '节点详情',
+    },
+    progressNodeClosePanel: {
+      'zh-HK': '關閉詳情面板',
+      en: 'Close details panel',
+      'zh-CN': '关闭详情面板',
+    },
+    progressNodeCloseBtn: {
+      'zh-HK': '關閉',
+      en: 'Close',
+      'zh-CN': '关闭',
+    },
+    progressNodeLoading: {
+      'zh-HK': '載入中…',
+      en: 'Loading…',
+      'zh-CN': '加载中…',
+    },
+    progressPhotoTitle: {
+      'zh-HK': '完成照片',
+      en: 'Completion Photos',
+      'zh-CN': '完成照片',
+    },
+    progressPhotoEmpty: {
+      'zh-HK': '暫無照片',
+      en: 'No photos yet',
+      'zh-CN': '暂无照片',
+    },
+    progressPhotoDelete: {
+      'zh-HK': '刪除照片',
+      en: 'Delete photo',
+      'zh-CN': '删除照片',
+    },
+    progressPhotoUploading: {
+      'zh-HK': '上傳中…',
+      en: 'Uploading…',
+      'zh-CN': '上传中…',
+    },
+    progressPhotoUpload: {
+      'zh-HK': '+ 上傳照片',
+      en: '+ Upload Photo',
+      'zh-CN': '+ 上传照片',
+    },
+    progressPhotoLimitPrefix: {
+      'zh-HK': '已達上限（',
+      en: 'Limit reached (',
+      'zh-CN': '已达上限（',
+    },
+    progressPhotoLimitSuffix: {
+      'zh-HK': ' 張）',
+      en: ' photos)',
+      'zh-CN': ' 张）',
+    },
+    progressPhotoPreviewAlt: {
+      'zh-HK': '大圖預覽',
+      en: 'Full-size preview',
+      'zh-CN': '大图预览',
+    },
+    progressStatusProcessing: {
+      'zh-HK': '處理中…',
+      en: 'Processing…',
+      'zh-CN': '处理中…',
+    },
+    progressStatusCompleted: {
+      'zh-HK': '✓ 已完成',
+      en: '✓ Completed',
+      'zh-CN': '✓ 已完成',
+    },
+    progressStatusMarkComplete: {
+      'zh-HK': '標記為完成',
+      en: 'Mark as Complete',
+      'zh-CN': '标记为完成',
+    },
+    progressStatusCompletedAt: {
+      'zh-HK': '完成時間：',
+      en: 'Completed at: ',
+      'zh-CN': '完成时间：',
+    },
+    progressStatusNotCompleted: {
+      'zh-HK': '尚未完成',
+      en: 'Not yet completed',
+      'zh-CN': '尚未完成',
+    },
+    progressErrLoadNode: {
+      'zh-HK': '載入節點詳情失敗，請重試',
+      en: 'Failed to load node details. Please try again.',
+      'zh-CN': '加载节点详情失败，请重试',
+    },
+    progressErrUpdateStatus: {
+      'zh-HK': '更新狀態失敗，請重試',
+      en: 'Failed to update status. Please try again.',
+      'zh-CN': '更新状态失败，请重试',
+    },
+    progressErrUploadPhoto: {
+      'zh-HK': '上傳照片失敗，請重試',
+      en: 'Failed to upload photo. Please try again.',
+      'zh-CN': '上传照片失败，请重试',
+    },
+    progressErrDeletePhoto: {
+      'zh-HK': '刪除照片失敗，請重試',
+      en: 'Failed to delete photo. Please try again.',
+      'zh-CN': '删除照片失败，请重试',
+    },
+
+    // ── Budget quote page ────────────────────────────────────────────────────
+    budgetNoSelection: {
+      'zh-HK': '未找到選擇裝修結果，請先完成「選擇裝修」後再進入報價頁。',
+      en: 'No renovation selection found. Please complete "Select Renovation" first.',
+      'zh-CN': '未找到选择装修结果，请先完成「选择装修」后再进入报价页。',
+    },
+    budgetBackToSelection: {
+      'zh-HK': '返回選擇裝修',
+      en: 'Back to Renovation Selection',
+      'zh-CN': '返回选择装修',
+    },
+    budgetTableHint: {
+      'zh-HK': '僅顯示已勾選且數量大於 0 的項目，金額按客戶價計算。',
+      en: 'Only shows selected items with quantity > 0. Amount is calculated at client price.',
+      'zh-CN': '仅显示已勾选且数量大于 0 的项目，金额按客户价计算。',
+    },
+    budgetLoginPrompt: {
+      'zh-HK': '登入後可自動儲存報價記錄',
+      en: 'Sign in to automatically save quotation records',
+      'zh-CN': '登录后可自动保存报价记录',
+    },
+    budgetLoginLink: {
+      'zh-HK': '登入',
+      en: 'Sign in',
+      'zh-CN': '登录',
+    },
+    budgetAreaUnit: {
+      'zh-HK': '尺',
+      en: 'sq ft',
+      'zh-CN': '尺',
+    },
+    budgetCurrencyUnit: {
+      'zh-HK': 'HKD',
+      en: 'HKD',
+      'zh-CN': 'HKD',
+    },
+    budgetColModule: {
+      'zh-HK': '模塊',
+      en: 'Module',
+      'zh-CN': '模块',
+    },
+    budgetColItem: {
+      'zh-HK': '項目',
+      en: 'Item',
+      'zh-CN': '项目',
+    },
+    budgetColUnit: {
+      'zh-HK': '單位',
+      en: 'Unit',
+      'zh-CN': '单位',
+    },
+    budgetColUnitPrice: {
+      'zh-HK': '單價',
+      en: 'Unit Price',
+      'zh-CN': '单价',
+    },
+    budgetColQuantity: {
+      'zh-HK': '數量',
+      en: 'Qty',
+      'zh-CN': '数量',
+    },
+    budgetColTier: {
+      'zh-HK': '檔位',
+      en: 'Tier',
+      'zh-CN': '档位',
+    },
+    budgetColAmount: {
+      'zh-HK': '金額',
+      en: 'Amount',
+      'zh-CN': '金额',
+    },
+    dashboardSelectProject: {
+      'zh-HK': '選擇項目',
+      en: 'Select Project',
+      'zh-CN': '选择项目',
+    },
+    dashboardProjectNotStarted: {
+      'zh-HK': '項目未開始',
+      en: 'Not Started',
+      'zh-CN': '项目未开始',
+    },
+    dashboardCompletedOf: {
+      'zh-HK': '已完成 {n} 項 / 共 {m} 項',
+      en: '{n} of {m} Completed',
+      'zh-CN': '已完成 {n} 项 / 共 {m} 项',
+    },
+    dashboardNoProgressData: {
+      'zh-HK': '暫無進度數據',
+      en: 'No Progress Data',
+      'zh-CN': '暂无进度数据',
+    },
+    dashboardStepAreaCalc: {
+      'zh-HK': '面積計算',
+      en: 'Area Calculation',
+      'zh-CN': '面积计算',
+    },
+    dashboardStepRenovation: {
+      'zh-HK': '選擇裝修方案',
+      en: 'Renovation Selection',
+      'zh-CN': '选择装修方案',
+    },
+    dashboardStepBudget: {
+      'zh-HK': '預算報價',
+      en: 'Budget Quote',
+      'zh-CN': '预算报价',
+    },
+    dashboardStepCompleted: {
+      'zh-HK': '已完成',
+      en: 'Completed',
+      'zh-CN': '已完成',
+    },
+    dashboardStepPending: {
+      'zh-HK': '未完成',
+      en: 'Pending',
+      'zh-CN': '未完成',
+    },
+    dashboardViewProgress: {
+      'zh-HK': '查看進度詳情',
+      en: 'View Progress Details',
+      'zh-CN': '查看进度详情',
+    },
+    dashboardNoProject: {
+      'zh-HK': '暫無項目，請先上傳並分析平面圖',
+      en: 'No projects yet. Start by uploading a floor plan.',
+      'zh-CN': '暂无项目，请先上传并分析平面图',
+    },
+    dashboardGoToAreaCalc: {
+      'zh-HK': '前往面積計算',
+      en: 'Go to Area Calculation',
+      'zh-CN': '前往面积计算',
+    },
+    dashboardAddNewProject: {
+      'zh-HK': '＋ 新增項目',
+      en: '＋ New Project',
+      'zh-CN': '＋ 新增项目',
+    },
+    dashboardStepRooms: {
+      'zh-HK': '{n} 個房間',
+      en: '{n} rooms',
+      'zh-CN': '{n} 个房间',
+    },
+    dashboardStepAreaSqft: {
+      'zh-HK': '{n} 平方呎',
+      en: '{n} sq ft',
+      'zh-CN': '{n} 平方英尺',
+    },
+    dashboardStepWorkItems: {
+      'zh-HK': '{n} 個工作項目',
+      en: '{n} work items',
+      'zh-CN': '{n} 个工作项目',
+    },
+    dashboardStepTotalBudget: {
+      'zh-HK': '總預算',
+      en: 'Total Budget',
+      'zh-CN': '总预算',
+    },
+    dashboardStepNotDoneYet: {
+      'zh-HK': '尚未完成',
+      en: 'Not done yet',
+      'zh-CN': '尚未完成',
+    },
   },
 } as const
 

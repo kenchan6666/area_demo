@@ -140,7 +140,7 @@ export function resolveVisibilityBehavior(input: VisibilityResolutionInput): Vis
   if (
     input.roleType === 'owner' &&
     input.targetType === 'route' &&
-    ['/area-calculation', '/renovation-selection', '/budget', '/progress', '/contracts', '/acceptance', '/payments', '/evidence', '/profile'].includes(
+    ['/area-calculation', '/renovation-selection', '/budget', '/history', '/progress', '/contracts', '/acceptance', '/payments', '/evidence', '/profile'].includes(
       input.targetKey,
     )
   ) {

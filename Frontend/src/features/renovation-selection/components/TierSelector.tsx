@@ -1,12 +1,15 @@
+import { resolveMessage } from '../../../i18n/messages'
+import type { SupportedLocale } from '../../../types/domain'
 import type { RenovationTier } from '../types'
 
 type Props = {
   value: RenovationTier
   disabled?: boolean
+  locale: SupportedLocale
   onChange: (value: RenovationTier) => void
 }
 
-export function TierSelector({ value, disabled = false, onChange }: Props) {
+export function TierSelector({ value, disabled = false, locale, onChange }: Props) {
   return (
     <div className="ren-tier-selector">
       <button
@@ -15,7 +18,7 @@ export function TierSelector({ value, disabled = false, onChange }: Props) {
         disabled={disabled}
         onClick={() => onChange('high')}
       >
-        高
+        {resolveMessage('renSelTierHigh', locale, 'ui')}
       </button>
       <button
         type="button"
@@ -23,7 +26,7 @@ export function TierSelector({ value, disabled = false, onChange }: Props) {
         disabled={disabled}
         onClick={() => onChange('medium')}
       >
-        中
+        {resolveMessage('renSelTierMedium', locale, 'ui')}
       </button>
       <button
         type="button"
@@ -31,7 +34,7 @@ export function TierSelector({ value, disabled = false, onChange }: Props) {
         disabled={disabled}
         onClick={() => onChange('low')}
       >
-        低
+        {resolveMessage('renSelTierLow', locale, 'ui')}
       </button>
     </div>
   )

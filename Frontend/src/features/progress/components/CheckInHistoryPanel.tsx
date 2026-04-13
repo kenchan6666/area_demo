@@ -1,16 +1,21 @@
+import { useUiStore } from '../../../app/store'
+import { resolveMessage } from '../../../i18n/messages'
 import type { CheckInRecord } from '../types/timeline'
 
 export function CheckInHistoryPanel({ checkIns }: { checkIns: CheckInRecord[] }) {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
+
   return (
     <section className="portal-card">
-      <h3>打卡紀錄</h3>
+      <h3>{resolveMessage('progressCheckInHistoryTitle', locale, 'ui')}</h3>
       <ul className="simple-list">
         {checkIns.map((checkIn) => (
           <li key={checkIn.checkInId}>
             {checkIn.itemCode} · {checkIn.progressPercent}% · {checkIn.updatedAt}
           </li>
         ))}
-        {!checkIns.length ? <li>暫無打卡紀錄</li> : null}
+        {!checkIns.length ? <li>{resolveMessage('progressCheckInHistoryEmpty', locale, 'ui')}</li> : null}
       </ul>
     </section>
   )

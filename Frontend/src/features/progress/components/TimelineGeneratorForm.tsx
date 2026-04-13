@@ -1,3 +1,5 @@
+import { useUiStore } from '../../../app/store'
+import { resolveMessage } from '../../../i18n/messages'
 import type { CalendarMode } from '../types/calendarMode'
 
 interface TimelineGeneratorFormProps {
@@ -15,12 +17,15 @@ export function TimelineGeneratorForm({
   onCalendarModeChange,
   onGenerate,
 }: TimelineGeneratorFormProps) {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
+
   return (
     <section className="portal-card progress-generator-form">
-      <h3>生成標準工程進度表</h3>
+      <h3>{resolveMessage('progressTimelineGenTitle', locale, 'ui')}</h3>
       <div className="generator-grid">
         <label>
-          開工日期
+          {resolveMessage('progressTimelineGenStart', locale, 'ui')}
           <input
             type="date"
             value={startDate}
@@ -28,18 +33,18 @@ export function TimelineGeneratorForm({
           />
         </label>
         <label>
-          工期模式
+          {resolveMessage('progressTimelineGenMode', locale, 'ui')}
           <select
             value={calendarMode}
             onChange={(event) => onCalendarModeChange(event.target.value as CalendarMode)}
           >
-            <option value="fixed_45">固定 45 天</option>
-            <option value="holiday_extend">假期順延</option>
+            <option value="fixed_45">{resolveMessage('progressTimelineGenFixed', locale, 'ui')}</option>
+            <option value="holiday_extend">{resolveMessage('progressTimelineGenExtend', locale, 'ui')}</option>
           </select>
         </label>
       </div>
       <button type="button" className="budget-cta" onClick={onGenerate}>
-        生成時間軸
+        {resolveMessage('progressTimelineGenBtn', locale, 'ui')}
       </button>
     </section>
   )

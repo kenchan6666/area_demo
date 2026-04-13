@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 
 import { useUiStore } from '../app/store'
+import { resolveMessage } from '../i18n/messages'
 import { MobileTabNav } from '../components/MobileTabNav'
 import { useSessionTimeoutFlow } from '../services/sessionTimeoutFlow'
 
@@ -20,6 +21,7 @@ export function PortalLayoutMobile({
 }: PortalLayoutMobileProps) {
   const { runtimeState } = useUiStore()
   const { warningState, reauthenticate } = useSessionTimeoutFlow()
+  const locale = runtimeState.locale
   const isMobile = runtimeState.viewportMode === 'mobile'
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
@@ -39,7 +41,7 @@ export function PortalLayoutMobile({
               aria-expanded={isSidebarOpen}
               aria-controls="owner-mobile-drawer"
             >
-              Menu
+              {resolveMessage('mobileMenuToggle', locale, 'ui')}
             </button>
           ) : null}
           {topNav}
@@ -47,20 +49,18 @@ export function PortalLayoutMobile({
 
         {warningState.isWarningVisible ? (
           <section className="session-warning-banner" data-testid="session-warning-banner">
-            <p>
-              Session will expire soon due to inactivity. Re-authenticate to continue protected actions.
-            </p>
+            <p>{resolveMessage('sessionWarningSoon', locale, 'ui')}</p>
             <button type="button" onClick={reauthenticate}>
-              Re-authenticate
+              {resolveMessage('sessionWarningReauth', locale, 'ui')}
             </button>
           </section>
         ) : null}
 
         {warningState.isProtectedActionBlocked ? (
           <section className="session-expired-banner" data-testid="session-expired-banner">
-            <p>Session expired after 30 minutes of inactivity. Protected actions are blocked.</p>
+            <p>{resolveMessage('sessionExpiredBanner', locale, 'ui')}</p>
             <button type="button" onClick={reauthenticate}>
-              Sign in again
+              {resolveMessage('sessionExpiredSignIn', locale, 'ui')}
             </button>
           </section>
         ) : null}
@@ -72,7 +72,7 @@ export function PortalLayoutMobile({
                 <button
                   type="button"
                   className="mobile-sidebar-scrim"
-                  aria-label="Close navigation drawer"
+                  aria-label={resolveMessage('mobileCloseNav', locale, 'ui')}
                   onClick={() => setIsSidebarOpen(false)}
                 />
                 <div id="owner-mobile-drawer" className="mobile-sidebar-drawer" data-testid="mobile-sidebar-drawer">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-
+import { useUiStore } from '../../app/store'
+import { resolveMessage } from '../../i18n/messages'
 import { AccountStatusActionsPanel } from './components/AccountStatusActionsPanel'
 import { AdminAuditTimeline } from './components/AdminAuditTimeline'
 import { AdminCaseNotesPanel } from './components/AdminCaseNotesPanel'
@@ -30,6 +31,8 @@ function resolveInitialSelectedUserId() {
 }
 
 export function AdminProfileConsolePage() {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
   const [selectedUserId, setSelectedUserId] = useState(resolveInitialSelectedUserId)
   const [query, setQuery] = useState('')
   const [users, setUsers] = useState<UserProfile[]>([...getProfileCenterState().userProfiles])
@@ -55,18 +58,18 @@ export function AdminProfileConsolePage() {
       reason: 'manual review completed',
     })
     setOverrideRequestId(result.overrideRequestId)
-    setMessage('Trust override requested.')
+    setMessage(resolveMessage('adminConsoleMsgOverrideRequested', locale, 'ui'))
     setAuditVersion((current) => current + 1)
   }
 
   const onConfirmOverride = async () => {
     if (!overrideRequestId) {
-      setMessage('No override request available.')
+      setMessage(resolveMessage('adminConsoleMsgNoOverride', locale, 'ui'))
       return
     }
 
     await confirmTrustBadgeOverride(overrideRequestId, 'operations-admin-001', 'operations_admin')
-    setMessage('Trust override confirmed.')
+    setMessage(resolveMessage('adminConsoleMsgOverrideConfirmed', locale, 'ui'))
     setAuditVersion((current) => current + 1)
   }
 
@@ -76,7 +79,7 @@ export function AdminProfileConsolePage() {
       reason: 'manual compliance hold',
     })
     await refreshUsers(query)
-    setMessage('Selected user suspended.')
+    setMessage(resolveMessage('adminConsoleMsgSuspended', locale, 'ui'))
     setAuditVersion((current) => current + 1)
   }
 
@@ -86,7 +89,7 @@ export function AdminProfileConsolePage() {
       reason: 'manual release after review',
     })
     await refreshUsers(query)
-    setMessage('Selected user activated.')
+    setMessage(resolveMessage('adminConsoleMsgActivated', locale, 'ui'))
     setAuditVersion((current) => current + 1)
   }
 
@@ -97,7 +100,7 @@ export function AdminProfileConsolePage() {
       status: 'in_review',
       note,
     })
-    setMessage('Admin note added.')
+    setMessage(resolveMessage('adminConsoleMsgNoteAdded', locale, 'ui'))
     setAuditVersion((current) => current + 1)
   }
 
@@ -120,9 +123,9 @@ export function AdminProfileConsolePage() {
         }}
       >
         <div style={{ flex: 1 }}>
-          <h2 style={{ margin: '0 0 4px' }}>Profile Review Console</h2>
+          <h2 style={{ margin: '0 0 4px' }}>{resolveMessage('adminConsoleTitle', locale, 'ui')}</h2>
           <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--t-500)' }} data-testid="selected-user-id">
-            Selected user: {selectedUserId}
+            {resolveMessage('adminConsoleSelectedUser', locale, 'ui')}{selectedUserId}
           </p>
         </div>
         {message ? <p aria-live="polite" style={{ margin: 0, fontSize: '0.82rem', color: 'var(--risk-safe)' }}>{message}</p> : null}
@@ -131,9 +134,9 @@ export function AdminProfileConsolePage() {
       {/* Search + directory */}
       <div style={{ marginBottom: '16px' }}>
         <label>
-          <span>Admin User Search</span>
+          <span>{resolveMessage('adminConsoleSearchLabel', locale, 'ui')}</span>
           <input
-            aria-label="Admin User Search"
+            aria-label={resolveMessage('adminConsoleSearchLabel', locale, 'ui')}
             value={query}
             onChange={(event) => {
               const nextQuery = event.target.value
@@ -143,7 +146,7 @@ export function AdminProfileConsolePage() {
           />
         </label>
         <p data-testid="admin-result-count" style={{ margin: '8px 0 0', fontSize: '0.78rem', color: 'var(--t-500)' }}>
-          Directory results: {users.length}
+          {resolveMessage('adminConsoleResultCount', locale, 'ui')}{users.length}
         </p>
       </div>
       <AdminUserDirectoryTable users={users} onSelectUser={setSelectedUserId} />

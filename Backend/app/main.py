@@ -27,6 +27,7 @@ from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 
 def _setup_console_logging() -> None:
@@ -48,8 +49,8 @@ def _setup_console_logging() -> None:
 
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import ensure_directories, get_cors_origins
-from app.routers import analyze, analysis, budget, export, models, profile_center, progress
+from app.core.config import ensure_directories, get_cors_origins, get_timeline_uploads_dir
+from app.routers import analyze, analysis, auth, budget, export, models, profile_center, progress, records, timeline_nodes
 from app.routers.profile_center import init_profile_center_db
 from app.services.analysis import cleanup_expired
 from app.services.validators import ValidationError
@@ -95,6 +96,13 @@ app.include_router(models.router)
 app.include_router(budget.router)
 app.include_router(progress.router)
 app.include_router(profile_center.router)
+app.include_router(auth.router)
+app.include_router(records.router)
+app.include_router(timeline_nodes.router)
+
+_static_dir = get_timeline_uploads_dir().parent.parent
+_static_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
 
 
 @app.get("/health")

@@ -1,9 +1,73 @@
 """Configuration for analysis records - 002-drawing-analysis-log.
 003-finetuned-sam2-floorplan: FLOORPLAN_MODELS_DIR, ROOM_NAME_MAX_DIST_RATIO,
 AREA_ERROR_THRESHOLD, ANALYZE_MAX_CONCURRENT, CORS_ORIGINS, FINETUNED_SAM2_*.
+015-user-auth-records: JWT_SECRET, GOOGLE_CLIENT_*, MAIL_*, APP_BASE_URL.
 """
 import os
 from pathlib import Path
+
+
+# -----------------------------------------------------------------------------
+# 015-user-auth-records: Auth 配置
+# -----------------------------------------------------------------------------
+
+
+def get_jwt_secret() -> str:
+    val = os.environ.get("JWT_SECRET", "").strip()
+    if not val:
+        raise RuntimeError("JWT_SECRET 未配置，請在 .env 中設定")
+    return val
+
+
+def get_jwt_algorithm() -> str:
+    return os.environ.get("JWT_ALGORITHM", "HS256").strip()
+
+
+def get_access_token_expire_minutes() -> int:
+    val = os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "15").strip()
+    try:
+        return max(1, int(val))
+    except ValueError:
+        return 15
+
+
+def get_refresh_token_expire_days() -> int:
+    val = os.environ.get("REFRESH_TOKEN_EXPIRE_DAYS", "7").strip()
+    try:
+        return max(1, int(val))
+    except ValueError:
+        return 7
+
+
+def get_google_client_id() -> str:
+    return os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+
+
+def get_google_client_secret() -> str:
+    return os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+
+
+def get_google_redirect_uri() -> str:
+    return os.environ.get(
+        "GOOGLE_REDIRECT_URI",
+        "http://localhost:8000/api/auth/google/callback",
+    ).strip()
+
+
+def get_app_base_url() -> str:
+    return os.environ.get("APP_BASE_URL", "http://localhost:5173").strip()
+
+
+def get_mail_config() -> dict:
+    return {
+        "MAIL_USERNAME": os.environ.get("MAIL_USERNAME", ""),
+        "MAIL_PASSWORD": os.environ.get("MAIL_PASSWORD", ""),
+        "MAIL_FROM": os.environ.get("MAIL_FROM", "noreply@gongchengbao.com"),
+        "MAIL_SERVER": os.environ.get("MAIL_SERVER", "smtp.mailtrap.io"),
+        "MAIL_PORT": int(os.environ.get("MAIL_PORT", "465")),
+        "MAIL_SSL_TLS": os.environ.get("MAIL_SSL_TLS", "true").lower() == "true",
+        "MAIL_STARTTLS": os.environ.get("MAIL_STARTTLS", "false").lower() == "true",
+    }
 
 # -----------------------------------------------------------------------------
 # 003-finetuned-sam2-floorplan: 環境變數
@@ -408,9 +472,15 @@ def get_logs_dir() -> Path:
     return get_analysis_records_dir() / "logs"
 
 
+def get_timeline_uploads_dir() -> Path:
+    """016-timeline-node-detail: 时间轴节点照片存储目录。"""
+    return _backend_dir() / "static" / "uploads" / "timeline"
+
+
 def ensure_directories() -> None:
-    """Create records_dir and logs_dir if they don't exist."""
+    """Create records_dir, logs_dir, and timeline uploads dir if they don't exist."""
     records = get_analysis_records_dir()
     logs = get_logs_dir()
     records.mkdir(parents=True, exist_ok=True)
     logs.mkdir(parents=True, exist_ok=True)
+    get_timeline_uploads_dir().mkdir(parents=True, exist_ok=True)

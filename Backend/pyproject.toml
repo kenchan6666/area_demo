@@ -26,6 +26,10 @@ python-multipart = "^0.0.12"
 pytest = "^8.0.0"
 httpx = { extras = ["standard"], version = "^0.27.0" }
 pymongo = "^4.10.0"
+passlib = {extras = ["bcrypt"], version = "^1.7.4"}
+python-jose = {extras = ["cryptography"], version = "^3.5.0"}
+authlib = "^1.6.9"
+fastapi-mail = "^1.6.2"
 
 [tool.poetry.group.dev.dependencies]
 ruff = "^0.8.0"

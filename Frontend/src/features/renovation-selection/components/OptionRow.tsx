@@ -1,61 +1,74 @@
-import { TierSelector } from './TierSelector'
+import { resolveMessage } from '../../../i18n/messages'
+import type { SupportedLocale } from '../../../types/domain'
+import { resolveRenItemName, resolveRenUnit } from '../catalogI18n'
 import { computeAmount, normalizeQuantityByUnit } from '../pricingEngine'
 import type { RenovationSelectionItem } from '../types'
+import { TierSelector } from './TierSelector'
 
 type Props = {
   item: RenovationSelectionItem
+  locale: SupportedLocale
   onChange: (next: RenovationSelectionItem) => void
 }
 
-export function OptionRow({ item, onChange }: Props) {
+export function OptionRow({ item, locale, onChange }: Props) {
   const amount = computeAmount(item)
   const requiresManualQuantity = item.unit !== '平方米'
   const quantityInvalid = item.selected && requiresManualQuantity && item.quantity <= 0
+  const displayUnit = resolveRenUnit(item.unit, locale)
 
   return (
     <div className={`ren-option-row ${item.selected ? 'selected' : ''}`}>
-      <div className="ren-option-main">
-        <label className="ren-checkbox-wrap">
-          <input
-            type="checkbox"
-            checked={item.selected}
-            onChange={(event) => onChange({ ...item, selected: event.target.checked })}
-          />
-          <span>{item.itemName}</span>
-        </label>
-        <span className="ren-unit-tag">{item.unit}</span>
-      </div>
+      {/* 勾選 + 名稱 */}
+      <label className="ren-checkbox-wrap">
+        <input
+          type="checkbox"
+          checked={item.selected}
+          onChange={(e) => onChange({ ...item, selected: e.target.checked })}
+        />
+        <span className="ren-item-name">{resolveRenItemName(item.id, locale)}</span>
+      </label>
 
+      {/* 單位 */}
+      <span className="ren-unit-tag">{displayUnit}</span>
+
+      {/* 定價區 */}
       <div className="ren-option-pricing">
-        <span>单价: {item.unitPrice.toFixed(2)}</span>
-        <label>
-          数量:
+        <span className="ren-price-field">
+          <span className="ren-price-label">{resolveMessage('renSelLabelUnitPrice', locale, 'ui')}</span>
+          <span className="ren-price-value">{item.unitPrice.toFixed(0)}</span>
+        </span>
+
+        <label className="ren-price-field">
+          <span className="ren-price-label">{resolveMessage('renSelLabelQuantity', locale, 'ui')}</span>
           <input
             type="number"
             min={0}
             step={item.unit === '米' ? 0.1 : 1}
-            value={item.quantity}
+            value={item.quantity || ''}
+            placeholder={quantityInvalid ? resolveMessage('renSelFillIn', locale, 'ui') : '0'}
+            className={quantityInvalid ? 'ren-qty-error' : ''}
             disabled={item.unit === '平方米'}
-            onChange={(event) => {
-              const raw = Number(event.target.value)
-              const normalized = normalizeQuantityByUnit(item.unit, raw)
-              onChange({ ...item, quantity: normalized })
+            onChange={(e) => {
+              const raw = Number(e.target.value)
+              onChange({ ...item, quantity: normalizeQuantityByUnit(item.unit, raw) })
             }}
           />
         </label>
-        <span>金额: {amount.toFixed(2)}</span>
-        <span className="ren-module-source">来源: {item.moduleKey}</span>
+
+        <span className="ren-price-field">
+          <span className="ren-price-label">{resolveMessage('renSelLabelSubtotal', locale, 'ui')}</span>
+          <span className="ren-price-value is-total">{amount.toFixed(0)}</span>
+        </span>
       </div>
 
-      <div className="ren-option-tier">
-        <TierSelector
-          value={item.tier}
-          disabled={!item.selected}
-          onChange={(nextTier) => onChange({ ...item, tier: nextTier })}
-        />
-      </div>
-
-      {quantityInvalid ? <p className="ren-row-error">勾选后请填写大于 0 的数量</p> : null}
+      {/* 档位 */}
+      <TierSelector
+        value={item.tier}
+        disabled={!item.selected}
+        locale={locale}
+        onChange={(nextTier) => onChange({ ...item, tier: nextTier })}
+      />
     </div>
   )
 }

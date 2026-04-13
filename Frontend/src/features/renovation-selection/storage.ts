@@ -19,12 +19,16 @@ export function clearSelectionDraft(): void {
   localStorage.removeItem(RENOVATION_SELECTION_DRAFT_KEY)
 }
 
-export function saveSelectionToBudgetPayload(payload: unknown): void {
-  localStorage.setItem(SELECTION_TO_BUDGET_KEY, JSON.stringify(payload))
+export function selectionBudgetKey(projectId?: string): string {
+  return projectId ? `${SELECTION_TO_BUDGET_KEY}-${projectId}` : SELECTION_TO_BUDGET_KEY
 }
 
-export function loadSelectionToBudgetPayload<T>(): T | null {
-  const raw = localStorage.getItem(SELECTION_TO_BUDGET_KEY)
+export function saveSelectionToBudgetPayload(payload: unknown, projectId?: string): void {
+  localStorage.setItem(selectionBudgetKey(projectId), JSON.stringify(payload))
+}
+
+export function loadSelectionToBudgetPayload<T>(projectId?: string): T | null {
+  const raw = localStorage.getItem(selectionBudgetKey(projectId))
   if (!raw) return null
   try {
     return JSON.parse(raw) as T

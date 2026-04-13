@@ -1,23 +1,28 @@
+import { useUiStore } from '../../../app/store'
+import { resolveMessage } from '../../../i18n/messages'
 import type { AlertEvent } from '../types/timeline'
 
-function severityLabel(alertType: AlertEvent['alertType']): string {
-  if (alertType === 'overdue_3_days') {
-    return '高'
-  }
-  return '中'
-}
-
 export function AlertPanel({ alerts }: { alerts: AlertEvent[] }) {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
+
+  function severityLabel(alertType: AlertEvent['alertType']): string {
+    if (alertType === 'overdue_3_days') {
+      return resolveMessage('progressAlertSevHigh', locale, 'ui')
+    }
+    return resolveMessage('progressAlertSevMid', locale, 'ui')
+  }
+
   return (
     <section className="portal-card">
-      <h3>停滯預警</h3>
+      <h3>{resolveMessage('progressAlertTitle', locale, 'ui')}</h3>
       <ul className="simple-list">
         {alerts.map((alert) => (
           <li key={alert.alertId}>
-            {alert.alertType} · 嚴重度 {severityLabel(alert.alertType)} · {alert.triggeredAt}
+            {alert.alertType} · {resolveMessage('progressAlertSeverity', locale, 'ui')} {severityLabel(alert.alertType)} · {alert.triggeredAt}
           </li>
         ))}
-        {!alerts.length ? <li>目前未觸發預警</li> : null}
+        {!alerts.length ? <li>{resolveMessage('progressAlertNone', locale, 'ui')}</li> : null}
       </ul>
     </section>
   )

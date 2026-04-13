@@ -1,11 +1,17 @@
+import { useUiStore } from '../../app/store'
+import { resolveMessage } from '../../i18n/messages'
+
 export function ContractorProfilePage() {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
+
   return (
     <section className="portal-card" data-testid="contractor-profile-page">
-      <h2>Contractor Profile</h2>
-      <p data-testid="contractor-credit-level">Credit level: A</p>
-      <p data-testid="contractor-br-status">BR verification: Verified</p>
-      <p data-testid="contractor-completion-metrics">Completion metrics: 92% on-time delivery</p>
-      <p data-testid="contractor-risk-review">Risk review: Follow-up required for delayed milestone.</p>
+      <h2>{resolveMessage('contractorProfileTitle', locale, 'ui')}</h2>
+      <p data-testid="contractor-credit-level">{resolveMessage('contractorCreditLevel', locale, 'ui')}</p>
+      <p data-testid="contractor-br-status">{resolveMessage('contractorBrStatus', locale, 'ui')}</p>
+      <p data-testid="contractor-completion-metrics">{resolveMessage('contractorCompletionMetrics', locale, 'ui')}</p>
+      <p data-testid="contractor-risk-review">{resolveMessage('contractorRiskReview', locale, 'ui')}</p>
     </section>
   )
 }
