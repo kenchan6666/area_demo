@@ -33,6 +33,7 @@ const ownerRoutes = [
   { targetKey: '/area-calculation' },
   { targetKey: '/renovation-selection' },
   { targetKey: '/budget' },
+  { targetKey: '/history' },
   { targetKey: '/progress' },
   { targetKey: '/contracts' },
   { targetKey: '/acceptance' },
@@ -53,6 +54,8 @@ function resolveOwnerRouteLabel(targetKey: string, locale: SupportedLocale) {
       return resolveMessage('sideNavRenovationSelect', locale, 'ui')
     case '/budget':
       return resolveMessage('sideNavBudget', locale, 'ui')
+    case '/history':
+      return resolveMessage('sideNavHistory', locale, 'ui')
     case '/progress':
       return resolveMessage('sideNavProgress', locale, 'ui')
     case '/contracts':

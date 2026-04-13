@@ -2,18 +2,60 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUiStore } from '../../app/store'
+import { useAuthStore } from '../../app/authStore'
+import { syncAreaRecord } from '../../services/authClient'
 import { resolveMessage } from '../../i18n/messages'
 import './areaCalculation.css'
 import type { AnalyzeResponse, AnalyzeRoom, AnalyzeUnit, PostfixPolygonMeta } from '../../types/domain'
 
-type OverlayMode = 'segmentation' | 'boundary' | 'vector'
+type OverlayMode = 'segmentation' | 'vector'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? 'http://localhost:8000'
 const ROOM_COLORS = ['#ff6464', '#64c8ff', '#64ff96', '#ffc864', '#c864ff', '#ffff64', '#64ffff', '#ff96c8']
-const LATEST_ANALYSIS_KEY = 'latest-analysis-result'
 const ACTIVE_ANALYSIS_KEY = 'active-budget-analysis'
-const EDITOR_STATE_KEY = 'area-editor-state'   // overlayMode + useSvgOverlay
-const EDIT_DRAFTS_KEY  = 'area-edit-drafts'    // Map<roomIdx, EditDraft>
+// Per-project key helpers — scoped so each project has its own analysis / editor state
+function latestAnalysisKey(pid: string) { return `latest-analysis-result-${pid}` }
+function editorStateKey(pid: string)   { return `area-editor-state-${pid}` }
+function editDraftsKey(pid: string)    { return `area-edit-drafts-${pid}` }
+// Separate keys for large base64 image data — stored independently to avoid quota errors
+function origImgKey(pid: string) { return `latest-analysis-result-${pid}:orig` }
+function segMaskKey(pid: string) { return `latest-analysis-result-${pid}:seg` }
+
+/**
+ * Save analysis result to localStorage.
+ * Structural data (rooms, metadata) is saved to the main key — always small.
+ * Large base64 images are saved to separate keys — failure is silently ignored.
+ */
+function saveAnalysisToStorage(pid: string, result: AnalyzeResponse) {
+  // Strip large image fields from the structural save
+  const stripped = { ...result, original_image_base64: null, segmentation_mask_base64: null, mask_base64: null }
+  try { localStorage.setItem(latestAnalysisKey(pid), JSON.stringify(stripped)) } catch { /* ignore */ }
+  // Images are non-critical — save separately, ignore if too large
+  if (result.original_image_base64) {
+    try { localStorage.setItem(origImgKey(pid), result.original_image_base64) } catch { /* ignore */ }
+  }
+  if (result.segmentation_mask_base64) {
+    try { localStorage.setItem(segMaskKey(pid), result.segmentation_mask_base64) } catch { /* ignore */ }
+  }
+}
+
+/**
+ * Load analysis result from localStorage, re-merging image data from separate keys.
+ */
+function loadAnalysisFromStorage(pid: string): AnalyzeResponse | null {
+  const raw = localStorage.getItem(latestAnalysisKey(pid))
+  if (!raw) return null
+  try {
+    const base = JSON.parse(raw) as AnalyzeResponse
+    const orig = localStorage.getItem(origImgKey(pid))
+    const seg = localStorage.getItem(segMaskKey(pid))
+    return {
+      ...base,
+      original_image_base64: orig ?? base.original_image_base64 ?? null,
+      segmentation_mask_base64: seg ?? base.segmentation_mask_base64 ?? null,
+    }
+  } catch { return null }
+}
 
 const UNIT_LABELS: Record<AnalyzeUnit, string> = {
   sqft: 'sq ft',
@@ -249,15 +291,17 @@ function resolvePostfixMeta(result: AnalyzeResponse | null): PostfixPolygonMeta 
 
 export function AreaCalculationPage() {
   const navigate = useNavigate()
-  const { runtimeState } = useUiStore()
+  const { runtimeState, bumpProjectReset } = useUiStore()
+  const { isAuthenticated } = useAuthStore()
   const locale = runtimeState.locale
+  const activeProjectId = runtimeState.activeProjectId
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [originalImageBase64, setOriginalImageBase64] = useState<string | null>(null)
   const [totalArea, setTotalArea] = useState<string>('')
   const [unit, setUnit] = useState<AnalyzeUnit>('sqft')
-  const [closeDoors, setCloseDoors] = useState<boolean>(true)
-  const [doorAssignmentMode, setDoorAssignmentMode] = useState<'seed' | 'bridge'>('bridge')
+  const closeDoors = true
+  const doorAssignmentMode = 'bridge' as const
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -275,37 +319,68 @@ export function AreaCalculationPage() {
 
   const currentOverlayUrl = useMemo(() => {
     if (!result || overlayMode === 'vector') return null
-    if (overlayMode === 'segmentation') return toDataUrl(result.segmentation_mask_base64)
-    return toDataUrl(result.mask_base64)
+    return toDataUrl(result.segmentation_mask_base64)
   }, [overlayMode, result])
 
   const hasResult = result?.rooms?.length
   const postfixMeta = useMemo(() => resolvePostfixMeta(result), [result])
 
-  // Restore all persisted state on mount
+  // Restore persisted state whenever activeProjectId changes (covers initial mount + project switch)
   useEffect(() => {
+    // Reset all view state before loading new project's data
+    setResult(null)
+    setTotalArea('')
+    setUseSvgOverlay(false)
+    setOverlayMode('segmentation')
+    setEditDrafts(new Map())
+    setSelectedRoomIndex(null)
+
     // 1. Analysis result (includes confirmed vector edits, added/deleted rooms)
-    const cached = localStorage.getItem(LATEST_ANALYSIS_KEY)
-    if (cached) {
+    let parsed = loadAnalysisFromStorage(activeProjectId)
+    // Migration: if no per-project key yet, fall back to legacy global key and migrate it
+    if (!parsed) {
+      const legacy = localStorage.getItem('latest-analysis-result')
+      if (legacy) {
+        try {
+          parsed = JSON.parse(legacy) as AnalyzeResponse
+          saveAnalysisToStorage(activeProjectId, parsed)
+          localStorage.removeItem('latest-analysis-result')
+        } catch { /* ignore */ }
+      }
+    }
+    if (parsed) {
       try {
-        const parsed = JSON.parse(cached) as AnalyzeResponse
         setResult(parsed)
         setTotalArea(String(parsed.total_area_input ?? ''))
       } catch { /* ignore */ }
     }
 
-    // 2. Editor display state
-    const editorState = localStorage.getItem(EDITOR_STATE_KEY)
+    // 2. Determine overlay mode from saved editor state.
+    //    If the stored result has no segmentation mask (because we strip it to save space)
+    //    but rooms have vector regions, auto-enable SVG overlay.
+    const hasMask = parsed
+      ? Boolean(parsed.segmentation_mask_base64 || parsed.mask_base64)
+      : false
+    const hasVectors = parsed?.rooms?.some(r => r.vector_region) ?? false
+
+    const editorState = localStorage.getItem(editorStateKey(activeProjectId))
     if (editorState) {
       try {
         const { useSvgOverlay: svg, overlayMode: mode } = JSON.parse(editorState)
-        if (typeof svg === 'boolean') setUseSvgOverlay(svg)
-        if (mode === 'segmentation' || mode === 'boundary' || mode === 'vector') setOverlayMode(mode)
+        // Restore saved useSvgOverlay only when a mask is available; otherwise the
+        // absence of a mask forces SVG mode regardless of what was saved.
+        if (hasMask && typeof svg === 'boolean') setUseSvgOverlay(svg)
+        if (mode === 'segmentation' || mode === 'vector') setOverlayMode(mode)
       } catch { /* ignore */ }
+    }
+    // Auto-enable SVG overlay when no mask but vector regions exist (covers reload after
+    // fresh analysis where large mask data couldn't be persisted due to storage quota).
+    if (!hasMask && hasVectors) {
+      setUseSvgOverlay(true)
     }
 
     // 3. Unconfirmed edit drafts (Map serialized as entry array)
-    const draftsRaw = localStorage.getItem(EDIT_DRAFTS_KEY)
+    const draftsRaw = localStorage.getItem(editDraftsKey(activeProjectId))
     if (draftsRaw) {
       try {
         const entries = JSON.parse(draftsRaw) as [number, EditDraft][]
@@ -314,7 +389,7 @@ export function AreaCalculationPage() {
         }
       } catch { /* ignore */ }
     }
-  }, [])
+  }, [activeProjectId])
 
   useEffect(() => {
     return () => {
@@ -324,28 +399,28 @@ export function AreaCalculationPage() {
     }
   }, [previewUrl])
 
-  // Auto-persist result whenever it changes (covers confirmed edits, add/delete room)
+  // Auto-persist result whenever it changes (covers confirmed edits, add/delete room).
+  // Uses saveAnalysisToStorage which strips large base64 images to separate keys
+  // so quota errors never propagate to the caller.
   useEffect(() => {
     if (!result) return
-    try {
-      localStorage.setItem(LATEST_ANALYSIS_KEY, JSON.stringify(result))
-    } catch { /* quota exceeded – ignore */ }
-  }, [result])
+    saveAnalysisToStorage(activeProjectId, result)
+  }, [result, activeProjectId])
 
   // Auto-persist overlay display state
   useEffect(() => {
     try {
-      localStorage.setItem(EDITOR_STATE_KEY, JSON.stringify({ useSvgOverlay, overlayMode }))
+      localStorage.setItem(editorStateKey(activeProjectId), JSON.stringify({ useSvgOverlay, overlayMode }))
     } catch { /* ignore */ }
-  }, [useSvgOverlay, overlayMode])
+  }, [useSvgOverlay, overlayMode, activeProjectId])
 
   // Auto-persist edit drafts (Map → JSON-serializable entry array)
   useEffect(() => {
     try {
       const entries = Array.from(editDrafts.entries())
-      localStorage.setItem(EDIT_DRAFTS_KEY, JSON.stringify(entries))
+      localStorage.setItem(editDraftsKey(activeProjectId), JSON.stringify(entries))
     } catch { /* ignore */ }
-  }, [editDrafts])
+  }, [editDrafts, activeProjectId])
 
   const handleFileChange = (nextFile: File | null) => {
     setFile(nextFile)
@@ -388,6 +463,8 @@ export function AreaCalculationPage() {
     setError(null)
     setIsSubmitting(true)
 
+    // Step 1: Call the backend — any error here clears result and shows an error.
+    let payloadWithOriginal: AnalyzeResponse | null = null
     try {
       const formData = new FormData()
       formData.append('file', file)
@@ -405,27 +482,41 @@ export function AreaCalculationPage() {
       if (!response.ok) {
         throw new Error(payload.detail ?? `分析失败：HTTP ${response.status}`)
       }
-
-      const payloadWithOriginal: AnalyzeResponse = {
+      payloadWithOriginal = {
         ...payload,
         original_image_base64: originalImageBase64 ?? payload.original_image_base64,
       }
-      setOverlayMode('segmentation')
-      setUseSvgOverlay(false)
-      setEditDrafts(new Map())
-      setSelectedRoomIndex(null)
-      setResult(payloadWithOriginal)
-      // Clear stale editor state from previous analysis
-      localStorage.removeItem(EDITOR_STATE_KEY)
-      localStorage.removeItem(EDIT_DRAFTS_KEY)
-      localStorage.setItem(LATEST_ANALYSIS_KEY, JSON.stringify(payloadWithOriginal))
     } catch (submitError) {
-      const message = submitError instanceof Error ? submitError.message : '分析失败，请稍后再试'
+      const message = submitError instanceof Error ? submitError.message : resolveMessage('areaCalcAnalysisError', locale, 'ui')
       setError(message)
       setResult(null)
-    } finally {
       setIsSubmitting(false)
+      return
     }
+
+    // Step 2: Update React state immediately — this must not be inside the localStorage
+    // try block so that a QuotaExceededError never causes setResult(null).
+    setOverlayMode('segmentation')
+    setUseSvgOverlay(false)
+    setEditDrafts(new Map())
+    setSelectedRoomIndex(null)
+    setResult(payloadWithOriginal)
+
+    // Step 3: Persist — non-critical, failures are silently swallowed.
+    localStorage.removeItem(editorStateKey(activeProjectId))
+    localStorage.removeItem(editDraftsKey(activeProjectId))
+    saveAnalysisToStorage(activeProjectId, payloadWithOriginal)
+    // Downstream steps must be re-done when a new floorplan is analyzed
+    localStorage.removeItem(`active-budget-analysis-${activeProjectId}`)
+    localStorage.removeItem(`selection-to-budget-payload-${activeProjectId}`)
+    localStorage.removeItem(`budget-quote-saved-${activeProjectId}`)
+    localStorage.removeItem('renovation-selection-draft')
+    localStorage.removeItem(`progress-timeline-${activeProjectId}`)
+    localStorage.removeItem(`progress-completion-${activeProjectId}`)
+    // Signal progress-tracking hook to reset in-memory state even if it is currently mounted
+    bumpProjectReset(activeProjectId)
+
+    setIsSubmitting(false)
   }
 
   const handleExport = useCallback(async (fmt: 'json' | 'csv') => {
@@ -444,7 +535,7 @@ export function AreaCalculationPage() {
       a.click()
       URL.revokeObjectURL(a.href)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : '导出失败'
+      const msg = e instanceof Error ? e.message : resolveMessage('areaCalcExportFailed', locale, 'ui')
       setError(msg)
     } finally {
       setIsExporting(false)
@@ -479,9 +570,10 @@ export function AreaCalculationPage() {
       return { ...prev, rooms }
     })
     setEditDrafts(prev => { const m = new Map(prev); m.delete(roomIdx); return m })
-    setUseSvgOverlay(true)  // switch processed-image overlay to SVG from now on
+    setUseSvgOverlay(true)       // switch processed-image overlay to SVG from now on
+    setOverlayMode('segmentation') // auto-switch to segmentation view so user sees the updated shape
 
-    // Persist to backend storage
+    // Persist vector edit to backend JSON file
     if (result.analysis_id) {
       try {
         await fetch(`${API_BASE}/api/analysis/${result.analysis_id}/vector`, {
@@ -494,10 +586,25 @@ export function AreaCalculationPage() {
           }),
         })
       } catch {
-        // Non-critical: local state is already updated; storage failure is tolerable
+        // Non-critical: local state is already updated
       }
     }
-  }, [editDrafts, result, unit])
+
+    // Sync updated rooms to MongoDB so history restore reflects edits
+    if (result.analysis_id && isAuthenticated) {
+      const updatedRooms = result.rooms.map(room => {
+        const idx = room.room_index ?? result.rooms.indexOf(room)
+        if (idx !== roomIdx) return room
+        return { ...room, vector_region: newVectorRegion, measurements: newMeasurements }
+      })
+      syncAreaRecord(
+        result.analysis_id,
+        updatedRooms,
+        result.total_area_sqft,
+        result.total_area_ping,
+      ).catch(() => {/* non-critical */})
+    }
+  }, [editDrafts, result, unit, isAuthenticated])
 
   // T016: Discard edit — remove draft, revert to original
   const handleDiscardEdit = useCallback((roomIdx: number) => {
@@ -525,29 +632,48 @@ export function AreaCalculationPage() {
         simplification_tolerance: 0,
       },
     }
-    setResult(prev => prev ? { ...prev, rooms: [...prev.rooms, newRoom] } : prev)
+    const updatedRooms = [...result.rooms, newRoom]
+    setResult(prev => prev ? { ...prev, rooms: updatedRooms } : prev)
     setUseSvgOverlay(true)
     setIsAddingRoom(false)
     setSelectedRoomIndex(nextIdx)
-  }, [result])
+
+    // Sync to MongoDB
+    if (result.analysis_id && isAuthenticated) {
+      syncAreaRecord(
+        result.analysis_id,
+        updatedRooms,
+        result.total_area_sqft,
+        result.total_area_ping,
+      ).catch(() => {/* non-critical */})
+    }
+  }, [result, isAuthenticated])
 
   // Delete a room by its index
   const handleDeleteRoom = useCallback((roomIdx: number) => {
     if (!result) return
-    setResult(prev => prev ? {
-      ...prev,
-      rooms: prev.rooms.filter((r, i) => (r.room_index ?? i) !== roomIdx),
-    } : prev)
+    const updatedRooms = result.rooms.filter((r, i) => (r.room_index ?? i) !== roomIdx)
+    setResult(prev => prev ? { ...prev, rooms: updatedRooms } : prev)
     setEditDrafts(prev => { const m = new Map(prev); m.delete(roomIdx); return m })
     setSelectedRoomIndex(null)
     setUseSvgOverlay(true)
-  }, [result])
+
+    // Sync to MongoDB
+    if (result.analysis_id && isAuthenticated) {
+      syncAreaRecord(
+        result.analysis_id,
+        updatedRooms,
+        result.total_area_sqft,
+        result.total_area_ping,
+      ).catch(() => {/* non-critical */})
+    }
+  }, [result, isAuthenticated])
 
   const handleGoBudget = () => {
     if (!result) {
       return
     }
-    localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(result))
+    localStorage.setItem(`${ACTIVE_ANALYSIS_KEY}-${activeProjectId}`, JSON.stringify(result))
     navigate('/renovation-selection', { state: { analysis: result } })
   }
 
@@ -595,51 +721,6 @@ export function AreaCalculationPage() {
               onChange={(event) => handleFileChange(event.target.files?.[0] ?? null)}
             />
           </label>
-          <label className="area-calc-field">
-            <span>关门策略</span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <input type="checkbox" checked={closeDoors} onChange={(event) => setCloseDoors(event.target.checked)} />
-                <span>{closeDoors ? '启用关门' : '关闭（不处理门）'}</span>
-              </div>
-              {closeDoors && (
-                <div style={{ display: 'flex', gap: '8px', marginLeft: '4px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setDoorAssignmentMode('seed')}
-                    style={{
-                      padding: '3px 10px',
-                      fontSize: '12px',
-                      borderRadius: '4px',
-                      border: '1px solid',
-                      cursor: 'pointer',
-                      background: doorAssignmentMode === 'seed' ? '#3b82f6' : 'transparent',
-                      color: doorAssignmentMode === 'seed' ? '#fff' : 'inherit',
-                      borderColor: doorAssignmentMode === 'seed' ? '#3b82f6' : '#888',
-                    }}
-                  >
-                    种子模式
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDoorAssignmentMode('bridge')}
-                    style={{
-                      padding: '3px 10px',
-                      fontSize: '12px',
-                      borderRadius: '4px',
-                      border: '1px solid',
-                      cursor: 'pointer',
-                      background: doorAssignmentMode === 'bridge' ? '#10b981' : 'transparent',
-                      color: doorAssignmentMode === 'bridge' ? '#fff' : 'inherit',
-                      borderColor: doorAssignmentMode === 'bridge' ? '#10b981' : '#888',
-                    }}
-                  >
-                    桥接模式
-                  </button>
-                </div>
-              )}
-            </div>
-          </label>
           <button className="budget-cta area-calc-submit" type="submit" disabled={isSubmitting}>
             {isSubmitting ? resolveMessage('areaCalcAnalyzing', locale, 'ui') : resolveMessage('areaCalcStartAnalysis', locale, 'ui')}
           </button>
@@ -662,9 +743,9 @@ export function AreaCalculationPage() {
             <h3>{resolveMessage('areaCalcOriginalImageTitle', locale, 'ui')}</h3>
             <div className="area-image-stage">
               {previewUrl ? (
-                <img src={previewUrl} alt="原始平面图" className="area-image-base" />
+                <img src={previewUrl} alt={resolveMessage('areaCalcOriginalImageAlt', locale, 'ui')} className="area-image-base" />
               ) : originalImageUrl ? (
-                <img src={originalImageUrl} alt="已保存原图" className="area-image-base" />
+                <img src={originalImageUrl} alt={resolveMessage('areaCalcSavedImageAlt', locale, 'ui')} className="area-image-base" />
               ) : (
                 <p>{result ? resolveMessage('areaCalcNoOriginalImage', locale, 'ui') : resolveMessage('areaCalcUploadPrompt', locale, 'ui')}</p>
               )}
@@ -676,7 +757,7 @@ export function AreaCalculationPage() {
             <div className="area-card-title-row">
               <h3>{resolveMessage('areaCalcProcessedImageTitle', locale, 'ui')}</h3>
               {isSubmitting ? (
-                <div className="area-inline-loading" aria-label="分析处理中">
+                <div className="area-inline-loading" aria-label={resolveMessage('areaCalcAnalyzingAria', locale, 'ui')}>
                   <div className="area-inline-loading-bar" />
                 </div>
               ) : null}
@@ -688,20 +769,13 @@ export function AreaCalculationPage() {
                 >
                   {resolveMessage('areaCalcSegmentationMode', locale, 'ui')}
                 </button>
-                <button
-                  type="button"
-                  className={overlayMode === 'boundary' ? 'active' : ''}
-                  onClick={() => setOverlayMode('boundary')}
-                >
-                  {resolveMessage('areaCalcBoundaryMode', locale, 'ui')}
-                </button>
                 {result?.rooms?.some(r => r.vector_region) && (
                   <button
                     type="button"
                     className={overlayMode === 'vector' ? 'active' : ''}
                     onClick={() => setOverlayMode('vector')}
                   >
-                    矢量边界
+                    {resolveMessage('areaCalcVectorBoundary', locale, 'ui')}
                   </button>
                 )}
               </div>
@@ -709,9 +783,9 @@ export function AreaCalculationPage() {
             <div className="area-image-stage" style={{ position: 'relative' }}>
               {baseImageUrl ? (
                 <>
-                  <img src={baseImageUrl} alt="平面图底图" className="area-image-base" />
+                  <img src={baseImageUrl} alt={resolveMessage('areaCalcBaseImageAlt', locale, 'ui')} className="area-image-base" />
 
-                  {/* 分割/边界 PNG overlay（矢量确认后自动切换为 SVG 版本） */}
+                    {/* 分割 overlay（有 base64 mask 时用 PNG，否则用 SVG 版本） */}
                   {overlayMode !== 'vector' && (
                     result?.rooms && useSvgOverlay ? (
                       <SvgRoomOverlay
@@ -719,11 +793,11 @@ export function AreaCalculationPage() {
                         editDrafts={editDrafts}
                         imageWidth={result.image_width}
                         imageHeight={result.image_height}
-                        mode={overlayMode as 'segmentation' | 'boundary'}
+                        mode="segmentation"
                         selectedRoomIndex={selectedRoomIndex}
                       />
                     ) : currentOverlayUrl ? (
-                      <img src={currentOverlayUrl} alt="分割覆盖图" className="area-image-overlay" />
+                      <img src={currentOverlayUrl} alt={resolveMessage('areaCalcOverlayAlt', locale, 'ui')} className="area-image-overlay" />
                     ) : null
                   )}
 
@@ -758,7 +832,7 @@ export function AreaCalculationPage() {
                             color: '#f59e0b', cursor: 'pointer', backdropFilter: 'blur(4px)',
                           }}
                         >
-                          ✕ 取消绘制
+                          {resolveMessage('areaCalcCancelDraw', locale, 'ui')}
                         </button>
                       ) : (
                         <button
@@ -770,7 +844,7 @@ export function AreaCalculationPage() {
                             color: '#fff', cursor: 'pointer', backdropFilter: 'blur(4px)',
                           }}
                         >
-                          ＋ 新增房间
+                          {resolveMessage('areaCalcAddRoom', locale, 'ui')}
                         </button>
                       )}
                     </div>
@@ -792,7 +866,7 @@ export function AreaCalculationPage() {
             return (
               <article className="portal-card area-image-card area-vector-panel">
                 <div className="area-card-title-row">
-                  <h3>矢量边界</h3>
+                  <h3>{resolveMessage('areaCalcVectorBoundary', locale, 'ui')}</h3>
                   <span style={{ fontSize: '13px', color, fontWeight: 600, marginLeft: 6 }}>
                     {selRoom.name}
                   </span>
@@ -800,7 +874,7 @@ export function AreaCalculationPage() {
                     {draft ? (
                       <>
                         {!draft.isValid && (
-                          <span style={{ fontSize: '11px', color: '#ef4444' }}>形状无效（自相交）</span>
+                          <span style={{ fontSize: '11px', color: '#ef4444' }}>{resolveMessage('areaCalcInvalidShape', locale, 'ui')}</span>
                         )}
                         <button
                           type="button"
@@ -811,7 +885,7 @@ export function AreaCalculationPage() {
                             border: 'none', cursor: draft.isValid ? 'pointer' : 'not-allowed',
                             background: draft.isValid ? '#22c55e' : '#555', color: '#fff',
                           }}
-                        >确认并保存</button>
+                        >{resolveMessage('areaCalcConfirmSave', locale, 'ui')}</button>
                         <button
                           type="button"
                           onClick={() => handleDiscardEdit(selectedRoomIndex)}
@@ -820,23 +894,23 @@ export function AreaCalculationPage() {
                             border: '1px solid #888', cursor: 'pointer',
                             background: 'transparent', color: 'inherit',
                           }}
-                        >放弃</button>
+                        >{resolveMessage('areaCalcDiscard', locale, 'ui')}</button>
                       </>
                     ) : (
                       <span style={{ fontSize: '11px', color: 'var(--t-500)' }}>
-                        拖动控制点调整边界，松开后自动吸附
+                        {resolveMessage('areaCalcDragHint', locale, 'ui')}
                       </span>
                     )}
                     <button
                       type="button"
                       onClick={() => handleDeleteRoom(selectedRoomIndex)}
-                      title="删除此房间"
+                      title={resolveMessage('areaCalcDeleteRoomTitle', locale, 'ui')}
                       style={{
                         marginLeft: 4, padding: '4px 10px', fontSize: '12px',
                         borderRadius: 4, border: '1px solid #ef4444',
                         cursor: 'pointer', background: 'transparent', color: '#ef4444',
                       }}
-                    >删除房间</button>
+                    >{resolveMessage('areaCalcDeleteRoom', locale, 'ui')}</button>
                   </div>
                 </div>
                 {/* 只把选中的单个房间传给 VectorOverlay，令视口缩放到该房间 */}
@@ -855,7 +929,12 @@ export function AreaCalculationPage() {
         </div>
 
         <aside className="portal-card area-calc-result">
-          <h3>分析结果</h3>
+          <h3>{resolveMessage('areaCalcAnalysisResults', locale, 'ui')}</h3>
+          {result && !isAuthenticated && (
+            <p style={{ fontSize: '13px', color: 'var(--t-500)', marginBottom: '12px', padding: '8px 12px', background: 'var(--s-subtle)', borderRadius: '8px' }}>
+              <a href="/login" style={{ color: 'var(--t-700)', fontWeight: 600 }}>{resolveMessage('areaCalcLoginLink', locale, 'ui')}</a>{resolveMessage('areaCalcLoginPrompt', locale, 'ui')}
+            </p>
+          )}
           {result ? (
             <>
               <p className="area-result-id">Analysis ID: {result.analysis_id}</p>
@@ -876,8 +955,8 @@ export function AreaCalculationPage() {
                     />
                     <div className="area-room-meta">
                       <strong>{room.name}</strong>
-                      <span>比例分配：{formatArea((room.area_ratio ?? 0) * 100)}%</span>
-                      {room.vector_region && <span className="area-tag" style={{ fontSize: '10px', padding: '1px 4px' }}>矢量</span>}
+                      <span>{resolveMessage('areaCalcAreaRatioLabel', locale, 'ui')}{formatArea((room.area_ratio ?? 0) * 100)}%</span>
+                      {room.vector_region && <span className="area-tag" style={{ fontSize: '10px', padding: '1px 4px' }}>{resolveMessage('areaCalcVectorTag', locale, 'ui')}</span>}
                     </div>
                     <div className="area-room-values">
                       <strong>{formatArea(room.area_sqft)} sq ft</strong>
@@ -893,15 +972,15 @@ export function AreaCalculationPage() {
                 const sel = result.rooms.find(r => (r.room_index ?? result.rooms.indexOf(r)) === selectedRoomIndex)
                 if (!sel) return null
                 const color = ROOM_COLORS[selectedRoomIndex % ROOM_COLORS.length]
-                return <RoomWallDetail room={sel} color={color} />
+                return <RoomWallDetail room={sel} color={color} locale={locale} />
               })()}
 
               <div className="area-total-row">
-                <span>总面积（输入）</span>
+                <span>{resolveMessage('areaCalcTotalAreaInput', locale, 'ui')}</span>
                 <strong>{formatArea(displayedTotalInput)} {UNIT_FULL_LABELS[unit]}</strong>
               </div>
               <div className="area-total-row">
-                <span>计算总面积</span>
+                <span>{resolveMessage('areaCalcComputedTotal', locale, 'ui')}</span>
                 <strong>
                   {formatArea(computedTotalSqft)} sq ft / {formatArea(computedTotalPing)} 坪
                 </strong>
@@ -909,7 +988,7 @@ export function AreaCalculationPage() {
 
               {result.ocr_detected_labels?.length ? (
                 <div className="area-ocr-tags">
-                  <p>OCR 标签</p>
+                  <p>{resolveMessage('areaCalcOcrLabels', locale, 'ui')}</p>
                   <div className="area-tag-wrap">
                     {result.ocr_detected_labels.map((label, index) => (
                       <span key={`${label}-${index}`} className="area-tag">
@@ -923,19 +1002,19 @@ export function AreaCalculationPage() {
               {result.message ? <p className="area-result-note">{result.message}</p> : null}
               {postfixMeta ? (
                 <p className="area-result-note">
-                  关门策略：{postfixMeta.strategy ?? postfixMeta.source ?? 'unknown'}
-                  {postfixMeta.changed_polygons != null ? `（修复房间数 ${postfixMeta.changed_polygons}）` : ''}
+                  {resolveMessage('areaCalcDoorStrategyResult', locale, 'ui')}{postfixMeta.strategy ?? postfixMeta.source ?? 'unknown'}
+                  {postfixMeta.changed_polygons != null ? resolveMessage('areaCalcDoorFixedRooms', locale, 'ui').replace('{n}', String(postfixMeta.changed_polygons)) : ''}
                 </p>
               ) : null}
               {result.door_closure_meta ? (
                 <p className="area-result-note">
-                  关门开关：{result.door_closure_meta.enabled ? '启用' : '关闭'}
-                  {result.door_closure_meta.bridged_count != null ? `，桥接动作数 ${result.door_closure_meta.bridged_count}` : ''}
+                  {resolveMessage('areaCalcDoorClosureSwitch', locale, 'ui')}{result.door_closure_meta.enabled ? resolveMessage('areaCalcDoorClosureEnabled', locale, 'ui') : resolveMessage('areaCalcDoorClosureDisabled', locale, 'ui')}
+                  {result.door_closure_meta.bridged_count != null ? resolveMessage('areaCalcDoorBridgedCount', locale, 'ui').replace('{n}', String(result.door_closure_meta.bridged_count)) : ''}
                   {(result.door_closure_meta.yolo_detected_doors ?? result.door_closure_meta.door_symbol_count) != null
-                    ? `，YOLO门数 ${result.door_closure_meta.yolo_detected_doors ?? result.door_closure_meta.door_symbol_count}`
+                    ? resolveMessage('areaCalcDoorYoloCount', locale, 'ui').replace('{n}', String(result.door_closure_meta.yolo_detected_doors ?? result.door_closure_meta.door_symbol_count))
                     : ''}
                   {result.door_closure_meta.effective_closed_openings != null
-                    ? `，有效关门数 ${result.door_closure_meta.effective_closed_openings}`
+                    ? resolveMessage('areaCalcDoorEffectiveClosed', locale, 'ui').replace('{n}', String(result.door_closure_meta.effective_closed_openings))
                     : ''}
                 </p>
               ) : null}
@@ -948,7 +1027,7 @@ export function AreaCalculationPage() {
                     disabled={isExporting}
                     onClick={() => handleExport('json')}
                   >
-                    {isExporting ? '导出中...' : '↓ JSON'}
+                    {isExporting ? resolveMessage('areaCalcExporting', locale, 'ui') : '↓ JSON'}
                   </button>
                   <button
                     type="button"
@@ -957,15 +1036,15 @@ export function AreaCalculationPage() {
                     disabled={isExporting}
                     onClick={() => handleExport('csv')}
                   >
-                    {isExporting ? '导出中...' : '↓ CSV'}
+                    {isExporting ? resolveMessage('areaCalcExporting', locale, 'ui') : '↓ CSV'}
                   </button>
                 </div>
               )}
             </>
           ) : (
-            <p className="area-empty">暂无结果。上传图纸并点击“开始分析”后会显示房间列表。</p>
+            <p className="area-empty">{resolveMessage('areaCalcNoResult', locale, 'ui')}</p>
           )}
-          {hasResult ? null : <p className="area-result-note">请先上传图纸并填写总面积（尺）后开始分析。</p>}
+          {hasResult ? null : <p className="area-result-note">{resolveMessage('areaCalcStartHint', locale, 'ui')}</p>}
         </aside>
       </div>
     </section>
@@ -975,7 +1054,7 @@ export function AreaCalculationPage() {
 // ─── Phase 9 – Room Wall Detail Panel ─────────────────────────────────────
 // Draws directly from measurements.wall_segments (actual pixel coords),
 // so all wall labels are always shown regardless of simplified outline.
-function RoomWallDetail({ room, color }: { room: AnalyzeRoom; color: string }) {
+function RoomWallDetail({ room, color, locale }: { room: AnalyzeRoom; color: string; locale: import('../../types/domain').SupportedLocale }) {
   const vr = room.vector_region
   const measurements = room.measurements
   const wallSegs = measurements?.wall_segments ?? []
@@ -1018,7 +1097,7 @@ function RoomWallDetail({ room, color }: { room: AnalyzeRoom; color: string }) {
   return (
     <div style={{ marginTop: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '10px' }}>
       <p style={{ fontSize: '12px', opacity: 0.65, marginBottom: '6px' }}>
-        {room.name} 墙段示意图
+        {resolveMessage('areaCalcWallDiagram', locale, 'ui').replace('{name}', room.name)}
       </p>
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -1077,13 +1156,13 @@ function RoomWallDetail({ room, color }: { room: AnalyzeRoom; color: string }) {
       </svg>
       {wallSegs.some(s => s.is_shared) && (
         <p style={{ fontSize: '10px', color: '#f59e0b', marginTop: '4px' }}>
-          橙色虚线 = 与邻房共享墙段
+          {resolveMessage('areaCalcSharedWallNote', locale, 'ui')}
         </p>
       )}
       {measurements?.area_real != null && (
         <p style={{ fontSize: '11px', opacity: 0.7, marginTop: '2px' }}>
-          面积 {measurements.area_real.toFixed(2)} {measurements.area_unit ?? ''}
-          {'  ·  '}{displaySegs.length} 段墙
+          {resolveMessage('areaCalcAreaReal', locale, 'ui')} {measurements.area_real.toFixed(2)} {measurements.area_unit ?? ''}
+          {'  ·  '}{displaySegs.length} {resolveMessage('areaCalcWallSegCount', locale, 'ui')}
         </p>
       )}
     </div>

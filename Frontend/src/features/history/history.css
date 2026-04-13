@@ -1,0 +1,407 @@
+/* ── History Page ──────────────────────────────────────────────────────── */
+
+.hist-page {
+  padding: 0;
+}
+
+.hist-header {
+  margin-bottom: 24px;
+}
+
+.hist-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--t-900);
+  margin: 0 0 6px;
+  letter-spacing: -0.3px;
+}
+
+.hist-subtitle {
+  font-size: 13.5px;
+  color: var(--t-500);
+  margin: 0;
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+
+.hist-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--b-default);
+  margin-bottom: 20px;
+}
+
+.hist-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--t-500);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+  margin-bottom: -1px;
+}
+
+.hist-tab:hover {
+  color: var(--t-700);
+}
+
+.hist-tab--active {
+  color: var(--t-900);
+  border-bottom-color: var(--t-900);
+  font-weight: 600;
+}
+
+.hist-tab__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--t-900);
+  color: var(--s-raised);
+  border-radius: 9px;
+}
+
+/* ── Loading ──────────────────────────────────────────────────────────── */
+
+.hist-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 0;
+  color: var(--t-500);
+  font-size: 13px;
+}
+
+.hist-loading__bar {
+  width: 120px;
+  height: 3px;
+  background: var(--b-default);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.hist-loading__bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 50%;
+  height: 100%;
+  background: var(--t-700);
+  border-radius: 3px;
+  animation: hist-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes hist-slide {
+  0% { left: -50%; }
+  100% { left: 100%; }
+}
+
+/* ── Empty / Error ────────────────────────────────────────────────────── */
+
+.hist-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--t-500);
+}
+
+.hist-empty > span {
+  font-size: 36px;
+}
+
+.hist-empty > p {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--t-700);
+  margin: 0;
+}
+
+.hist-empty__sub {
+  font-size: 13px;
+  color: var(--t-300) !important;
+  font-weight: 400 !important;
+}
+
+.hist-empty--error > p {
+  color: #ef4444;
+}
+
+.hist-retry,
+.hist-cta {
+  margin-top: 6px;
+  padding: 8px 20px;
+  background: var(--t-900);
+  color: var(--s-raised);
+  border: none;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: opacity 150ms ease, transform 150ms ease;
+  min-height: 36px;
+}
+
+.hist-retry:hover,
+.hist-cta:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+
+/* ── Record List & Cards ─────────────────────────────────────────────── */
+
+.hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hist-card {
+  background: var(--s-raised);
+  border: 1px solid var(--b-default);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 150ms ease;
+}
+
+.hist-card:hover {
+  box-shadow: 0 2px 12px rgba(27,25,23,0.07);
+}
+
+.hist-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.hist-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hist-card__icon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.hist-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--t-900);
+  margin: 0 0 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+
+.hist-card__time {
+  font-size: 12px;
+  color: var(--t-300);
+  margin: 0;
+}
+
+.hist-card__stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.hist-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.hist-stat strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--t-900);
+  font-family: var(--font-display);
+}
+
+.hist-stat span {
+  font-size: 11px;
+  color: var(--t-500);
+}
+
+.hist-stat--range strong {
+  font-size: 13px;
+}
+
+.hist-expand {
+  background: none;
+  border: 1px solid var(--b-default);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--t-500);
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.hist-expand:hover {
+  background: var(--s-subtle);
+}
+
+/* ── Expanded Body / Table ───────────────────────────────────────────── */
+
+.hist-card__body {
+  border-top: 1px solid var(--b-default);
+  padding: 14px 18px;
+  animation: hist-fadedown 200ms ease;
+}
+
+@keyframes hist-fadedown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.hist-table th {
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--t-500);
+  border-bottom: 1px solid var(--b-default);
+}
+
+.hist-table td {
+  padding: 8px 10px;
+  color: var(--t-700);
+  border-bottom: 1px solid var(--b-default);
+}
+
+.hist-table tr:last-child td {
+  border-bottom: none;
+}
+
+.hist-table tr:hover td {
+  background: var(--s-subtle);
+}
+
+/* ── Bulk Export ─────────────────────────────────────────────────────── */
+
+.hist-bulk-export {
+  margin-left: auto;
+  padding: 7px 14px;
+  background: none;
+  border: 1.5px solid var(--b-strong);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t-700);
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: background 150ms ease, color 150ms ease;
+  align-self: center;
+}
+
+.hist-bulk-export:hover {
+  background: var(--s-subtle);
+  color: var(--t-900);
+}
+
+/* ── Card Action Buttons ─────────────────────────────────────────────── */
+
+.hist-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.hist-action {
+  padding: 7px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font-body);
+  transition: background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  min-height: 36px;
+  border: 1.5px solid var(--b-default);
+  background: var(--s-base);
+  color: var(--t-700);
+}
+
+.hist-action:hover {
+  background: var(--s-subtle);
+  border-color: var(--b-strong);
+  transform: translateY(-1px);
+}
+
+.hist-action:active {
+  transform: scale(0.97);
+}
+
+.hist-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.hist-action--primary {
+  background: var(--t-900);
+  color: var(--s-raised);
+  border-color: transparent;
+}
+
+.hist-action--primary:hover {
+  opacity: 0.85;
+  background: var(--t-900);
+  border-color: transparent;
+  box-shadow: 0 3px 12px rgba(27,25,23,0.18);
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .hist-card__header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hist-card__stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hist-card__title {
+    max-width: 180px;
+  }
+}

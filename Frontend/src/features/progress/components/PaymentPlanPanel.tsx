@@ -1,10 +1,15 @@
+import { useUiStore } from '../../../app/store'
+import { resolveMessage } from '../../../i18n/messages'
 import type { PaymentSummary } from '../types/timeline'
 
 export function PaymentPlanPanel({ paymentSummary }: { paymentSummary: PaymentSummary }) {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
+
   return (
     <section className="portal-card">
-      <h3>混合付款摘要</h3>
-      <p>預付款: {paymentSummary.depositPercent}%</p>
+      <h3>{resolveMessage('progressPaymentTitle', locale, 'ui')}</h3>
+      <p>{resolveMessage('progressPaymentDeposit', locale, 'ui')}{paymentSummary.depositPercent}%</p>
       <ul className="simple-list">
         {paymentSummary.milestones.map((milestone) => (
           <li key={milestone.milestoneId}>

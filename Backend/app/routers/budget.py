@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
+from app.middleware.auth_deps import get_optional_user
 from app.schemas import (
     BudgetDefaultsFileSchema,
     BudgetDefaultsSchema,
@@ -40,7 +42,10 @@ def get_budget_defaults() -> BudgetDefaultsSchema:
 
 
 @router.post("/estimate", response_model=BudgetEstimateResponseSchema)
-def estimate_budget_route(payload: BudgetEstimateRequestSchema) -> BudgetEstimateResponseSchema:
+async def estimate_budget_route(
+    payload: BudgetEstimateRequestSchema,
+    current_user: dict | None = Depends(get_optional_user),
+) -> BudgetEstimateResponseSchema:
     """Generate room-based budget result from analysis payload."""
     if not payload.rooms:
         raise HTTPException(status_code=422, detail="rooms must not be empty")
@@ -61,4 +66,40 @@ def estimate_budget_route(payload: BudgetEstimateRequestSchema) -> BudgetEstimat
     except Exception as exc:  # pragma: no cover - safety net for runtime issues
         logger.exception("budget estimate failed")
         raise HTTPException(status_code=500, detail=f"budget estimate failed: {exc}") from exc
+
+    if current_user:
+        async def _save_quote():
+            try:
+                from app.services.records_store import save_quote_record
+                result_dump = result.model_dump() if hasattr(result, "model_dump") else {}
+                rooms_data = result_dump.get("rooms", []) or []
+                line_items = []
+                for room in rooms_data:
+                    room_name = room.get("name", "Unknown")
+                    for item in room.get("line_items", []):
+                        line_items.append({
+                            "room_name": room_name,
+                            "category": item.get("category", ""),
+                            "unit": item.get("unit", "m²"),
+                            "quantity": max(float(item.get("quantity", 1)), 0.01),
+                            "unit_cost_low": float(item.get("unit_cost_low", 0)),
+                            "unit_cost_high": float(item.get("unit_cost_high", 0)),
+                            "subtotal_low": float(item.get("subtotal_low", 0)),
+                            "subtotal_high": float(item.get("subtotal_high", 0)),
+                        })
+                if not line_items:
+                    return
+                total_low = float(result_dump.get("total_low", 0))
+                total_high = float(result_dump.get("total_high", 0))
+                if total_low <= 0:
+                    return
+                save_quote_record(current_user["id"], {
+                    "total_low": total_low,
+                    "total_high": total_high,
+                    "line_items": line_items,
+                })
+            except Exception as _e:
+                logger.warning("quote record auto-save failed: %s", _e)
+        asyncio.create_task(_save_quote())
+
     return result

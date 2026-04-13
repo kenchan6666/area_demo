@@ -1,156 +1,314 @@
+/* ── 页面 ────────────────────────────────────────── */
 .renovation-selection-page {
   display: grid;
-  gap: 1rem;
+  gap: 12px;
 }
 
+/* ── 顶部摘要栏 ──────────────────────────────────── */
+.ren-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.ren-summary-bar p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--t-500);
+}
+
+.ren-summary-stats {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.ren-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.ren-stat span {
+  font-size: 0.72rem;
+  color: var(--t-500);
+  white-space: nowrap;
+}
+
+.ren-stat strong {
+  font-size: 0.95rem;
+  color: var(--t-900);
+  font-weight: 600;
+}
+
+.ren-warning {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+
+/* ── 模組卡片 ────────────────────────────────────── */
 .ren-module-card {
-  display: grid;
-  gap: 0.75rem;
+  padding: 0;
+  overflow: hidden;
 }
 
 .ren-module-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--b-default);
+  background: var(--s-subtle);
 }
 
 .ren-module-header h3 {
   margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--t-700);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ren-module-header span {
+  font-size: 0.75rem;
+  color: var(--t-500);
 }
 
 .ren-module-body {
   display: grid;
-  gap: 0.65rem;
 }
 
+/* ── 选项行：单行紧凑布局 ────────────────────────── */
 .ren-option-row {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  padding: 0.75rem;
-  display: grid;
-  gap: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--b-default);
+  transition: background 0.1s;
+  min-height: 38px;
+}
+
+.ren-option-row:last-child {
+  border-bottom: none;
+}
+
+.ren-option-row:hover {
+  background: var(--s-subtle);
 }
 
 .ren-option-row.selected {
-  border-color: rgba(89, 170, 255, 0.7);
-  background: rgba(89, 170, 255, 0.08);
+  background: color-mix(in oklab, #2d6a4f 5%, var(--s-raised));
+  border-left: 3px solid #2d6a4f;
+  padding-left: 13px; /* compensate 3px border */
 }
 
-.ren-option-main {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
+/* 勾選框 + 名稱 */
 .ren-checkbox-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
+  gap: 7px;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
 }
 
-.ren-unit-tag {
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-
-.ren-option-pricing {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.6rem;
-  align-items: center;
-}
-
-.ren-option-pricing label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.ren-option-pricing input {
-  width: 88px;
-}
-
-.ren-module-source {
-  opacity: 0.7;
-  font-size: 0.85rem;
-}
-
-.ren-tier-selector {
-  display: inline-flex;
-  gap: 0.4rem;
-}
-
-.ren-tier-selector button {
-  min-width: 42px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: transparent;
-  color: inherit;
-  padding: 0.2rem 0.45rem;
+.ren-checkbox-wrap input[type='checkbox'] {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: #2d6a4f;
   cursor: pointer;
 }
 
+.ren-item-name {
+  font-size: 0.85rem;
+  color: var(--t-900);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 單位標籤 */
+.ren-unit-tag {
+  font-size: 0.72rem;
+  color: var(--t-500);
+  background: var(--s-dim);
+  border-radius: 4px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 定價區：橫向緊湊 */
+.ren-option-pricing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.ren-price-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ren-price-label {
+  font-size: 0.72rem;
+  color: var(--t-500);
+}
+
+.ren-price-value {
+  font-size: 0.82rem;
+  color: var(--t-700);
+}
+
+.ren-price-value.is-total {
+  font-weight: 600;
+  color: var(--t-900);
+}
+
+.ren-option-pricing input[type='number'] {
+  width: 64px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 0.82rem;
+  border: 1px solid var(--b-strong);
+  border-radius: 5px;
+  background: var(--s-raised);
+  color: var(--t-900);
+  text-align: right;
+}
+
+.ren-option-pricing input[type='number']:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ren-option-pricing input.ren-qty-error {
+  border-color: #dc2626;
+  background: #fff5f5;
+  color: #dc2626;
+}
+
+.ren-option-pricing input.ren-qty-error::placeholder {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+/* 檔位選擇器 */
+.ren-tier-selector {
+  display: inline-flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.ren-tier-selector button {
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 2px 7px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid var(--b-strong);
+  background: transparent;
+  color: var(--t-500);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  line-height: 1;
+}
+
+.ren-tier-selector button:hover:not(:disabled) {
+  background: var(--s-subtle);
+  color: var(--t-700);
+}
+
 .ren-tier-selector button.active {
-  background: #3b82f6;
-  border-color: #3b82f6;
+  background: #2d6a4f;
+  border-color: #2d6a4f;
   color: #fff;
 }
 
 .ren-tier-selector button:disabled {
-  opacity: 0.45;
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
+/* 錯誤訊息 */
 .ren-row-error {
-  color: #f87171;
+  color: #b91c1c;
+  font-size: 0.75rem;
   margin: 0;
-  font-size: 0.85rem;
+  flex-shrink: 0;
 }
 
-.ren-summary-grid {
-  margin-top: 0.5rem;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.7rem;
-}
-
-.ren-summary-grid div {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  padding: 0.6rem;
-  display: grid;
-  gap: 0.25rem;
-}
-
-.ren-summary-grid span {
-  opacity: 0.75;
-  font-size: 0.85rem;
-}
-
-.ren-summary-grid strong {
-  font-size: 1.1rem;
-}
-
+/* ── 底部操作列 ──────────────────────────────────── */
 .ren-footer-actions {
   display: flex;
-  gap: 0.6rem;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
-.ren-warning,
 .ren-block-reason {
   margin: 0;
-  font-size: 0.9rem;
-  color: #f59e0b;
+  font-size: 0.8rem;
+  color: #b45309;
+  text-align: right;
 }
 
-@media (max-width: 900px) {
-  .ren-option-pricing {
-    grid-template-columns: 1fr 1fr;
+/* ── 響應式 ──────────────────────────────────────── */
+@media (max-width: 840px) {
+  .ren-option-row {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 6px;
   }
 
-  .ren-summary-grid {
-    grid-template-columns: 1fr;
+  .ren-checkbox-wrap {
+    flex: 1 1 100%;
+  }
+
+  .ren-option-pricing {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ren-summary-stats {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ren-summary-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .ren-summary-stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ren-cta-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ren-cta-bar button {
+    width: 100%;
   }
 }

@@ -1,19 +1,63 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import type { AlertEvent, CheckInRecord, DelayEvent, PaymentSummary, TimelineGenerationResponse } from '../types/timeline'
+import type { NodeCompletionMap } from '../types/timelineNode'
+import { useUiStore } from '../../../app/store'
 import { DEFAULT_TIMELINE_REQUEST } from '../services/mockFixtures'
 import { generateMockTimeline, getAcceptancePaymentSummary, getMockAlerts, listCheckIns, submitCheckIn } from '../services/mockProgressService'
 import { submitDelayEvent } from '../services/delayWorkflow'
 import { validateCheckIn } from '../services/checkInValidator'
 
-export function useProgressTrackingState() {
-  const [timeline, setTimeline] = useState<TimelineGenerationResponse | null>(null)
+function timelineKey(projectId: string) { return `progress-timeline-${projectId}` }
+function completionKey(projectId: string) { return `progress-completion-${projectId}` }
+
+function readJson<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch { return null }
+}
+
+function writeJson(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* quota */ }
+}
+
+export function useProgressTrackingState(projectId?: string) {
+  const { projectResetCounters } = useUiStore()
+  const resetCounter = projectId ? (projectResetCounters[projectId] ?? 0) : 0
+
+  const [timeline, setTimeline] = useState<TimelineGenerationResponse | null>(() =>
+    projectId ? readJson<TimelineGenerationResponse>(timelineKey(projectId)) : null,
+  )
+  const [nodeCompletionMap, setNodeCompletionMap] = useState<NodeCompletionMap>(() =>
+    projectId ? (readJson<NodeCompletionMap>(completionKey(projectId)) ?? {}) : {},
+  )
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([])
   const [alerts, setAlerts] = useState<AlertEvent[]>([])
   const [delayEvents, setDelayEvents] = useState<DelayEvent[]>([])
   const [paymentSummary, setPaymentSummary] = useState<PaymentSummary | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
+
+  // Reload from localStorage when projectId changes OR when a new analysis resets the project.
+  // resetCounter is bumped by AreaCalculationPage after a successful submit so that
+  // in-memory state is cleared even if the progress page is currently mounted.
+  useEffect(() => {
+    if (!projectId) {
+      setTimeline(null)
+      setNodeCompletionMap({})
+      return
+    }
+    setTimeline(readJson<TimelineGenerationResponse>(timelineKey(projectId)))
+    setNodeCompletionMap(readJson<NodeCompletionMap>(completionKey(projectId)) ?? {})
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, resetCounter])
+
+  // Persist completionMap changes
+  useEffect(() => {
+    if (!projectId) return
+    writeJson(completionKey(projectId), nodeCompletionMap)
+  }, [nodeCompletionMap, projectId])
 
   const generate = useCallback(async (input?: { startDate?: string; calendarMode?: 'fixed_45' | 'holiday_extend' }) => {
     setLoading(true)
@@ -32,6 +76,15 @@ export function useProgressTrackingState() {
     setCheckIns(existingCheckIns)
     setAlerts(activeAlerts)
     setLoading(false)
+
+    if (projectId) {
+      writeJson(timelineKey(projectId), generated)
+    }
+  }, [projectId])
+
+  /** Call when user toggles a node's completion; persists automatically */
+  const updateNodeCompletion = useCallback((nodeKey: string, isCompleted: boolean) => {
+    setNodeCompletionMap((prev) => ({ ...prev, [nodeKey]: isCompleted }))
   }, [])
 
   const submitDailyCheckIn = useCallback(async (record: Omit<CheckInRecord, 'checkInId'>) => {
@@ -53,9 +106,7 @@ export function useProgressTrackingState() {
   }, [])
 
   const timelinePayload = useMemo(() => {
-    if (!timeline) {
-      return null
-    }
+    if (!timeline) return null
     return {
       chartTitle: timeline.chartTitle,
       totalCalendarDays: timeline.totalCalendarDays,
@@ -66,6 +117,8 @@ export function useProgressTrackingState() {
 
   return {
     timeline,
+    nodeCompletionMap,
+    updateNodeCompletion,
     checkIns,
     alerts,
     delayEvents,

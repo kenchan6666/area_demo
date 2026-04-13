@@ -174,3 +174,49 @@
   color: var(--t-500);
   font-weight: 700;
 }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .budget-quote-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .budget-work-selector-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .budget-quote-total-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  .budget-quote-table,
+  .budget-progress-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .budget-quote-table th,
+  .budget-quote-table td,
+  .budget-progress-table th,
+  .budget-progress-table td {
+    white-space: nowrap;
+    padding: 9px 8px;
+  }
+
+  .budget-level-switch {
+    flex-wrap: wrap;
+  }
+
+  .budget-progress-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}

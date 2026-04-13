@@ -37,6 +37,10 @@ type UiStoreValue = {
   setLocale: (locale: SupportedLocale) => void
   setActiveProjectId: (projectId: string) => void
   setChatbotStatus: (status: ChatbotServiceStatus['status']) => void
+  /** Monotonically increasing counter per project; incremented on new floorplan analysis. */
+  projectResetCounters: Record<string, number>
+  /** Call after submitting a new analysis so hooks that watch progress data can reset. */
+  bumpProjectReset: (projectId: string) => void
 }
 
 const defaultRuntimeState: UiRuntimeState = {
@@ -83,6 +87,11 @@ export function StoreProvider({ children }: StoreProviderProps) {
     locale: readPersistedLocale() ?? defaultRuntimeState.locale,
     activeProjectId: readPersistedProjectId() ?? defaultRuntimeState.activeProjectId,
   }))
+  const [projectResetCounters, setProjectResetCounters] = useState<Record<string, number>>({})
+
+  const bumpProjectReset = useCallback((projectId: string) => {
+    setProjectResetCounters(prev => ({ ...prev, [projectId]: (prev[projectId] ?? 0) + 1 }))
+  }, [])
 
   const setRuntimeState = useCallback((nextState: Partial<UiRuntimeState>) => {
     setRuntimeStateInternal((prevState) => ({ ...prevState, ...nextState }))
@@ -117,8 +126,10 @@ export function StoreProvider({ children }: StoreProviderProps) {
       setLocale,
       setActiveProjectId,
       setChatbotStatus,
+      projectResetCounters,
+      bumpProjectReset,
     }),
-    [runtimeState, setActiveProjectId, setChatbotStatus, setLocale, setRuntimeState],
+    [runtimeState, setActiveProjectId, setChatbotStatus, setLocale, setRuntimeState, projectResetCounters, bumpProjectReset],
   )
 
   return <UiStoreContext.Provider value={value}>{children}</UiStoreContext.Provider>

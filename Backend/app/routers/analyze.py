@@ -14,8 +14,9 @@ import numpy as np
 from typing import Optional
 from pydantic import ValidationError as PydanticValidationError
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
+from app.middleware.auth_deps import get_optional_user
 from app.core.config import (
     get_analyze_max_concurrent,
     get_pipeline_resize_max_side,
@@ -130,6 +131,7 @@ async def analyze_floor_plan(
     unit: Optional[str] = Form("sqft"),
     close_doors: Optional[bool] = Form(True),
     door_assignment_mode: Optional[str] = Form("bridge"),
+    current_user: Optional[dict] = Depends(get_optional_user),
 ):
     """
     Analyze uploaded floor plan image (PNG/JPG/PDF).
@@ -432,6 +434,53 @@ async def analyze_floor_plan(
         save_analysis_result(analysis_id, result_dict)
         logger.info("analyze: production (unified) DONE rooms=%d total_sqft=%.2f total_ping=%.2f", len(rooms_list), total_sqft, total_ping)
         logger.info("=" * 60)
+
+        if current_user and total_sqft > 0:
+            # Capture closures before async task runs
+            # original_image_base64: encode the raw uploaded bytes (not from schema)
+            _img_b64 = base64.b64encode(content).decode("ascii")
+            _img_w = result_schema.image_width
+            _img_h = result_schema.image_height
+            _rooms_snap = rooms_list
+            _total_ping_snap = total_ping
+            _total_area_input_snap = total_area_input
+            _unit_snap = unit or "sqft"
+
+            async def _save_area_record():
+                try:
+                    from app.services.records_store import save_area_record
+                    # Serialize full room data including vector_region for later restore
+                    def _room_to_dict(r) -> dict:
+                        if isinstance(r, dict):
+                            return r
+                        try:
+                            return r.model_dump()
+                        except AttributeError:
+                            return {k: getattr(r, k, None) for k in (
+                                "name", "area_sqft", "area_ping", "area_ratio",
+                                "room_index", "vector_region", "measurements",
+                                "polygon", "label",
+                            )}
+
+                    room_data = [_room_to_dict(r) for r in _rooms_snap[:60]]
+                    sqm = round(total_sqft * 0.092903, 2)
+                    save_area_record(current_user["id"], {
+                        "analysis_id": analysis_id,
+                        "total_area_sqft": round(total_sqft, 2),
+                        "total_area_sqm": sqm,
+                        "total_area_ping": round(_total_ping_snap, 2),
+                        "total_area_input": _total_area_input_snap,
+                        "unit": _unit_snap,
+                        "rooms": room_data,
+                        "floor_plan_filename": filename_for_log,
+                        "original_image_base64": _img_b64,
+                        "image_width": _img_w,
+                        "image_height": _img_h,
+                    })
+                except Exception as _e:
+                    logger.warning("area record auto-save failed: %s", _e)
+            asyncio.create_task(_save_area_record())
+
         return result_schema
     except HTTPException as e:
         t_fail = time.perf_counter()

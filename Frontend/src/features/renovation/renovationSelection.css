@@ -1,0 +1,459 @@
+/* ─── Page Layout ─────────────────────────────────────────────────────────── */
+.renovation-page {
+  display: grid;
+  gap: 16px;
+}
+
+/* ─── Page Header ─────────────────────────────────────────────────────────── */
+.renovation-header {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.renovation-header h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.renovation-header p {
+  font-size: 0.82rem;
+  color: var(--t-500);
+  margin: 4px 0 0;
+}
+
+/* Unit toggle */
+.renovation-unit-switch {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.renovation-unit-switch button {
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 10px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
+  color: var(--t-700);
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.renovation-unit-switch button.active {
+  border-color: color-mix(in oklab, var(--b-strong) 90%, #000 10%);
+  background: linear-gradient(160deg, #f8f7f4, #ecebe7);
+  color: var(--t-900);
+}
+
+/* Total summary bar */
+.renovation-summary-bar {
+  margin-top: 10px;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.renovation-summary-bar span {
+  color: var(--t-500);
+  font-size: 0.86rem;
+}
+
+.renovation-summary-total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.renovation-summary-total strong {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.renovation-summary-total em {
+  font-size: 0.78rem;
+  color: var(--t-500);
+  font-style: normal;
+}
+
+/* ─── Section Modules ─────────────────────────────────────────────────────── */
+.reno-section {
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 12px;
+  background: color-mix(in oklab, #ffffff 98%, #000 2%);
+  overflow: hidden;
+}
+
+.reno-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  cursor: pointer;
+  user-select: none;
+}
+
+.reno-section-header:hover {
+  background: color-mix(in oklab, var(--s-base) 50%, transparent);
+}
+
+.reno-section-chevron {
+  font-size: 0.7rem;
+  color: var(--t-500);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.reno-section-chevron.open {
+  transform: rotate(90deg);
+}
+
+.reno-section-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.reno-section-title h3 {
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.reno-section-title p {
+  font-size: 0.78rem;
+  color: var(--t-500);
+  margin: 2px 0 0;
+}
+
+.reno-section-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--t-500);
+  background: color-mix(in oklab, var(--s-base) 80%, #000 8%);
+  border-radius: 20px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.reno-section-badge.has-checked {
+  background: color-mix(in oklab, #1a6b3a 12%, transparent);
+  color: #1a6b3a;
+}
+
+/* Section body */
+.reno-section-body {
+  padding: 0;
+}
+
+/* Area warning */
+.reno-area-warning {
+  padding: 10px 16px;
+  font-size: 0.78rem;
+  color: #92400e;
+  background: color-mix(in oklab, #fbbf24 10%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, #fbbf24 30%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ─── Item Row ────────────────────────────────────────────────────────────── */
+.reno-item-row {
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+}
+
+.reno-item-row:last-child {
+  border-bottom: none;
+}
+
+.reno-item-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  cursor: pointer;
+}
+
+.reno-item-main:hover {
+  background: color-mix(in oklab, var(--s-base) 40%, transparent);
+}
+
+.reno-item-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--t-900);
+  flex-shrink: 0;
+}
+
+.reno-item-name {
+  flex: 1;
+  font-size: 0.86rem;
+  color: var(--t-800);
+  line-height: 1.4;
+}
+
+.reno-item-unit {
+  font-size: 0.76rem;
+  color: var(--t-500);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.reno-item-expand-btn {
+  background: none;
+  border: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 0.74rem;
+  cursor: pointer;
+  color: var(--t-600);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: opacity 0.12s;
+}
+
+.reno-item-expand-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.reno-item-expand-btn.expanded {
+  background: color-mix(in oklab, var(--t-900) 8%, transparent);
+  border-color: var(--t-700);
+  color: var(--t-900);
+}
+
+/* Item detail panel */
+.reno-item-detail {
+  background: color-mix(in oklab, var(--s-base) 60%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding: 12px 16px 12px 42px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px 16px;
+}
+
+.reno-detail-cell {
+  display: grid;
+  gap: 2px;
+}
+
+.reno-detail-cell span {
+  font-size: 0.74rem;
+  color: var(--t-500);
+}
+
+.reno-detail-cell strong {
+  font-size: 0.86rem;
+  color: var(--t-900);
+}
+
+.reno-detail-cell.subtotal strong {
+  color: #1a6b3a;
+  font-size: 0.9rem;
+}
+
+.reno-item-remark {
+  font-size: 0.74rem;
+  color: var(--t-500);
+  padding: 0 16px 10px 42px;
+  line-height: 1.4;
+  background: color-mix(in oklab, var(--s-base) 60%, transparent);
+}
+
+/* ─── Section Grouping Labels ─────────────────────────────────────────────── */
+.reno-group-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--t-500);
+  padding: 14px 16px 4px;
+}
+
+/* ─── Empty State ─────────────────────────────────────────────────────────── */
+.reno-empty-state {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--t-500);
+}
+
+.reno-empty-state p {
+  font-size: 0.86rem;
+  margin: 0;
+}
+
+/* ─── Bottom CTA Bar ──────────────────────────────────────────────────────── */
+.renovation-cta-bar {
+  position: sticky;
+  bottom: 0;
+  background: var(--s-raised, #fff);
+  border-top: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding: 14px 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reno-cta-hint {
+  font-size: 0.82rem;
+  color: var(--t-500);
+}
+
+.reno-cta-hint strong {
+  color: var(--t-900);
+}
+
+.renovation-cta-btn {
+  background: var(--t-900, #1a1918);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 0 20px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+
+.renovation-cta-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.renovation-cta-btn:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+/* ─── Renovation Detail Mode (in BudgetQuotePage) ────────────────────────── */
+.reno-detail-mode-header {
+  font-size: 0.8rem;
+  color: var(--t-500);
+  margin: 0 0 10px;
+}
+
+.reno-detail-section-group {
+  margin-top: 16px;
+}
+
+.reno-detail-section-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--t-700);
+  padding: 8px 0 6px;
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  margin-bottom: 2px;
+}
+
+.reno-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+
+.reno-detail-table th,
+.reno-detail-table td {
+  border-bottom: 1px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding: 10px 8px;
+  text-align: left;
+  font-size: 0.83rem;
+}
+
+.reno-detail-table th {
+  color: var(--t-500);
+  font-weight: 700;
+}
+
+.reno-detail-table td:last-child,
+.reno-detail-table th:last-child {
+  text-align: right;
+}
+
+.reno-detail-total-row {
+  margin-top: 16px;
+  border-top: 2px solid color-mix(in oklab, var(--b-default) 92%, #000 8%);
+  padding-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.reno-detail-total-row span {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.reno-detail-total-row strong {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1a6b3a;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .renovation-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .renovation-summary-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .reno-item-detail {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    padding-left: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .renovation-cta-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .renovation-cta-btn {
+    width: 100%;
+  }
+
+  .reno-detail-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .reno-detail-table th,
+  .reno-detail-table td {
+    white-space: nowrap;
+  }
+
+  .reno-item-main {
+    padding: 10px 12px;
+  }
+
+  .reno-item-expand-btn {
+    padding: 3px 6px;
+  }
+}

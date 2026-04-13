@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useUiStore } from '../../../app/store'
+import { resolveMessage } from '../../../i18n/messages'
 
 interface CheckInFormProps {
   onSubmit: (data: {
@@ -11,6 +13,8 @@ interface CheckInFormProps {
 }
 
 export function CheckInForm({ onSubmit }: CheckInFormProps) {
+  const { runtimeState } = useUiStore()
+  const locale = runtimeState.locale
   const [itemCode, setItemCode] = useState('masonry')
   const [progressPercent, setProgressPercent] = useState(35)
   const [mediaUrl, setMediaUrl] = useState('mock://photo/latest')
@@ -19,14 +23,14 @@ export function CheckInForm({ onSubmit }: CheckInFormProps) {
 
   return (
     <section className="portal-card checkin-form">
-      <h3>每日打卡</h3>
+      <h3>{resolveMessage('progressCheckInTitle', locale, 'ui')}</h3>
       <div className="checkin-grid">
         <label>
-          工序代碼
+          {resolveMessage('progressCheckInItemCode', locale, 'ui')}
           <input value={itemCode} onChange={(event) => setItemCode(event.target.value)} />
         </label>
         <label>
-          完成百分比
+          {resolveMessage('progressCheckInPercent', locale, 'ui')}
           <input
             type="number"
             value={progressPercent}
@@ -36,11 +40,11 @@ export function CheckInForm({ onSubmit }: CheckInFormProps) {
           />
         </label>
         <label>
-          影像連結
+          {resolveMessage('progressCheckInMedia', locale, 'ui')}
           <input value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} />
         </label>
         <label>
-          更新時間
+          {resolveMessage('progressCheckInUpdatedAt', locale, 'ui')}
           <input
             type="datetime-local"
             value={updatedAt}
@@ -48,7 +52,7 @@ export function CheckInForm({ onSubmit }: CheckInFormProps) {
           />
         </label>
         <label>
-          備註
+          {resolveMessage('progressCheckInCommentLabel', locale, 'ui')}
           <input value={comment} onChange={(event) => setComment(event.target.value)} />
         </label>
       </div>
@@ -65,7 +69,7 @@ export function CheckInForm({ onSubmit }: CheckInFormProps) {
           })
         }
       >
-        提交打卡
+        {resolveMessage('progressCheckInSubmit', locale, 'ui')}
       </button>
     </section>
   )

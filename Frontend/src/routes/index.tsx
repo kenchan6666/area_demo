@@ -1,10 +1,21 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+
+const HomePage = lazy(() => import('../features/homepage/HomePage'))
+
+import { HistoryPage } from '../features/history/HistoryPage'
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { useUiStore } from '../app/store'
+import { useAuthStore } from '../app/authStore'
 import { RoleNavigation } from '../components/RoleNavigation'
 import { BudgetQuotePage } from '../features/budget/BudgetQuotePage'
+import LoginPage from '../features/auth/LoginPage'
+import RegisterPage from '../features/auth/RegisterPage'
+import VerifyEmailPage from '../features/auth/VerifyEmailPage'
+import ForgotPasswordPage from '../features/auth/ForgotPasswordPage'
+import ResetPasswordPage from '../features/auth/ResetPasswordPage'
 import { RenovationSelectionPage } from '../features/renovation-selection/RenovationSelectionPage'
 import { AreaCalculationPage } from '../features/area-calculation/AreaCalculationPage'
 import { EvidencePage } from '../features/evidence/EvidencePage'
@@ -98,9 +109,11 @@ function localizeShellTitle(title: string, locale: SupportedLocale) {
 
 function PortalTopNav({ label }: { label: string }) {
   const { runtimeState, setLocale } = useUiStore()
+  const { currentUser, logout } = useAuthStore()
   const locale = runtimeState.locale
   const fixture = selectOwnerDashboardFixture(runtimeState.activeProjectId)
   const localeOptions = getLocaleOptions()
+  const navigate = useNavigate()
 
   return (
     <>
@@ -115,15 +128,31 @@ function PortalTopNav({ label }: { label: string }) {
           </a>
         ))}
       </nav>
-      <div className="top-controls">
+        <div className="top-controls">
         <div className="control-group">
           <span>{resolveMessage('topNavJourneyLabel', locale, 'ui')}</span>
           <strong>{localizeShellTitle(label, locale)}</strong>
         </div>
-        <div className="control-group">
-          <span>HKID</span>
-          <strong>{resolveMessage('topNavOwnerProfile', locale, 'ui')}</strong>
-        </div>
+        {currentUser && (
+          <div className="control-group">
+            <span>{currentUser.display_name || currentUser.username}</span>
+            <button
+              onClick={async () => { await logout(); navigate('/login', { replace: true }) }}
+              style={{
+                background: 'none',
+                border: '1px solid var(--b-default)',
+                borderRadius: '6px',
+                padding: '4px 10px',
+                fontSize: '13px',
+                cursor: 'pointer',
+                color: 'var(--t-700)',
+                fontFamily: 'var(--font-body)',
+              }}
+            >
+              {resolveMessage('topNavSignOut', locale, 'ui')}
+            </button>
+          </div>
+        )}
         <div className="control-group locale-control-group">
           <span>{resolveMessage('languageSelectorLabel', locale, 'ui')}</span>
           <select
@@ -303,7 +332,21 @@ export function AppRoutes() {
     <>
       <RuntimePolicyFixtureSync />
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        {/* Public auth routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+        <Route
+          path="/"
+          element={
+            <Suspense fallback={null}>
+              <HomePage />
+            </Suspense>
+          }
+        />
         <Route
           path="/dashboard"
           element={
@@ -444,6 +487,18 @@ export function AppRoutes() {
                 label="Evidence & Compliance"
                 telemetryKey="owner_dashboard"
                 content={<EvidencePage />}
+              />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/history"
+          element={
+            <RouteGuard targetKey="/dashboard">
+              <RouteShell
+                label="History"
+                telemetryKey="owner_dashboard"
+                content={<HistoryPage />}
               />
             </RouteGuard>
           }

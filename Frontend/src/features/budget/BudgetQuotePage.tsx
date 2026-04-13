@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUiStore } from '../../app/store'
+import { useAuthStore } from '../../app/authStore'
 import { resolveMessage } from '../../i18n/messages'
 import type { AnalyzeResponse, SelectionToBudgetPayload } from '../../types/domain'
+import { resolveRenItemName, resolveRenModuleName, resolveRenTier, resolveRenUnit } from '../renovation-selection/catalogI18n'
 import { loadSelectionToBudgetPayload } from '../renovation-selection/storage'
 import './budgetQuote.css'
 
@@ -23,7 +25,9 @@ export function BudgetQuotePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { runtimeState } = useUiStore()
+  const { isAuthenticated } = useAuthStore()
   const locale = runtimeState.locale
+  const activeProjectId = runtimeState.activeProjectId
   const state = location.state as { analysis?: AnalyzeResponse; selectionPayload?: SelectionToBudgetPayload } | null
   const selectionFromRoute = state?.selectionPayload
   const analysisFromRoute = state?.analysis
@@ -31,15 +35,16 @@ export function BudgetQuotePage() {
     if (selectionFromRoute) {
       return selectionFromRoute
     }
-    return loadSelectionToBudgetPayload<SelectionToBudgetPayload>()
-  }, [selectionFromRoute])
+    return loadSelectionToBudgetPayload<SelectionToBudgetPayload>(activeProjectId)
+  }, [selectionFromRoute, activeProjectId])
 
   const analysis = useMemo(() => {
+    const activeAnalysisKey = `${ACTIVE_ANALYSIS_KEY}-${activeProjectId}`
     if (analysisFromRoute) {
-      localStorage.setItem(ACTIVE_ANALYSIS_KEY, JSON.stringify(analysisFromRoute))
+      localStorage.setItem(activeAnalysisKey, JSON.stringify(analysisFromRoute))
       return analysisFromRoute
     }
-    const cached = localStorage.getItem(ACTIVE_ANALYSIS_KEY)
+    const cached = localStorage.getItem(activeAnalysisKey)
     if (!cached) {
       return null
     }
@@ -48,15 +53,21 @@ export function BudgetQuotePage() {
     } catch {
       return null
     }
-  }, [analysisFromRoute])
+  }, [analysisFromRoute, activeProjectId])
+
+  useEffect(() => {
+    if (selectionPayload) {
+      localStorage.setItem(`budget-quote-saved-${activeProjectId}`, '1')
+    }
+  }, [selectionPayload, activeProjectId])
 
   if (!selectionPayload) {
     return (
       <section className="portal-card budget-quote-page">
         <h2>{resolveMessage('sideNavBudget', locale, 'ui')}</h2>
-        <p>未找到选择装修结果，请先完成“选择装修”后再进入报价页。</p>
+        <p>{resolveMessage('budgetNoSelection', locale, 'ui')}</p>
         <button type="button" className="budget-cta" onClick={() => navigate('/renovation-selection')}>
-          返回选择装修
+          {resolveMessage('budgetBackToSelection', locale, 'ui')}
         </button>
       </section>
     )
@@ -72,19 +83,25 @@ export function BudgetQuotePage() {
         <div className="budget-quote-header">
           <div>
             <h2>{resolveMessage('budgetRangeTitle', locale, 'ui')}</h2>
-            <p>仅显示已勾选且数量大于 0 的项目，金额按客户价计算。</p>
+            <p>{resolveMessage('budgetTableHint', locale, 'ui')}</p>
           </div>
         </div>
+
+        {!isAuthenticated && (
+          <p style={{ fontSize: '13px', color: 'var(--t-500)', marginBottom: '12px', padding: '8px 12px', background: 'var(--s-subtle)', borderRadius: '8px' }}>
+            <a href="/login" style={{ color: 'var(--t-700)', fontWeight: 600 }}>{resolveMessage('budgetLoginLink', locale, 'ui')}</a>{resolveMessage('budgetLoginPrompt', locale, 'ui')}
+          </p>
+        )}
 
         <div className="budget-quote-total">
           <div className="budget-quote-total-row">
             <span>{resolveMessage('budgetTotalArea', locale, 'ui')}</span>
-            <strong>{formatArea(totalAreaSqft)} 尺</strong>
+            <strong>{formatArea(totalAreaSqft)} {resolveMessage('budgetAreaUnit', locale, 'ui')}</strong>
           </div>
           <div className="budget-quote-total-row">
             <span>{resolveMessage('budgetTotalPrice', locale, 'ui')}</span>
             <strong>
-              {formatMoney(selectionPayload.summary.total_amount)} HKD
+              {formatMoney(selectionPayload.summary.total_amount)} {resolveMessage('budgetCurrencyUnit', locale, 'ui')}
             </strong>
           </div>
         </div>
@@ -93,24 +110,24 @@ export function BudgetQuotePage() {
           <table className="budget-quote-table">
             <thead>
               <tr>
-                <th>模块</th>
-                <th>项目</th>
-                <th>单位</th>
-                <th>单价</th>
-                <th>数量</th>
-                <th>档位</th>
-                <th>金额</th>
+                <th>{resolveMessage('budgetColModule', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetColItem', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetColUnit', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetColUnitPrice', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetColQuantity', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetColTier', locale, 'ui')}</th>
+                <th>{resolveMessage('budgetColAmount', locale, 'ui')}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.option_id}>
-                  <td>{row.module_name}</td>
-                  <td>{row.item_name}</td>
-                  <td>{row.unit}</td>
+                  <td>{resolveRenModuleName(row.module_id, locale)}</td>
+                  <td>{resolveRenItemName(row.option_id, locale)}</td>
+                  <td>{resolveRenUnit(row.unit, locale)}</td>
                   <td>{formatMoney(row.unit_price)}</td>
                   <td>{row.quantity}</td>
-                  <td>{row.tier}</td>
+                  <td>{resolveRenTier(row.tier, locale)}</td>
                   <td>{formatMoney(row.amount)}</td>
                 </tr>
               ))}
